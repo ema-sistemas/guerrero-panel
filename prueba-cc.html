@@ -10010,18 +10010,25 @@ function ctcEstadoCuenta(idCli) {
 // 04/12/2026 (Anibal): estado de cuenta corto, como la ficha del sistema viejo con «solo pendientes de cobro»:
 // solo las facturas con saldo, saldo de cada una, saldo acumulado de la cuenta y días de antigüedad; abajo el saldo y la antigüedad promedio (ponderada por saldo).
 // El saldo de cada factura es el del sistema (lo que cada recibo pagó de esa factura), no una cuenta aproximada.
+// 13/12/2026 (prueba QA): cheques rechazados de la cuenta corriente (débito sin factura), para «Lo que debe» y «Lo que deben»
+function ccRechazados_(idCli) {
+  var S = CC_.ctc; if (!S || !S.movs) return [];
+  return S.movs.filter(function(m) { return m.TIPO === 'DEBITO' && m.TIPO_COMP === 'CHEQUE_RECHAZADO' && (idCli == null || String(m.ID_CLIENTE) === String(idCli)); })
+    .map(function(m) { return { CLIENTE: m.ID_CLIENTE, TIPO_COMP: 'CHEQUE_RECHAZADO', NRO_COMP: m.NRO_COMP, FECHA: +m.FECHA, TOTAL: +m.IMPORTE, SALDO: +m.IMPORTE, ID_VENTA: 0 }; });
+}
 async function ctcLoQueDebe(idCli) {
   var C = CC_CFG.ctc, S = CC_.ctc; if (!S) return;
   idCli = idCli || S.ent; if (!idCli) { toast('Elegí el cliente arriba y después tocá «Lo que debe»', 'r2'); return; }
   var r; try { r = await gsRun('gsVTA_Datos'); } catch (e) { toast(e.message, 'r2'); return; }
   if (!r || !r.VENTAS) { toast((r && r.error) || 'No se pudieron leer las facturas', 'r2'); return; }
   var e = S.em[String(idCli)] || {}, nom = C.nom(e) || ('Cliente ' + idCli), hoy = Date.now();
-  var p = r.VENTAS.filter(function(v) { return String(v.CLIENTE) === String(idCli) && cobPend(v); }).sort(function(a, b) { return (a.FECHA - b.FECHA) || ((+a.ID_VENTA || 0) - (+b.ID_VENTA || 0)); });
+  // 13/12/2026 (prueba QA): un cheque rechazado es deuda del cliente aunque no sea una factura
+  var p = r.VENTAS.filter(function(v) { return String(v.CLIENTE) === String(idCli) && cobPend(v); }).concat(ccRechazados_(idCli)).sort(function(a, b) { return (a.FECHA - b.FECHA) || ((+a.ID_VENTA || 0) - (+b.ID_VENTA || 0)); });
   var fav = Math.round((r.COBROS || []).filter(function(c) { return String(c.ID_CLIENTE) === String(idCli) && c.ESTADO !== 'ANULADO'; })
     .reduce(function(t, c) { return t + (c.TOTAL - (c.DET || []).reduce(function(x, d) { return x + (+d.IMPORTE || 0); }, 0)); }, 0) * 100) / 100;
   var acum = 0, pond = 0, filas = '';
   p.forEach(function(v) { acum = Math.round((acum + v.SALDO) * 100) / 100; var dias = Math.max(0, Math.floor((hoy - v.FECHA) / 86400000)); pond += dias * v.SALDO;
-    filas += '<tr><td>' + ccEsc(VTA_TIPO_TXT[v.TIPO_COMP] || v.TIPO_COMP) + '</td><td>' + ccEsc(v.NRO_COMP) + '</td><td>' + fmtD(v.FECHA) + '</td><td class="n">' + fmt(v.TOTAL) + '</td><td class="n">' + fmt(Math.round((v.TOTAL - v.SALDO) * 100) / 100) + '</td><td class="n"><b>' + fmt(v.SALDO) + '</b></td><td class="n">' + fmt(acum) + '</td><td class="n">' + dias + '</td></tr>'; });
+    filas += '<tr><td>' + ccEsc(VTA_TIPO_TXT[v.TIPO_COMP] || (v.TIPO_COMP === 'CHEQUE_RECHAZADO' ? 'Cheque rechazado' : v.TIPO_COMP)) + '</td><td>' + ccEsc(v.NRO_COMP) + '</td><td>' + fmtD(v.FECHA) + '</td><td class="n">' + fmt(v.TOTAL) + '</td><td class="n">' + fmt(Math.round((v.TOTAL - v.SALDO) * 100) / 100) + '</td><td class="n"><b>' + fmt(v.SALDO) + '</b></td><td class="n">' + fmt(acum) + '</td><td class="n">' + dias + '</td></tr>'; });
   var prom = acum > 0 ? Math.round(pond / acum) : 0, neto = Math.round((acum - fav) * 100) / 100;
   var h = pcEncImp('ESTADO DE CUENTA', nom, 'Lo que debe al ' + fmtD(hoy)) +
     '<div class="dat"><div><b>Cliente</b>' + ccEsc(nom) + '</div><div><b>CUIT</b>' + ccEsc(C.cuit(e) || '—') + '</div><div><b>Facturas pendientes</b>' + p.length + '</div><div><b>Antigüedad promedio</b>' + prom + ' días</div></div>' +
@@ -10039,7 +10046,8 @@ async function ccPendientes_(key) {
   if (key === 'ctc') {
     var r = await gsRun('gsVTA_Datos'); if (!r || !r.VENTAS) throw new Error((r && r.error) || 'No se pudieron leer las facturas');
     var fav = {}; (r.COBROS || []).forEach(function(c) { if (c.ESTADO === 'ANULADO') return; var l = c.TOTAL - (c.DET || []).reduce(function(x, d) { return x + (+d.IMPORTE || 0); }, 0); fav[String(c.ID_CLIENTE)] = Math.round(((fav[String(c.ID_CLIENTE)] || 0) + l) * 100) / 100; });
-    return { pend: r.VENTAS.filter(cobPend).map(function(v) { return { ID: String(v.CLIENTE), TIPO: VTA_TIPO_TXT[v.TIPO_COMP] || v.TIPO_COMP, NRO: v.NRO_COMP, FECHA: v.FECHA, TOTAL: v.TOTAL, SALDO: v.SALDO }; }), fav: fav };
+    return { pend: r.VENTAS.filter(cobPend).map(function(v) { return { ID: String(v.CLIENTE), TIPO: VTA_TIPO_TXT[v.TIPO_COMP] || v.TIPO_COMP, NRO: v.NRO_COMP, FECHA: v.FECHA, TOTAL: v.TOTAL, SALDO: v.SALDO }; })
+      .concat(ccRechazados_(null).map(function(v) { return { ID: String(v.CLIENTE), TIPO: 'Cheque rechazado', NRO: v.NRO_COMP, FECHA: v.FECHA, TOTAL: v.TOTAL, SALDO: v.SALDO }; })), fav: fav };
   }
   var o = await gsRun('gsOP_Datos'); if (!o || !o.PENDIENTES) throw new Error((o && o.error) || 'No se pudieron leer las facturas de compra');
   return { pend: o.PENDIENTES.map(function(c) { return { ID: String(c.ID_PROVEEDOR), TIPO: 'Factura', NRO: c.NRO_FACTURA, FECHA: c.FECHA, TOTAL: c.TOTAL, SALDO: c.SALDO }; }), fav: o.FAVOR || {} };
