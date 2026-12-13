@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rin111220261"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "ccb131220261"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -2677,6 +2677,7 @@ tfoot td{border-top:2px solid var(--border);background:#eef6ff;font-weight:700;f
         <div class="nav-item" data-page="cobranzas"><span class="nav-icon"><i class="fas fa-hand-holding-usd"></i></span> Cobranzas</div>
         <div class="nav-item" data-page="cta-cte-clientes"><span class="nav-icon"><i class="fas fa-user-clock"></i></span> Cuenta corriente de clientes</div>
         <div class="nav-item" data-page="cheques"><span class="nav-icon"><i class="fas fa-money-check-alt"></i></span> Cheques</div>
+        <div class="nav-item" data-page="conciliacion"><span class="nav-icon"><i class="fas fa-balance-scale"></i></span> Conciliación bancaria</div>
         <div class="nav-item" data-page="caja"><span class="nav-icon"><i class="fas fa-cash-register"></i></span> Libro de caja</div>
         <div class="nav-item" data-page="carga-financiero"><span class="nav-icon"><i class="fas fa-university"></i></span> Financiero</div>
       </div></div>
@@ -2783,6 +2784,7 @@ tfoot td{border-top:2px solid var(--border);background:#eef6ff;font-weight:700;f
     <div id="page-fichaje" class="hidden"></div>
     <div id="page-recapados" class="hidden"></div>
     <div id="page-cheques" class="hidden"></div>
+    <div id="page-conciliacion" class="hidden"></div>
     <div id="page-ventas" class="hidden"></div>
     <div id="page-taller" class="hidden"></div>
     <div id="page-bienes" class="hidden"></div>
@@ -3105,7 +3107,7 @@ var PAGINA_MODULO = {
   'dashboard':'REPORTES', 'whatsapp':'VENTAS', 'emergencias':'VENTAS', 'avisos-cli':'VENTAS', 'carga-produccion':'PRODUCCION', 'ordenes-trabajo':'PRODUCCION', 'recetas':'PRODUCCION', 'stock-insumos':'PRODUCCION', 'produccion-cubiertas':'PRODUCCION', 'tablero-linea':'PRODUCCION', 'documentos':'PRODUCCION', 'puesto-estacion':'PRODUCCION', 'ventas':'VENTAS', 'taller':'VENTAS', 'flota':'VENTAS', 'precios-nuevos':'VENTAS', 'catalogo-tienda':'VENTAS', 'margen':'VENTAS', 'armado':'VENTAS', 'pedidos-web':'VENTAS', 'carga-compras':'COMPRAS', 'ordenes-compra':'COMPRAS',
   'carga-gastos':'GASTOS', 'carga-financiero':'ADMINISTRACION', 'carga-transporte':'ADMINISTRACION',
   'carga-impositivo':'ADMINISTRACION', 'carga-sueldos':'ADMINISTRACION', 'carga-adelantos':'ADMINISTRACION', 'asistencia':'ADMINISTRACION', 'fichaje':'PRODUCCION', 'carga-combustible':'COMBUSTIBLE',
-  'cheques':'COBRANZAS', 'cobranzas':'COBRANZAS', 'caja':'COBRANZAS', 'cta-cte-clientes':'COBRANZAS',
+  'cheques':'COBRANZAS', 'conciliacion':'COBRANZAS', 'cobranzas':'COBRANZAS', 'caja':'COBRANZAS', 'cta-cte-clientes':'COBRANZAS',
   'ordenes-pago':'PAGOS', 'cta-cte-proveedores':'PAGOS',
   'estado-resultados':'REPORTES', 'rpt-ventas':'REPORTES', 'rpt-produccion':'REPORTES', 'rpt-gastos':'REPORTES',
   'rpt-costo-cubiertas':'REPORTES', 'rpt-diferencias-precios':'REPORTES', 'rpt-dibujos':'REPORTES', 'inteligencia':'REPORTES',
@@ -3726,6 +3728,7 @@ function getPage(name) {
     'carga-gastos': typeof renderCargaGastos !== 'undefined' ? renderCargaGastos : null,
     'carga-combustible': typeof renderCargaCombustible !== 'undefined' ? renderCargaCombustible : null,
     'cheques': typeof renderCheques !== 'undefined' ? renderCheques : null,
+    'conciliacion': function(){ if(typeof renderConciliacion!=='undefined') renderConciliacion(); },
     'rpt-diferencias-precios': function(){ if(typeof renderRptDiferenciasPrecios!=='undefined') renderRptDiferenciasPrecios(); },
     'rpt-costo-cubiertas': typeof renderRptCostoCubiertas !== 'undefined' ? renderRptCostoCubiertas : null,
     'inteligencia': typeof renderPanelGerencial !== 'undefined' ? renderPanelGerencial : null,
@@ -4045,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612111845';
+var EMA_BUILD = '202612131420';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -6724,7 +6727,7 @@ function cobPintarFormas(arr, p, cont, fQuitar, fRepintar, fTot, cajas) {
       var esBco = f.FORMA !== 'EFECTIVO', cjs = (cajas || []).filter(function(c) { return esBco ? c.TIPO === 'BANCO' : c.TIPO !== 'BANCO'; });
       h += '<div class="fg"><label class="fl">' + (esBco ? 'Entra en la cuenta del banco' : 'Entra en la caja') + '</label><select id="' + id('ID_CAJA') + '" class="fs"><option value="">' + (cjs.length ? '— Elegir —' : (esBco ? 'No hay cuenta de banco cargada' : 'No hay caja')) + '</option>' +
         cjs.map(function(c) { return '<option value="' + c.ID_CAJA + '"' + (String(f.ID_CAJA) === String(c.ID_CAJA) ? ' selected' : '') + '>' + vEsc(c.CAJA_DESC) + '</option>'; }).join('') + '</select></div>' +
-        '<div class="fg"><label class="fl">Detalle</label><input id="' + id('DETALLE') + '" class="fi" value="' + vEsc(f.DETALLE) + '" placeholder="' + (f.FORMA === 'EFECTIVO' ? 'Opcional' : 'N° de operación') + '"></div>';
+        '<div class="fg"><label class="fl">' + (f.FORMA === 'EFECTIVO' ? 'Detalle' : (f.FORMA === 'TARJETA' ? 'N° de cupón o lote (obligatorio)' : 'N° de operación (obligatorio)')) + '</label><input id="' + id('DETALLE') + '" class="fi" value="' + vEsc(f.DETALLE) + '" placeholder="' + (f.FORMA === 'EFECTIVO' ? 'Opcional' : 'Sale en el comprobante del banco') + '"></div>';
     }
     return h + '</div><div style="text-align:right"><button class="btn btn-xs btn-s" onclick="' + fQuitar + '(' + i + ')"><i class="fas fa-times"></i> Quitar</button></div></div>';
   }).join('');
@@ -8746,6 +8749,210 @@ function chTipoBadge(t) { return t === 'ECHEQ' ? '<span class="badge b-purple" s
 function chHoyISO() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 function chLimpiarCache() { if (typeof _mcDel === 'function') { ['cheques', 'movimientos_caja', 'cta_cte_clientes', 'cta_cte_proveedores'].forEach(function(s) { _mcDel(s); }); } }
 
+// ══════════════════════════════════════════════════════════════════
+// CONCILIACIÓN BANCARIA (13/12/2026, Anibal): el extracto del banco contra los cobros y pagos del sistema
+// 🟢 está en los dos · 🔴 está en el banco y no en el sistema · 🔴 está en el sistema y no en el banco
+// ══════════════════════════════════════════════════════════════════
+var CON_ = { d: null, caja: '', desde: '', hasta: '', ver: '', sub: null };
+function conEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function conHoyIso(dd) { var d = new Date(); d.setDate(d.getDate() + (dd || 0)); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function conCab() {
+  return '<div class="page-hdr"><div><div class="page-title"><i class="fas fa-balance-scale" style="color:var(--accent)"></i> Conciliación bancaria</div>' +
+    '<div class="page-sub">EL EXTRACTO DEL BANCO CONTRA LOS COBROS Y PAGOS DEL SISTEMA</div></div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-s btn-sm" onclick="conAyuda()">❓ Ayuda</button><button class="btn btn-s btn-sm" onclick="conAuto()">🔁 Emparejar solo</button><button class="btn btn-p btn-sm" onclick="conSubirAbrir()"><i class="fas fa-upload"></i> Subir extracto</button></div></div>';
+}
+async function renderConciliacion() {
+  var el = $id('page-conciliacion'); if (!el) return;
+  if (!CON_.desde) { CON_.desde = conHoyIso(-60); CON_.hasta = conHoyIso(0); }
+  el.innerHTML = conCab() + '<div class="content"><div class="al al-b tc" style="padding:30px"><i class="fas fa-sync-alt fa-spin"></i> Cargando...</div></div>';
+  try {
+    var r = await gsRun('gsCON_Datos', { ID_CAJA: CON_.caja, DESDE: CON_.desde, HASTA: CON_.hasta });
+    if (!r || !r.ok) throw new Error((r && r.error) || 'sin datos');
+    CON_.d = r; CON_.caja = r.ID_CAJA; conPintar();
+  } catch (e) { el.innerHTML = conCab() + '<div class="content"><div class="al al-r">Error: ' + conEsc(e.message || e) + '</div></div>'; }
+}
+function conFiltrar() { CON_.caja = $id('con-caja').value; CON_.desde = $id('con-desde').value; CON_.hasta = $id('con-hasta').value; renderConciliacion(); }
+function conPintar() {
+  var el = $id('page-conciliacion'), d = CON_.d; if (!el || !d) return;
+  if (!d.CAJAS.length) { el.innerHTML = conCab() + '<div class="content"><div class="al al-w">No hay cuentas de banco cargadas (Datos maestros › Cajas, tipo BANCO).</div></div>'; return; }
+  var ext = d.EXT, ver = CON_.ver;
+  var ok = ext.filter(function(x) { return x.ESTADO === 'CONCILIADO'; }), pend = ext.filter(function(x) { return x.ESTADO === 'PENDIENTE'; }), ign = ext.filter(function(x) { return x.ESTADO === 'IGNORADO'; });
+  function suma(a, k) { return a.reduce(function(s, x) { return s + Number(x[k] || 0); }, 0); }
+  function stat(t, v, sub, col) { return '<div class="stat" style="border-top:3px solid var(--' + col + ')"><div class="stat-label">' + t + '</div><div class="stat-val">' + v + '</div><div class="stat-sub">' + sub + '</div></div>'; }
+  var lista = ext.filter(function(x) { return !ver || x.ESTADO === ver; });
+  var q = ($id('con-q') && $id('con-q').value || '').toLowerCase();
+  if (q) lista = lista.filter(function(x) { return (x.DESCRIPCION + ' ' + x.REFERENCIA + ' ' + (x.MOV ? x.MOV.CONCEPTO : '') + ' ' + x.IMPORTE).toLowerCase().indexOf(q) !== -1; });
+  var estTxt = { CONCILIADO: '<span class="badge" style="background:#dcfce7;color:#166534">🟢 Coincide</span>', PENDIENTE: '<span class="badge" style="background:#fee2e2;color:#991b1b">🔴 Falta en el sistema</span>', IGNORADO: '<span class="badge" style="background:#f1f5f9;color:#475569">⚪ No va en el sistema</span>' };
+  var filasExt = lista.map(function(x) {
+    var acc = x.ESTADO === 'PENDIENTE' ? '<button class="btn btn-p btn-sm" onclick="conEmparejar(' + x.ID_EXT + ')">Emparejar</button> <button class="btn btn-s btn-sm" onclick="conMarcar(' + x.ID_EXT + ',\'IGNORAR\')">No va</button> <button class="btn btn-s btn-sm" onclick="conMarcar(' + x.ID_EXT + ',\'ANULAR\')">Anular</button>'
+      : '<button class="btn btn-s btn-sm" onclick="conMarcar(' + x.ID_EXT + ',\'DESMARCAR\')">Desmarcar</button>';
+    var sis = x.MOV ? conEsc(x.MOV.CONCEPTO) + ' <span style="color:var(--dim)">(' + fmtD(x.MOV.FECHA) + ')</span>' : (x.ESTADO === 'IGNORADO' ? '<i>' + conEsc(x.MOTIVO) + '</i>' : '<span style="color:#991b1b">Cargar el cobro o el pago, o emparejar</span>');
+    return '<tr><td>' + acc + '</td><td class="mono">' + fmtD(x.FECHA) + '</td><td>' + conEsc(x.DESCRIPCION) + '</td><td class="mono">' + conEsc(x.REFERENCIA) + '</td><td class="tr mono" style="color:' + (x.IMPORTE < 0 ? '#b91c1c' : '#166534') + '">' + fmt(x.IMPORTE) + '</td><td>' + (estTxt[x.ESTADO] || x.ESTADO) + '</td><td style="font-size:12px">' + sis + '</td></tr>';
+  }).join('') || '<tr><td colspan="7" class="tc" style="padding:20px;color:var(--dim)">' + (ext.length ? 'No hay renglones con esos filtros' : 'Todavía no se subió el extracto de esta cuenta para este período. Tocá «Subir extracto».') + '</td></tr>';
+  var movs = d.MOVS;
+  var filasMov = movs.map(function(m) {
+    return '<tr><td class="mono">' + fmtD(m.FECHA) + '</td><td>' + conEsc(m.CONCEPTO) + '</td><td>' + conEsc(m.ORIGEN) + '</td><td class="tr mono" style="color:' + (m.IMPORTE < 0 ? '#b91c1c' : '#166534') + '">' + fmt(m.IMPORTE) + '</td><td style="font-size:12px;color:#991b1b">Pedir el comprobante: no está en el extracto</td></tr>';
+  }).join('') || '<tr><td colspan="5" class="tc" style="padding:20px;color:var(--dim)">Todos los movimientos del sistema de este período están en el extracto.</td></tr>';
+  el.innerHTML = conCab() + '<div class="content">' +
+    '<div class="card mb3"><div class="fbar">' +
+    '<select id="con-caja" class="fs" style="width:230px" onchange="conFiltrar()">' + d.CAJAS.map(function(c) { return '<option value="' + conEsc(c.ID_CAJA) + '"' + (String(c.ID_CAJA) === String(CON_.caja) ? ' selected' : '') + '>' + conEsc(c.CAJA_DESC) + '</option>'; }).join('') + '</select>' +
+    '<label class="fl" style="margin:0">Desde</label><input type="date" id="con-desde" class="fi" style="width:150px" value="' + CON_.desde + '" onchange="conFiltrar()">' +
+    '<label class="fl" style="margin:0">Hasta</label><input type="date" id="con-hasta" class="fi" style="width:150px" value="' + CON_.hasta + '" onchange="conFiltrar()">' +
+    '<select class="fs" style="width:190px" onchange="CON_.ver=this.value;conPintar()"><option value="">Todos los renglones</option><option value="PENDIENTE"' + (ver === 'PENDIENTE' ? ' selected' : '') + '>🔴 Falta en el sistema</option><option value="CONCILIADO"' + (ver === 'CONCILIADO' ? ' selected' : '') + '>🟢 Coinciden</option><option value="IGNORADO"' + (ver === 'IGNORADO' ? ' selected' : '') + '>⚪ No van</option></select>' +
+    '<input id="con-q" class="fi" style="width:200px" placeholder="Buscar descripción, importe..." value="' + conEsc(q) + '" oninput="conPintar()">' +
+    '<button class="btn btn-s btn-sm" onclick="conExcel()"><i class="fas fa-file-excel"></i> Excel</button>' +
+    '</div></div>' +
+    '<div class="g4 mb4">' +
+    stat('🟢 Coinciden', ok.length, fmt(suma(ok, 'IMPORTE')) + ' (neto)', 'success') +
+    stat('🔴 En el banco y no en el sistema', pend.length, fmt(suma(pend, 'IMPORTE')) + ' (neto)', 'danger') +
+    stat('🔴 En el sistema y no en el banco', movs.length, fmt(suma(movs, 'IMPORTE')) + ' (neto)', 'danger') +
+    stat('⚪ No van en el sistema', ign.length, 'comisiones, impuestos u otros con motivo', 'dim') +
+    '</div>' +
+    '<div class="card mb4"><div class="sec-div" style="padding:10px 14px">MOVIMIENTOS DEL EXTRACTO DEL BANCO</div><div class="tw"><table><thead><tr><th>Acciones</th><th>Fecha</th><th>Descripción</th><th>Referencia</th><th class="tr">Importe</th><th>Estado</th><th>En el sistema</th></tr></thead><tbody>' + filasExt + '</tbody></table></div></div>' +
+    '<div class="card mb4"><div class="sec-div" style="padding:10px 14px">EN EL SISTEMA Y NO EN EL BANCO</div><div class="tw"><table><thead><tr><th>Fecha</th><th>Concepto</th><th>Origen</th><th class="tr">Importe</th><th>Qué hacer</th></tr></thead><tbody>' + filasMov + '</tbody></table></div></div>' +
+    '</div>';
+}
+async function conAuto() {
+  if (!CON_.caja) return;
+  var r = await gsRun('gsCON_Auto', CON_.caja);
+  if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r'); return; }
+  toast(r.CONCILIADAS ? r.CONCILIADAS + ' renglones emparejados ✓' : 'No hay renglones nuevos para emparejar solos', r.CONCILIADAS ? 'g' : 'b');
+  renderConciliacion();
+}
+async function conMarcar(id, acc) {
+  var mot = '';
+  if (acc === 'IGNORAR') { mot = await uiPedir('¿Por qué este movimiento no va en el sistema?', { ayuda: 'Ej.: comisión del banco, impuesto al cheque (cargarlo en Gastos si corresponde)', obligatorio: true }); if (mot === null) return; }
+  if (acc === 'ANULAR') { mot = await uiPedir('¿Por qué se anula este renglón del extracto?', { ayuda: 'Ej.: el extracto se subió dos veces', obligatorio: true }); if (mot === null) return; }
+  var r = await gsRun('gsCON_Marcar', { ID_EXT: id, ACCION: acc, MOTIVO: mot });
+  if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r'); return; }
+  toast('Listo ✓', 'g'); renderConciliacion();
+}
+async function conEmparejar(id) {
+  var r = await gsRun('gsCON_Candidatos', id);
+  if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r'); return; }
+  var e = r.EXT;
+  var filas = r.CANDIDATOS.map(function(c) {
+    return '<tr><td><button class="btn btn-p btn-sm"' + (c.IGUAL ? '' : ' disabled style="opacity:.3;cursor:not-allowed" title="El importe no coincide"') + ' onclick="conEmparejarOk(' + e.ID_EXT + ',' + c.ID_MOV_CAJA + ')">Es este</button></td><td class="mono">' + fmtD(c.FECHA) + '</td><td>' + conEsc(c.CONCEPTO) + '</td><td class="tr mono"' + (c.IGUAL ? ' style="font-weight:700"' : ' style="color:var(--dim)"') + '>' + fmt(c.IMPORTE) + '</td><td>' + c.DIAS + ' d</td></tr>';
+  }).join('') || '<tr><td colspan="5" class="tc" style="padding:16px">No hay movimientos del sistema sin emparejar en esta cuenta. Hay que cargar el cobro o el pago (con su N° de operación).</td></tr>';
+  showModal('<div class="mh"><span class="mt">Emparejar con un movimiento del sistema</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2">' +
+    '<div class="al al-b mb3">Banco: <b>' + fmtD(e.FECHA) + ' · ' + conEsc(e.DESCRIPCION) + ' · ' + fmt(e.IMPORTE) + '</b><br>Solo se puede emparejar con un movimiento del mismo importe. Si el importe no coincide, primero corregí el cobro o el pago.</div>' +
+    '<div class="tw" style="max-height:55vh;overflow:auto"><table><thead><tr><th></th><th>Fecha</th><th>Concepto en el sistema</th><th class="tr">Importe</th><th>Distancia</th></tr></thead><tbody>' + filas + '</tbody></table></div></div>', 'md-lg');
+}
+async function conEmparejarOk(idExt, idMov) {
+  var r = await gsRun('gsCON_Marcar', { ID_EXT: idExt, ACCION: 'EMPAREJAR', ID_MOV_CAJA: idMov });
+  if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r'); return; }
+  closeModal(); toast('Emparejado ✓', 'g'); renderConciliacion();
+}
+// ── Subir el extracto: archivo Excel/CSV del banco, o pegar desde el Excel ──
+function conSubirAbrir() {
+  CON_.sub = null;
+  var cajas = (CON_.d && CON_.d.CAJAS) || [];
+  showModal('<div class="mh"><span class="mt">Subir extracto del banco</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2">' +
+    '<div class="fg"><label class="fl">Cuenta</label><select id="cons-caja" class="fs">' + cajas.map(function(c) { return '<option value="' + conEsc(c.ID_CAJA) + '"' + (String(c.ID_CAJA) === String(CON_.caja) ? ' selected' : '') + '>' + conEsc(c.CAJA_DESC) + '</option>'; }).join('') + '</select></div>' +
+    '<div class="al al-b mb3" style="font-size:13px">Bajá el extracto desde el home banking en <b>Excel o CSV</b> y elegí el archivo. También podés copiar las filas del Excel y pegarlas abajo. Tiene que tener columnas de <b>Fecha</b>, <b>Descripción</b> (o Concepto) y el importe: <b>Débito y Crédito</b>, o una sola columna <b>Importe</b> (negativo = sale). Si tiene <b>Referencia</b> o <b>Saldo</b>, mejor. Si el mismo extracto se sube dos veces, los renglones repetidos no se graban.</div>' +
+    '<div class="fg"><label class="fl">Archivo del banco (.xlsx, .xls o .csv)</label><input type="file" id="cons-file" class="fi" accept=".xlsx,.xls,.csv,.txt" onchange="conLeerArchivo(this)"></div>' +
+    '<div class="fg"><label class="fl">… o pegá las filas acá (con la fila de títulos)</label><textarea id="cons-pega" class="fi" rows="4" placeholder="Fecha	Descripción	Referencia	Débito	Crédito	Saldo" onchange="conLeerPegado()"></textarea></div>' +
+    '<div id="cons-prev"></div></div><div class="mf"><button class="btn btn-s" onclick="closeModal()">Cancelar</button><button class="btn btn-p" id="cons-ok" disabled onclick="conSubirOk()">Grabar extracto</button></div>', 'md-lg');
+}
+function conLeerArchivo(inp) {
+  var f = inp.files && inp.files[0]; if (!f) return;
+  var fr = new FileReader();
+  fr.onload = function(ev) {
+    try {
+      var wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array', cellDates: true });
+      var ws = wb.Sheets[wb.SheetNames[0]];
+      conProcesar(XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' }));
+    } catch (e) { $id('cons-prev').innerHTML = '<div class="al al-r">No se pudo leer el archivo: ' + conEsc(e.message || e) + '</div>'; }
+  };
+  fr.readAsArrayBuffer(f);
+}
+function conLeerPegado() {
+  var t = $id('cons-pega').value || ''; if (!t.trim()) return;
+  var sep = t.indexOf('\t') !== -1 ? '\t' : (t.split('\n')[0].split(';').length > t.split('\n')[0].split(',').length ? ';' : ',');
+  conProcesar(t.split(/\r?\n/).filter(function(l) { return l.trim(); }).map(function(l) { return l.split(sep); }));
+}
+function conNum(v) {
+  if (typeof v === 'number') return v;
+  var s = String(v == null ? '' : v).replace(/\$/g, '').replace(/\s/g, '').trim(); if (!s) return null;
+  var neg = /^\(.*\)$/.test(s) || /-$/.test(s); s = s.replace(/[()]/g, '').replace(/-$/, '');
+  if (s.indexOf(',') !== -1 && s.lastIndexOf(',') > s.lastIndexOf('.')) s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(/,/g, '');
+  var n = parseFloat(s); if (isNaN(n)) return null; return neg ? -Math.abs(n) : n;
+}
+function conFecha(v) {
+  function iso(y, m, d) { if (y < 100) y += 2000; var dt = new Date(y, m - 1, d); if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return ''; return y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0'); }
+  if (v instanceof Date && !isNaN(v)) return iso(v.getFullYear(), v.getMonth() + 1, v.getDate());
+  if (typeof v === 'number' && v > 20000 && v < 80000) { var d = new Date(Math.round((v - 25569) * 86400000)); return iso(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()); }
+  var s = String(v == null ? '' : v).trim(), m;
+  if ((m = /^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/.exec(s))) return iso(Number(m[3]), Number(m[2]), Number(m[1]));
+  if ((m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s))) return iso(Number(m[1]), Number(m[2]), Number(m[3]));
+  return '';
+}
+function conProcesar(mat) {
+  var prev = $id('cons-prev'), ok = $id('cons-ok'); CON_.sub = null; ok.disabled = true;
+  function norm(s) { return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim(); }
+  var h = -1;
+  for (var i = 0; i < Math.min(mat.length, 40); i++) { if (mat[i].some(function(c) { return norm(c) === 'fecha' || norm(c).indexOf('fecha') === 0; })) { h = i; break; } }
+  if (h === -1) { prev.innerHTML = '<div class="al al-r">No encontré la fila de títulos con «Fecha».</div>'; return; }
+  var cab = mat[h].map(norm), col = {};
+  cab.forEach(function(c, j) {
+    if (col.fecha === undefined && c.indexOf('fecha') === 0) col.fecha = j;
+    else if (col.desc === undefined && /(descrip|concepto|detalle|movimiento|leyenda)/.test(c)) col.desc = j;
+    else if (col.ref === undefined && /(referencia|comprobante|nro|numero|n°|operacion|cod)/.test(c)) col.ref = j;
+    else if (col.deb === undefined && /(debito|debe|egreso|salida|retiro)/.test(c)) col.deb = j;
+    else if (col.cre === undefined && /(credito|haber|ingreso|entrada|deposito)/.test(c)) col.cre = j;
+    else if (col.imp === undefined && /(importe|monto)/.test(c)) col.imp = j;
+    else if (col.sal === undefined && /saldo/.test(c)) col.sal = j;
+  });
+  if (col.desc === undefined || (col.imp === undefined && col.deb === undefined && col.cre === undefined)) { prev.innerHTML = '<div class="al al-r">Faltan columnas: tiene que haber Descripción (o Concepto) e Importe, o Débito y Crédito. Encontré: ' + conEsc(mat[h].join(' · ')) + '</div>'; return; }
+  var filas = [], err = [];
+  for (var k = h + 1; k < mat.length; k++) {
+    var r = mat[k]; if (!r || !r.some(function(c) { return String(c).trim() !== ''; })) continue;
+    var fe = conFecha(r[col.fecha]), desc = String(r[col.desc] == null ? '' : r[col.desc]).trim();
+    var imp = col.imp !== undefined ? conNum(r[col.imp]) : ((conNum(r[col.cre]) || 0) - Math.abs(conNum(r[col.deb]) || 0));
+    if (!fe && !imp) continue;
+    if (/^saldo/i.test(desc) && !imp) continue;
+    if (!fe || !imp || !desc) { err.push(k + 1); continue; }
+    filas.push({ FECHA: fe, DESCRIPCION: desc, REFERENCIA: col.ref !== undefined ? String(r[col.ref] == null ? '' : r[col.ref]).trim() : '', IMPORTE: Math.round(imp * 100) / 100, SALDO: col.sal !== undefined && conNum(r[col.sal]) !== null ? conNum(r[col.sal]) : '' });
+  }
+  if (!filas.length) { prev.innerHTML = '<div class="al al-r">No encontré renglones con fecha, descripción e importe.</div>'; return; }
+  var ent = filas.filter(function(f) { return f.IMPORTE > 0; }), sal = filas.filter(function(f) { return f.IMPORTE < 0; });
+  var sum = function(a) { return a.reduce(function(s, f) { return s + f.IMPORTE; }, 0); };
+  var fs = filas.map(function(f) { return f.FECHA; }).sort();
+  CON_.sub = filas; ok.disabled = false;
+  prev.innerHTML = '<div class="al al-g mb2"><b>' + filas.length + '</b> renglones del ' + fmtD(new Date(fs[0] + 'T12:00')) + ' al ' + fmtD(new Date(fs[fs.length - 1] + 'T12:00')) + ' · entradas ' + ent.length + ' por ' + fmt(sum(ent)) + ' · salidas ' + sal.length + ' por ' + fmt(sum(sal)) + '</div>' +
+    (err.length ? '<div class="al al-w mb2">No se toman ' + err.length + ' filas sin fecha, descripción o importe (filas ' + err.slice(0, 15).join(', ') + (err.length > 15 ? '…' : '') + ')</div>' : '') +
+    '<div class="tw" style="max-height:35vh;overflow:auto"><table><thead><tr><th>Fecha</th><th>Descripción</th><th>Referencia</th><th class="tr">Importe</th><th class="tr">Saldo</th></tr></thead><tbody>' +
+    filas.slice(0, 200).map(function(f) { return '<tr><td class="mono">' + fmtD(new Date(f.FECHA + 'T12:00')) + '</td><td>' + conEsc(f.DESCRIPCION) + '</td><td class="mono">' + conEsc(f.REFERENCIA) + '</td><td class="tr mono">' + fmt(f.IMPORTE) + '</td><td class="tr mono">' + (f.SALDO === '' ? '' : fmt(f.SALDO)) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+}
+async function conSubirOk() {
+  if (!CON_.sub || !CON_.sub.length) return;
+  var b = $id('cons-ok'); b.disabled = true; b.textContent = 'Grabando…';
+  var caja = $id('cons-caja').value;
+  var r = await gsRun('gsCON_Subir', { ID_CAJA: caja, FILAS: CON_.sub });
+  if (!r || !r.ok) { b.disabled = false; b.textContent = 'Grabar extracto'; toast((r && r.error) || 'No se pudo grabar', 'r'); return; }
+  var o = document.querySelector('#modals .mo'); if (o) o.removeAttribute('data-sucio');
+  closeModal();
+  toast(r.GRABADAS + ' renglones grabados · ' + r.CONCILIADAS + ' coinciden solos' + (r.REPETIDAS ? ' · ' + r.REPETIDAS + ' ya estaban' : ''), 'g');
+  CON_.caja = caja; renderConciliacion();
+}
+function conExcel() {
+  var d = CON_.d; if (!d) return;
+  var est = { CONCILIADO: 'Coincide', PENDIENTE: 'Falta en el sistema', IGNORADO: 'No va en el sistema' };
+  xlsxExport([
+    { name: 'Extracto del banco', headers: ['Fecha', 'Descripción', 'Referencia', 'Importe', 'Estado', 'En el sistema', 'Motivo'], rows: d.EXT.map(function(x) { return [fmtD(x.FECHA), x.DESCRIPCION, x.REFERENCIA, x.IMPORTE, est[x.ESTADO] || x.ESTADO, x.MOV ? x.MOV.CONCEPTO : '', x.MOTIVO]; }) },
+    { name: 'En el sistema y no en banco', headers: ['Fecha', 'Concepto', 'Origen', 'Importe'], rows: d.MOVS.map(function(m) { return [fmtD(m.FECHA), m.CONCEPTO, m.ORIGEN, m.IMPORTE]; }) }
+  ], 'Conciliacion_' + CON_.desde + '_' + CON_.hasta + '.xlsx');
+}
+function conAyuda() {
+  showModal('<div class="mh"><span class="mt">Cómo se usa la conciliación bancaria</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2" style="font-size:14px;line-height:1.6">' +
+    '<p><b>Para qué sirve:</b> comprobar que cada peso que entró o salió del banco está cargado en el sistema, y que lo que dice el sistema está en el banco.</p>' +
+    '<p><b>1.</b> Bajá el extracto desde el home banking en Excel o CSV y tocá <b>Subir extracto</b>. El sistema empareja solo lo que coincide en importe y fecha (5 días como máximo), usando el N° de operación cuando lo hay.</p>' +
+    '<p><b>2.</b> 🟢 <b>Coincide</b>: está en el banco y en el sistema. No hay que hacer nada.</p>' +
+    '<p><b>3.</b> 🔴 <b>Falta en el sistema</b>: el banco lo tiene y el sistema no. Cargá el cobro (Cobranzas) o el pago (Órdenes de pago, Gastos) con su N° de operación y tocá <b>Emparejar solo</b>, o <b>Emparejar</b> a mano. Si es una comisión o un impuesto del banco, cargalo en Gastos; si no va en el sistema, <b>No va</b> con el motivo.</p>' +
+    '<p><b>4.</b> 🔴 <b>En el sistema y no en el banco</b>: el sistema tiene un cobro o un pago por esta cuenta que el banco no muestra. Hay que pedir el comprobante: puede haber entrado por otra cuenta o billetera, o estar mal cargado.</p>' +
+    '<p><b>5.</b> Si el extracto se sube dos veces, los renglones repetidos no se graban. Un renglón mal subido se <b>Anula</b> con el motivo; nada se borra.</p></div>', 'md-lg');
+}
+
 async function renderCheques() {
   var el = $id('page-cheques');
   if (!el) return;
@@ -10339,7 +10546,7 @@ function opPintarFormas() {
         var esBco = f.FORMA === 'TRANSFERENCIA', cjs = (_OP.CAJAS || []).filter(function(c) { return esBco ? c.TIPO === 'BANCO' : c.TIPO !== 'BANCO'; });
         h += '<div class="fg"><label class="fl">' + (esBco ? 'Sale de la cuenta del banco' : 'Sale de la caja') + '</label><select id="opf-ID_CAJA-' + i + '" class="fs"><option value="">' + (cjs.length ? '— Elegir —' : (esBco ? 'No hay cuenta de banco cargada' : 'No hay caja')) + '</option>' +
           cjs.map(function(c) { return '<option value="' + c.ID_CAJA + '"' + (String(f.ID_CAJA) === String(c.ID_CAJA) ? ' selected' : '') + '>' + opEsc(c.CAJA_DESC) + '</option>'; }).join('') + '</select></div>' +
-          '<div class="fg"><label class="fl">Detalle</label><input id="opf-DETALLE-' + i + '" class="fi" value="' + opEsc(f.DETALLE) + '" placeholder="' + (f.FORMA === 'TRANSFERENCIA' ? 'N° de operación' : 'Opcional') + '"></div>';
+          '<div class="fg"><label class="fl">' + (f.FORMA === 'TRANSFERENCIA' ? 'N° de operación (obligatorio)' : 'Detalle') + '</label><input id="opf-DETALLE-' + i + '" class="fi" value="' + opEsc(f.DETALLE) + '" placeholder="' + (f.FORMA === 'TRANSFERENCIA' ? 'Sale en el comprobante del banco' : 'Opcional') + '"></div>';
       }
     }
     h += '</div><div style="text-align:right"><button class="btn btn-xs btn-s" onclick="opFormaQuitar(' + i + ')"><i class="fas fa-times"></i> Quitar</button></div></div>';

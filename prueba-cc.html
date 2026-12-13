@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612131400';
+var EMA_BUILD = '202612131420';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -8832,7 +8832,7 @@ async function conEmparejar(id) {
   if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r'); return; }
   var e = r.EXT;
   var filas = r.CANDIDATOS.map(function(c) {
-    return '<tr><td><button class="btn btn-p btn-sm"' + (c.IGUAL ? '' : ' disabled title="El importe no coincide"') + ' onclick="conEmparejarOk(' + e.ID_EXT + ',' + c.ID_MOV_CAJA + ')">Es este</button></td><td class="mono">' + fmtD(c.FECHA) + '</td><td>' + conEsc(c.CONCEPTO) + '</td><td class="tr mono"' + (c.IGUAL ? ' style="font-weight:700"' : ' style="color:var(--dim)"') + '>' + fmt(c.IMPORTE) + '</td><td>' + c.DIAS + ' d</td></tr>';
+    return '<tr><td><button class="btn btn-p btn-sm"' + (c.IGUAL ? '' : ' disabled style="opacity:.3;cursor:not-allowed" title="El importe no coincide"') + ' onclick="conEmparejarOk(' + e.ID_EXT + ',' + c.ID_MOV_CAJA + ')">Es este</button></td><td class="mono">' + fmtD(c.FECHA) + '</td><td>' + conEsc(c.CONCEPTO) + '</td><td class="tr mono"' + (c.IGUAL ? ' style="font-weight:700"' : ' style="color:var(--dim)"') + '>' + fmt(c.IMPORTE) + '</td><td>' + c.DIAS + ' d</td></tr>';
   }).join('') || '<tr><td colspan="5" class="tc" style="padding:16px">No hay movimientos del sistema sin emparejar en esta cuenta. Hay que cargar el cobro o el pago (con su N° de operación).</td></tr>';
   showModal('<div class="mh"><span class="mt">Emparejar con un movimiento del sistema</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2">' +
     '<div class="al al-b mb3">Banco: <b>' + fmtD(e.FECHA) + ' · ' + conEsc(e.DESCRIPCION) + ' · ' + fmt(e.IMPORTE) + '</b><br>Solo se puede emparejar con un movimiento del mismo importe. Si el importe no coincide, primero corregí el cobro o el pago.</div>' +
