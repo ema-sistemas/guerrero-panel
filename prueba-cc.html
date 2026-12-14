@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "ctc141220263"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "aud141220261"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612140850';
+var EMA_BUILD = '202612141530';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -31114,6 +31114,15 @@ function audHtml() {
       '<button class="btn btn-s" id="aud-limpiar"><i class="fas fa-broom"></i> Limpiar lista</button>' +
     '</div>' +
     '<div id="aud-lista"></div>' +
+    '<div class="card" style="padding:14px;margin-top:16px">' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><div style="font-weight:700;font-size:15px">🗂 Historial de audios pasados a texto</div>' +
+      '<label style="font-size:12.5px;font-weight:700;color:#334155;margin-left:auto">Desde</label><input id="aud-h-desde" type="date" class="form-control" style="max-width:160px">' +
+      '<label style="font-size:12.5px;font-weight:700;color:#334155">Hasta</label><input id="aud-h-hasta" type="date" class="form-control" style="max-width:160px">' +
+      '<button class="btn btn-s" id="aud-h-ver"><i class="fas fa-search"></i> Ver</button>' +
+      '<button class="btn btn-s" id="aud-h-bajar"><i class="fas fa-file-alt"></i> Bajar en .txt</button></div>' +
+      '<div style="color:#64748b;font-size:12px;margin-top:4px">Cada audio que queda listo se guarda solo en el sistema. Aunque cierres la página, acá lo volvés a encontrar.</div>' +
+      '<div id="aud-h-lista" style="margin-top:10px"></div>' +
+    '</div>' +
     '<div style="color:#94a3b8;font-size:11.5px;margin-top:14px">Con Google: el audio se manda a Google y vuelve el texto en segundos; se pueden pasar varios a la vez. En esta computadora: no usa internet, pero en una PC sin placa de video 1 minuto de audio puede tardar 10 minutos o más y deja la máquina lenta mientras tanto. Revisá nombres propios, números y medidas: el texto puede tener errores.</div>';
 }
 
@@ -31126,6 +31135,10 @@ function audEnganchar(el) {
   z.addEventListener('drop', function(e) { if (e.dataTransfer && e.dataTransfer.files) audAgregar(e.dataTransfer.files); });
   el.querySelector('#aud-copiar-todo').onclick = function() { audCopiar(audTodo()); };
   el.querySelector('#aud-bajar').onclick = audBajar;
+  var hoy = audHoyIso(); el.querySelector('#aud-h-desde').value = hoy; el.querySelector('#aud-h-hasta').value = hoy;
+  el.querySelector('#aud-h-ver').onclick = audHistCargar;
+  el.querySelector('#aud-h-bajar').onclick = audHistBajar;
+  audHistCargar();
   el.querySelector('#aud-limpiar').onclick = function() { if (AUD_.ocupado) { audAviso('Esperá que termine el audio que se está pasando.'); return; } AUD_.items = []; AUD_.cola = []; audPintarLista(); audAviso(''); };
   var sel = el.querySelector('#aud-modelo');
   el.querySelector('#aud-clave-ok').onclick = function() { var v = String(el.querySelector('#aud-clave').value || '').trim(); v = v.replace(/\s+/g, ''); if (v.length < 20) { audAviso('La clave está incompleta. Copiala entera desde aistudio.google.com/apikey (botón de copiar al lado de la clave).', true); return; } var bt = this; bt.disabled = true; audClaveSet(v).then(function() { el.querySelector('#aud-clave').value = ''; audClaveEstado(); AUD_.items = AUD_.items.filter(function(x) { return !x.sinClave; }); audPintarLista(); audAviso('Clave guardada en el sistema. Ya podés arrastrar los audios; no hace falta ponerla de nuevo.'); }, function(e) { audAviso('No se pudo guardar la clave: ' + String((e && e.message) || e).replace(/^PERMISO: /, ''), true); }).then(function() { bt.disabled = false; }); };
@@ -31211,7 +31224,7 @@ function audMensaje(e) {
   if (!it) return;
   if (m.tipo === 'estado') { it.estado = m.txt; audPintarItem(it); }
   else if (m.tipo === 'parcial') { it.texto = m.txt; it.estado = 'Pasando a texto…'; audPintarItem(it); }
-  else if (m.tipo === 'listo') { it.texto = m.txt || '(no se escuchó nada que se pueda pasar a texto)'; it.listo = true; it.estado = 'Listo'; audPintarItem(it); AUD_.ocupado = false; audSiguiente(); }
+  else if (m.tipo === 'listo') { it.texto = m.txt || '(no se escuchó nada que se pueda pasar a texto)'; it.listo = true; it.estado = 'Listo'; if (m.txt) audGuardarSrv(it, 'En esta computadora'); audPintarItem(it); AUD_.ocupado = false; audSiguiente(); }
   else if (m.tipo === 'error') {
     it.err = true; it.listo = true;
     it.estado = /fetch|network|Failed to load|import/i.test(m.txt) ? 'No se pudo bajar el conversor (revisá la conexión a internet y volvé a probar).' : 'No se pudo pasar a texto: ' + m.txt;
@@ -31264,6 +31277,41 @@ function audCopiar(t) {
   else { audCopiarViejo(t); hecho(); }
 }
 function audCopiarViejo(t) { var ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (x) {} document.body.removeChild(ta); }
+// Historial guardado en el sistema (14/12/2026): cada audio listo se guarda en audios_texto.
+var AUD_H_ = { lista: [] };
+function audHoyIso() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function audGuardarSrv(it, modo) {
+  if (!it || it.guardado || !it.texto) return;
+  it.guardado = 'guardando';
+  gsRun('gsAUD_Guardar', { ARCHIVO: it.nombre || '', DURACION: it.dur || 0, MODO: modo || '', TEXTO: it.texto }).then(function(r) {
+    if (r && r.ok) { it.guardado = 'ok'; it.estado = (it.estado || 'Listo') + ' · guardado en el historial'; audPintarItem(it); audHistCargar(); }
+    else { it.guardado = ''; it.estado = (it.estado || 'Listo') + ' · NO se guardó en el historial: ' + ((r && r.error) || 'error'); audPintarItem(it); }
+  }, function(e) { it.guardado = ''; it.estado = (it.estado || 'Listo') + ' · NO se guardó en el historial: ' + ((e && e.message) || e); audPintarItem(it); });
+}
+function audHistMs(iso, fin) { if (!iso) return 0; var p = iso.split('-'); var d = new Date(+p[0], +p[1] - 1, +p[2], fin ? 23 : 0, fin ? 59 : 0, fin ? 59 : 0, fin ? 999 : 0); return d.getTime(); }
+function audHistCargar() {
+  var el = document.getElementById('aud-h-lista'); if (!el) return;
+  var de = document.getElementById('aud-h-desde').value, ha = document.getElementById('aud-h-hasta').value;
+  el.innerHTML = '<div style="color:#64748b;font-size:13px">Buscando…</div>';
+  gsRun('gsAUD_Lista', audHistMs(de, false), audHistMs(ha, true)).then(function(r) {
+    if (!r || !r.ok) { el.innerHTML = '<div style="color:#b91c1c;font-size:13px">No se pudo leer el historial: ' + audEsc((r && r.error) || 'error') + '</div>'; return; }
+    AUD_H_.lista = r.AUDIOS || [];
+    if (!AUD_H_.lista.length) { el.innerHTML = '<div style="color:#64748b;font-size:13px">No hay audios guardados en esas fechas.</div>'; return; }
+    el.innerHTML = AUD_H_.lista.map(function(a, i) {
+      var f = new Date(a.FECHA), fh = ('0' + f.getDate()).slice(-2) + '/' + ('0' + (f.getMonth() + 1)).slice(-2) + '/' + f.getFullYear() + ' ' + ('0' + f.getHours()).slice(-2) + ':' + ('0' + f.getMinutes()).slice(-2);
+      return '<div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-bottom:8px">' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:#475569"><b style="color:#0f172a">' + audEsc(a.ARCHIVO || 'Audio') + '</b><span>' + fh + '</span><span>' + audEsc(a.USUARIO || '') + '</span>' + (a.MODO ? '<span>' + audEsc(a.MODO) + '</span>' : '') +
+        '<button class="btn btn-s" style="margin-left:auto" onclick="audCopiar(AUD_H_.lista[' + i + '].TEXTO)"><i class="fas fa-copy"></i> Copiar</button></div>' +
+        '<div style="white-space:pre-wrap;font-size:13.5px;margin-top:6px">' + audEsc(a.TEXTO) + '</div></div>';
+    }).join('');
+  }, function(e) { el.innerHTML = '<div style="color:#b91c1c;font-size:13px">No se pudo leer el historial: ' + audEsc((e && e.message) || e) + '</div>'; });
+}
+function audHistBajar() {
+  if (!AUD_H_.lista.length) { audAviso('No hay audios en el historial para esas fechas.'); return; }
+  var t = AUD_H_.lista.map(function(a) { var f = new Date(a.FECHA); return '=== ' + (a.ARCHIVO || 'Audio') + ' — ' + f.toLocaleString('es-AR') + ' ===\n' + a.TEXTO; }).join('\n\n');
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/plain;charset=utf-8' })); a.download = 'historial_audios_' + document.getElementById('aud-h-desde').value + '_a_' + document.getElementById('aud-h-hasta').value + '.txt';
+  document.body.appendChild(a); a.click(); setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
 function audBajar() {
   var t = audTodo(); if (!t) { audAviso('Todavía no hay texto para guardar.'); return; }
   var d = new Date(), f = d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2) + '_' + ('0' + d.getHours()).slice(-2) + ('0' + d.getMinutes()).slice(-2);
@@ -31368,7 +31416,7 @@ function audGoogleUno(it, k, intento) {
     var c = j.candidates && j.candidates[0], partes = (c && c.content && c.content.parts) || [];
     var t = partes.map(function(p) { return p.text || ''; }).join('').trim();
     if (!t) { var e0 = new Error('vacío'); e0.txt = c && c.finishReason === 'SAFETY' ? 'Google no quiso pasar este audio a texto.' : '(no se escuchó nada que se pueda pasar a texto)'; throw e0; }
-    it.texto = t; it.listo = true; it.estado = 'Listo en ' + Math.max(1, Math.round((Date.now() - t0) / 1000)) + ' s' + (it.modeloUsado ? ' (' + it.modeloUsado + ')' : '');
+    it.texto = t; it.listo = true; it.estado = 'Listo en ' + Math.max(1, Math.round((Date.now() - t0) / 1000)) + ' s' + (it.modeloUsado ? ' (' + it.modeloUsado + ')' : ''); audGuardarSrv(it, 'Google' + (it.modeloUsado ? ' ' + it.modeloUsado : ''));
   }).catch(function(e) {
     it.err = true; it.listo = true; it.estado = (e && e.txt) || ('No se pudo: ' + ((e && e.message) || e));
     if (/Failed to fetch|NetworkError/i.test(String(e && e.message))) it.estado = 'No hay conexión con Google. Revisá internet y volvé a elegir el audio.';
