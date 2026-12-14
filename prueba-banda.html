@@ -7257,7 +7257,7 @@ function vrNuevo() {
     '<datalist id="vr-arts">' + (_VTA.ARTICULOS || []).filter(function(a) { return Number(a.STOCK) > 0; }).slice(0, 2000).map(function(a) { return '<option value="' + vEsc(a.CODIGO || a.ID) + ' — ' + vEsc(a.NOMBRE) + '"></option>'; }).join('') + '</datalist>' +
     '<div id="vr-items" style="margin-top:10px"></div>' +
     '<div class="fg" style="margin-top:10px"><label class="fl">Observación</label><input class="fi" id="vr-obs" placeholder="Opcional"/></div>' +
-    '<div class="tdim" style="font-size:13px">El stock sale al grabar el remito. Después se factura desde «Facturar remitos».</div></div>' +
+    '<div class="tdim" style="font-size:13px">El stock sale al grabar el remito. Después se factura en Ventas → Nuevo comprobante → «¿Desde remito? Sí».</div></div>' +
     '<div class="mf"><button class="btn btn-s" onclick="closeModal()">Cancelar</button><button class="btn btn-p" id="vr-rok" onclick="vrGrabar()"><i class="fas fa-check"></i> Grabar remito</button></div>', 'md-lg');
   vrPintarItems();
   // Recapadas propias en stock (una por una, con su marca grabada) para elegir cuál sale (12/11/2026)
@@ -24448,7 +24448,7 @@ async function flpVer(id) {
       ((S.REPS || []).length ? '<div style="font-size:12.5px;margin-top:4px"><b>Repuestos que llevaron:</b> ' + S.REPS.map(function(x) { return pcEsc(x.NOMBRE) + ' · salió ' + flpN(x.SALE) + (x.ESTADO === 'VOLVIO' ? ' · volvió ' + flpN(x.VUELVE) + ' · <b>usado ' + flpN(x.USADA) + '</b>' : ''); }).join(' — ') + '</div>' : '') +
       ((S.FALT || []).length ? '<div style="font-size:12.5px;margin-top:4px;background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:6px 8px"><b>Herramientas que no volvieron bien:</b> ' + S.FALT.map(function(f) { return pcEsc(f.HERR) + ' · ' + (f.TIPO === 'FALTA' ? 'falta' : 'rota') + ' · a cargo de ' + pcEsc(f.RESP) + ' · ' + (f.ESTADO === 'PENDIENTE' ? '<b>pendiente: la cierra el encargado en Herramientas → Faltantes</b>' : 'resuelto (' + pcEsc((f.DECISION || f.ESTADO).toLowerCase().replace('_', ' ')) + ')'); }).join(' — ') + '</div>' : '') + '</div>' : '') +
     (r.MOVS ? '<div class="mt2 tdim">' + r.MOVS + ' movimiento(s) de cubiertas cargados con esta orden</div>' : '') +
-    (r.REMITO ? '<div class="mt2">Remito <b class="mono">' + pcEsc(r.REMITO.NRO) + '</b>' + ((r.PRESUPS || []).some(function(p) { return p.ESTADO === 'APROBADO'; }) ? ' · se factura desde el presupuesto (abajo)' : ' · se factura desde Ventas → Facturar remitos pendientes') + '</div>' : '') +
+    (r.REMITO ? '<div class="mt2">Remito <b class="mono">' + pcEsc(r.REMITO.NRO) + '</b>' + ((r.PRESUPS || []).some(function(p) { return p.ESTADO === 'APROBADO'; }) ? ' · se factura desde el presupuesto (abajo)' : ' · se factura desde Ventas → Nuevo comprobante → «¿Desde remito? Sí»') + '</div>' : '') +
     (ab && paso ? '<div class="mt3" style="display:flex;gap:6px;flex-wrap:wrap">' + paso + '</div>' : '') +
     fprBloque({ ID: O.ID, ESTADO: O.ESTADO, NRO: O.NRO, CLIENTE: O.CLIENTE, AMBITO: O.AMBITO || 'CAMPO' }, r.PRESUPS || [], function() { return flpVer(O.ID); }) + flpCostoHtml(r.COSTO) + '</div>' +
     '<div class="mf">' + (ab && flPuede('ANULAR') ? '<button class="btn btn-d" onclick="flpAnular(' + O.ID + ')">✖ Anular</button>' : '') + '<button class="btn btn-s" onclick="flpHoja(' + O.ID + ')">📄 Hoja de la orden</button><button class="btn btn-s" onclick="closeModal()">Cerrar</button></div>';
