@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rmb141220261"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "vtx141220261"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612141542';
+var EMA_BUILD = '202612141600';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -6486,7 +6486,7 @@ function vbEditor() {
     // Encabezado
     '<div class="card mb3"><div class="card-hd"><span class="card-title">1 · Encabezado</span>' + (nuevo ? '' : '<span class="badge b-green">Grabado</span>') + '</div><div class="card-body">' +
     '<div class="fr" style="flex-wrap:wrap"><div class="fg"><label class="fl">Tipo *</label><select id="vb-tipo" class="fs" style="font-weight:700" onchange="vbTipoCambio()">' +
-    [['FACTURA', 'Factura (A o B según el cliente)'], ['PRESUPUESTO', 'Venta X (sin factura): no va a ARCA, sí descuenta stock y va a la cuenta corriente'], ['NC', 'Nota de crédito'], ['ND', 'Nota de débito (intereses, diferencias, cheque rechazado)']].map(function(o) { return '<option value="' + o[0] + '"' + (b.TIPO_COMP === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
+    [['FACTURA', 'Factura (A o B según el cliente)'], ['PRESUPUESTO', 'Venta X (sin factura): no va a ARCA, va a la cuenta corriente, IVA 10,5 % incluido; el stock lo descuenta el remito'], ['NC', 'Nota de crédito'], ['ND', 'Nota de débito (intereses, diferencias, cheque rechazado)']].map(function(o) { return '<option value="' + o[0] + '"' + (b.TIPO_COMP === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
     '<div class="fg"><label class="fl">Fecha *</label><input id="vb-fecha" type="date" class="fi" value="' + vEsc(b.FECHA) + '"/></div>' +
     '<div class="fg" id="vb-entrega-w"' + (nc ? ' style="display:none"' : '') + '><label class="fl">¿Desde remito?</label>' + (nuevo ? '<select id="vb-desde" class="fs" style="font-weight:700" onchange="vbDesdeCambio()"><option value="NO"' + (VB_.desde !== 'SI' ? ' selected' : '') + '>No — cargo los renglones (después se genera el remito)</option><option value="SI"' + (VB_.desde === 'SI' ? ' selected' : '') + '>Sí — facturar remitos ya hechos del cliente</option></select>' : '<div class="tdim" style="padding-top:8px;font-size:13px">El stock lo descuenta el remito</div>') + '</div></div>' +
     '<div class="fr" style="flex-wrap:wrap"><div class="fg" style="flex:2;min-width:220px"><label class="fl">Cliente *</label><input id="vb-cli-q" class="fi" placeholder="Buscar por nombre o CUIT…" oninput="vbCliFiltrar()" value=""/>' +
@@ -6636,7 +6636,7 @@ function vbLArt() {
   $id('vb-l-art').value = (a.CODIGO || a.ID) + ' — ' + a.NOMBRE;
   if (VB_.bor && VB_.bor.TIPO_COMP === 'NC') { if (!VB_.editBd) $id('vb-l-neto').value = ''; inf.textContent = 'Nota de crédito: si dejás el precio vacío se toma el de la factura ' + (VB_.bor.ORIGEN_NRO || '') + ' (con su descuento y su IVA)'; return; }
   if (!$v('vb-l-neto') || !VB_.editBd) $id('vb-l-neto').value = a.PRECIO_SIN ? vR2(a.PRECIO_SIN) : '';
-  $id('vb-l-iva').value = String(a.IVA);
+  $id('vb-l-iva').value = (VB_.bor && VB_.bor.TIPO_COMP === 'PRESUPUESTO') ? '10.5' : String(a.IVA); // 14/12/2026: Venta X = neto + 10,5 %
   inf.textContent = (a.PRECIO ? 'Lista: ' + fmt(a.PRECIO) + ' con IVA' : 'Sin precio en la lista vigente') + (['SERVICIO', 'RECAPADO'].indexOf(a.TIPO) !== -1 ? ' · no lleva stock' : ' · stock ' + a.STOCK);
 }
 function vbLLimpiar() {
