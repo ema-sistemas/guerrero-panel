@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "ivl141220261"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rmt141220261"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612141249';
+var EMA_BUILD = '202612141346';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -6387,7 +6387,7 @@ async function renderVentas() {
   if (acc === 'REMITOS') { VB_.bor = null; return vrRemitos(); }
   if (VB_.bor && VB_.bor.ESTADO === 'BORRADOR') return vbEditor();
   vbLista();
-  if (acc === 'FACTURAR') vrFacturar();
+  if (acc === 'FACTURAR') vbNuevoDesdeRem('');
 }
 
 // ── Lista de comprobantes ──
@@ -6397,7 +6397,7 @@ function vbLista() {
   el.innerHTML =
     '<div class="page-hdr"><div><div class="page-title"><i class="fas fa-shopping-cart" style="color:var(--accent)"></i> Ventas</div>' +
     '<div class="page-sub">Mostrador: cubiertas nuevas, insumos, recapados armados y servicios · Punto de venta ' + vEsc(_VTA.PUNTO_VENTA) + ' (numeración interna hasta la factura electrónica)</div></div>' +
-    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-s" style="font-size:15px;padding:10px 14px" onclick="vrFacturar()"><i class="fas fa-file-invoice"></i> Facturar remitos</button>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
     '<button class="btn btn-s" style="font-size:15px;padding:10px 14px" onclick="vrRemitos()"><i class="fas fa-truck"></i> Remitos de venta</button>' +
     '<button class="btn btn-s" style="font-size:15px;padding:10px 14px" onclick="feAbrir()"><i class="fas fa-qrcode"></i> Factura electrónica</button>' +
     '<button class="btn btn-p" style="font-size:16px;padding:10px 18px" onclick="vbNuevo()"><i class="fas fa-plus"></i> Nuevo comprobante</button></div></div>' +
@@ -6423,7 +6423,7 @@ function vbFilas() {
   (_VTA.VENTAS || []).forEach(function(v) {
     var c = vtaCli(v.CLIENTE), tb = v.TIPO_COMP.indexOf('NC') === 0 ? 'NC' : (v.TIPO_COMP.indexOf('ND') === 0 ? 'ND' : (v.TIPO_COMP === 'PRESUPUESTO' ? 'PRESUPUESTO' : 'FACTURA'));
     filas.push({ CARGA: false, ID: v.ID_VENTA, FECHA: v.FECHA, NRO: v.NRO_COMP, TIPO: tb, TIPO_COMP: v.TIPO_COMP, TIPO_TXT: VTA_TIPO_TXT[v.TIPO_COMP] || v.TIPO_COMP, CLIENTE: c ? c.NOMBRE : String(v.CLIENTE), CUIT: c ? c.CUIT : '',
-      TOTAL: v.TOTAL, SALDO: v.SALDO, ESTADO: v.ESTADO === 'ANULADA' ? 'ANULADA' : (tb === 'NC' ? 'NC' : v.ESTADO_COBRO) });
+      TOTAL: v.TOTAL, SALDO: v.SALDO, ENT: v.ESTADO_ENTREGA || '', ESTADO: v.ESTADO === 'ANULADA' ? 'ANULADA' : (tb === 'NC' ? 'NC' : v.ESTADO_COBRO) });
   });
   return filas.filter(function(x) {
     if (!x.CARGA && (x.FECHA < d0 || x.FECHA > d1)) return false;
@@ -6453,6 +6453,7 @@ function vbGrilla() {
       '<button class="btn btn-xs btn-s" onclick="vbDescartarPedir(' + x.ID + ')" title="Descartar"><i class="fas fa-times"></i></button>';
     else bt = '<button class="btn btn-xs btn-info" onclick="vtaVerDetalle(\'' + x.ID + '\')" title="Ver"><i class="fas fa-eye"></i></button> ' +
       '<button class="btn btn-xs btn-s" onclick="vtaImprimir(\'' + x.ID + '\')" title="Imprimir / PDF"><i class="fas fa-print"></i></button>' +
+      (x.ESTADO !== 'ANULADA' && x.ENT === 'PENDIENTE' && x.TIPO !== 'NC' && x.TIPO !== 'ND' ? ' <button class="btn btn-xs btn-g" onclick="vbGenerarRemito(\'' + x.ID + '\')" title="Generar el remito: descuenta el stock"><i class="fas fa-truck"></i> Generar remito</button>' : '') +
       (x.ESTADO !== 'ANULADA' && x.TIPO !== 'NC' && x.TIPO !== 'ND' ? ' <button class="btn btn-xs btn-s" onclick="vbNC(\'' + x.ID + '\')" title="Nota de crédito">NC</button>' : '') +
       (x.ESTADO !== 'ANULADA' ? ' <button class="btn btn-xs btn-s" onclick="vtaAnularPedir(\'' + x.ID + '\')" title="Anular"><i class="fas fa-ban"></i></button>' : '');
     return '<tr' + (x.ESTADO === 'ANULADA' ? ' style="opacity:.55"' : '') + '><td class="mono" style="font-size:12px">' + (x.FECHA ? fmtD(x.FECHA) : '') + '</td><td class="mono" style="font-size:11px">' + vEsc(x.NRO) + '</td>' +
@@ -6487,10 +6488,11 @@ function vbEditor() {
     '<div class="fr" style="flex-wrap:wrap"><div class="fg"><label class="fl">Tipo *</label><select id="vb-tipo" class="fs" style="font-weight:700" onchange="vbTipoCambio()">' +
     [['FACTURA', 'Factura (A o B según el cliente)'], ['PRESUPUESTO', 'Venta X (sin factura): no va a ARCA, sí descuenta stock y va a la cuenta corriente'], ['NC', 'Nota de crédito'], ['ND', 'Nota de débito (intereses, diferencias, cheque rechazado)']].map(function(o) { return '<option value="' + o[0] + '"' + (b.TIPO_COMP === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
     '<div class="fg"><label class="fl">Fecha *</label><input id="vb-fecha" type="date" class="fi" value="' + vEsc(b.FECHA) + '"/></div>' +
-    '<div class="fg" id="vb-entrega-w"' + (nc ? ' style="display:none"' : '') + '><label class="fl">Entrega</label><select id="vb-entrega" class="fs"><option value="MOSTRADOR"' + (b.TIPO_ENTREGA !== 'REMITO' ? ' selected' : '') + '>Mostrador — sale del stock al confirmar</option><option value="REMITO"' + (b.TIPO_ENTREGA === 'REMITO' ? ' selected' : '') + '>Con remito — sale del stock al entregar</option></select></div></div>' +
+    '<div class="fg" id="vb-entrega-w"' + (nc ? ' style="display:none"' : '') + '><label class="fl">¿Desde remito?</label>' + (nuevo ? '<select id="vb-desde" class="fs" style="font-weight:700" onchange="vbDesdeCambio()"><option value="NO"' + (VB_.desde !== 'SI' ? ' selected' : '') + '>No — cargo los renglones (después se genera el remito)</option><option value="SI"' + (VB_.desde === 'SI' ? ' selected' : '') + '>Sí — facturar remitos ya hechos del cliente</option></select>' : '<div class="tdim" style="padding-top:8px;font-size:13px">El stock lo descuenta el remito</div>') + '</div></div>' +
     '<div class="fr" style="flex-wrap:wrap"><div class="fg" style="flex:2;min-width:220px"><label class="fl">Cliente *</label><input id="vb-cli-q" class="fi" placeholder="Buscar por nombre o CUIT…" oninput="vbCliFiltrar()" value=""/>' +
     '<select id="vb-cli" class="fs mt1" onchange="vbCliCambio()"></select></div>' +
     '<div class="fg" style="flex:2;min-width:220px" id="vb-cli-info"></div></div>' +
+    '<div id="vb-rem-w" style="display:none"><div id="vr-pend"></div><div class="tr" style="margin-top:10px"><button class="btn btn-p" id="vr-ok" onclick="vbArmarRem()" disabled style="font-size:16px;padding:10px 18px"><i class="fas fa-check"></i> Armar el comprobante con los remitos tildados</button></div></div>' +
     '<div id="vb-nc-w"' + (nc ? '' : ' style="display:none"') + '><div class="fr" style="flex-wrap:wrap"><div class="fg" style="flex:2"><label class="fl" id="vb-nc-lbl">' + (nd ? 'Factura a la que se le hace la nota de débito *' : 'Venta a la que se le hace la NC *') + '</label><select id="vb-nc-origen" class="fs"></select></div>' +
     '<div class="fg" id="vb-nc-tipo-w"' + (nd ? ' style="display:none"' : '') + '><label class="fl">Tipo de NC</label><select id="vb-nc-tipo" class="fs" onchange="vbTipoCambio()"><option value="DEVOLUCION"' + (b.NC_TIPO !== 'IMPORTE' ? ' selected' : '') + '>Devolución de mercadería (vuelve el stock)</option><option value="IMPORTE"' + (b.NC_TIPO === 'IMPORTE' ? ' selected' : '') + '>Por importe</option></select></div></div>' +
     '<div class="fr" id="vb-ncimp-w"' + (imp ? '' : ' style="display:none"') + '><div class="fg" style="flex:2"><label class="fl">Concepto *</label><input id="vb-nc-concepto" class="fi" value="' + vEsc(b.NC_CONCEPTO || '') + '" placeholder="Ej: Bonificación"/></div>' +
@@ -6503,7 +6505,43 @@ function vbEditor() {
   vbCliFiltrar(b.ID_CLIENTE);
   if (!nuevo) { vbPintarLineas(); if (!(nc)) { if (!_vtaFormas.length) vtaFormaAgregar(); else vtaPintarFormas(); } vbFoco(); }
 }
-function vbVolver() { VB_.bor = null; renderVentas(); }
+function vbVolver() { VB_.bor = null; VB_.desde = 'NO'; renderVentas(); }
+// ── Comprobante desde remitos o con remito después (14/12/2026): el stock lo descuenta SOLO el remito ──
+function vbNuevoDesdeRem(cli) { vbNuevo(); VB_.desde = 'SI'; vbEditor(); if (cli) { vbCliFiltrar(cli); } vbDesdeCambio(); }
+function vbDesdeCambio() {
+  var si = $v('vb-desde') === 'SI', w = $id('vb-rem-w'), bt = $id('vb-enc-ok'), cli = $v('vb-cli'); VB_.desde = si ? 'SI' : 'NO';
+  if (!w) return;
+  w.style.display = si ? '' : 'none'; if (bt) bt.style.display = si ? 'none' : '';
+  if (!si) return;
+  if (!cli) { $id('vr-pend').innerHTML = '<div class="al al-b">Elegí el cliente: aparecen sus remitos que todavía no están en ningún comprobante.</div>'; $id('vr-ok').disabled = true; return; }
+  if (VR_.cli === cli && VR_.pend && $id('vr-pend').innerHTML) return;
+  vrPend(cli);
+}
+async function vbArmarRem() {
+  var sel = []; document.querySelectorAll('.vr-chk:checked').forEach(function(c) { var x = VR_.pend[+c.dataset.i]; sel.push({ ORIGEN: x.ORIGEN, ID: x.ID, NRO: x.NRO }); });
+  if (!sel.length) { toast('Tildá al menos un remito', 'r2'); return; }
+  var t = $v('vb-tipo'); if (t !== 'FACTURA' && t !== 'PRESUPUESTO') { toast('Desde remito solo se arma una Factura o una Venta X', 'r2'); return; }
+  var b = $id('vr-ok'); b.disabled = true;
+  try {
+    var r = await gsRun('gsFP_Facturar', { ID_CLIENTE: $v('vb-cli'), TIPO_COMP: t, REMITOS: sel });
+    if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r2'); b.disabled = false; return; }
+    VB_.desde = 'NO';
+    toast((t === 'FACTURA' ? 'Factura' : 'Venta X') + ' armada con ' + r.REMITOS.join(', ') + (r.FALTA_PRECIO && r.FALTA_PRECIO.length ? '. Falta escribir el precio de: ' + r.FALTA_PRECIO.join(', ') : ': revisala y confirmala. El stock ya salió con el remito.'), r.FALTA_PRECIO && r.FALTA_PRECIO.length ? 'w' : 'g');
+    if (typeof vbBorrarCache === 'function') vbBorrarCache();
+    vbAbrir(r.ID_BOR);
+  } catch (e) { toast(e.message || e, 'r2'); b.disabled = false; }
+}
+async function vbGenerarRemito(id) {
+  if (!(await uiConfirmar('Generar el remito de este comprobante: la mercadería sale del stock ahora.'))) return;
+  try {
+    var r = await gsRun('gsVTA_Remito', String(id), '');
+    if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r2'); return; }
+    toast('Remito ' + r.NRO_REMITO + ' generado para ' + r.COMPROBANTE + ': salió del stock ✓', 'g');
+    if (typeof vbBorrarCache === 'function') vbBorrarCache();
+    renderVentas();
+  } catch (e) { toast(e.message || e, 'r2'); }
+}
+
 function vbCliFiltrar(sel) {
   var q = (($id('vb-cli-q') || {}).value || '').toLowerCase().trim(), s = $id('vb-cli'); if (!s) return;
   var cur = sel !== undefined ? sel : s.value;
@@ -6512,6 +6550,7 @@ function vbCliFiltrar(sel) {
   vbCliCambio();
 }
 function vbCliCambio() {
+  if ($v('vb-desde') === 'SI') setTimeout(vbDesdeCambio, 0);
   var c = vtaCli($v('vb-cli')), info = $id('vb-cli-info'), t = $v('vb-tipo');
   if (info) info.innerHTML = !c ? '<div class="tdim" style="padding-top:22px">Elegí el cliente</div>' :
     '<div style="padding-top:18px;font-size:13px"><b>' + vEsc(c.NOMBRE) + '</b><br>' + vEsc(c.COND_NOMBRE || 'Sin condición de IVA') + (c.CUIT ? ' · CUIT ' + vEsc(c.CUIT) : '') +
@@ -6531,7 +6570,7 @@ function vbTipoCambio() {
   vbCliCambio();
 }
 async function vbGrabarEnc() {
-  var b = VB_.bor, d = { ID_BOR: b.ID_BOR || '', TIPO_COMP: $v('vb-tipo'), FECHA: $v('vb-fecha'), ID_CLIENTE: $v('vb-cli'), TIPO_ENTREGA: $v('vb-entrega'), OBS: $v('vb-obs'),
+  var b = VB_.bor, d = { ID_BOR: b.ID_BOR || '', TIPO_COMP: $v('vb-tipo'), FECHA: $v('vb-fecha'), ID_CLIENTE: $v('vb-cli'), TIPO_ENTREGA: 'REMITO', OBS: $v('vb-obs'),
     ID_COMP_ORIGEN: $v('vb-nc-origen'), NC_TIPO: $v('vb-tipo') === 'ND' ? 'IMPORTE' : $v('vb-nc-tipo'), NC_IMPORTE: $v('vb-nc-importe'), NC_IVA: $v('vb-nc-iva'), NC_CONCEPTO: $v('vb-nc-concepto') };
   if (!d.ID_CLIENTE) { toast('Elegí el cliente', 'r2'); return; }
   var bt = $id('vb-enc-ok'); bt.disabled = true;
@@ -6798,8 +6837,8 @@ function vrFacturar() {
     '<button class="btn btn-s" onclick="closeModal()">Cancelar</button><button class="btn btn-p" id="vr-ok" onclick="vrArmar()" disabled><i class="fas fa-check"></i> Armar la factura</button></div>', 'md-lg');
   if (VR_.cli) vrPend();
 }
-async function vrPend() {
-  var id = $v('vr-cli'), el = $id('vr-pend'), ok = $id('vr-ok'); VR_.cli = id; VR_.pend = null; if (ok) ok.disabled = true;
+async function vrPend(idCli) {
+  var id = idCli !== undefined ? idCli : $v('vr-cli'), el = $id('vr-pend'), ok = $id('vr-ok'); VR_.cli = id; VR_.pend = null; if (ok) ok.disabled = true;
   if (!id) { el.innerHTML = ''; return; }
   el.innerHTML = '<div class="tdim tc" style="padding:16px">Buscando remitos…</div>';
   try {
@@ -7093,7 +7132,6 @@ async function vrRemitos() {
     '<div class="page-hdr"><div><div class="page-title"><i class="fas fa-truck" style="color:var(--accent)"></i> Remitos</div>' +
     '<div class="page-sub">REMITOS DE VENTA Y DE PRODUCCIÓN · FILTRÁ Y ELEGÍ LA ACCIÓN EN CADA RENGLÓN</div></div>' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-s" onclick="vbLista()"><i class="fas fa-arrow-left"></i> Ventas</button>' +
-    '<button class="btn btn-s" onclick="vrFacturar()"><i class="fas fa-file-invoice"></i> Facturar remitos</button>' +
     '<button class="btn btn-p" onclick="vrNuevo()"><i class="fas fa-plus"></i> Nuevo remito</button></div></div>' +
     '<div class="content"><div class="card"><div class="fbar" style="gap:10px;flex-wrap:wrap;align-items:flex-end">' +
     '<div><div class="tdim" style="font-size:11px;margin-bottom:3px">Desde</div><input id="vrl-desde" type="date" class="fi" style="width:150px" value="' + F.desde + '" onchange="vrlSet(\'desde\',this.value)"></div>' +
@@ -7146,7 +7184,7 @@ function vrlTabla() {
         (!an ? '<button class="btn btn-xs btn-s" title="Imprimir remito" onclick="vrImprimir(' + x.ID_REMITO + ')"><i class="fas fa-print"></i></button> ' : '') +
         (!an && !x.FOTO_FIRMA ? '<button class="btn btn-xs btn-s" title="Cargar foto del remito firmado" onclick="vrFoto(' + x.ID_REMITO + ')"><i class="fas fa-camera"></i></button> ' : '') +
         (x.FOTO_FIRMA ? '<button class="btn btn-xs btn-s" title="Ver remito firmado" onclick="asVerImg(' + Number(x.FOTO_FIRMA) + ',\'Remito ' + vEsc(x.NRO) + '\')"><i class="fas fa-image"></i></button> ' : '') +
-        (e === 'SIN' ? '<button class="btn btn-xs btn-g" title="Facturar los remitos de este cliente" onclick="VR_.cli=\'' + x.ID_CLIENTE + '\';vrFacturar()"><i class="fas fa-file-invoice"></i></button> ' : '') +
+        (e === 'SIN' ? '<button class="btn btn-xs btn-g" title="Facturar los remitos de este cliente" onclick="vbNuevoDesdeRem(\'' + x.ID_CLIENTE + '\')"><i class="fas fa-file-invoice"></i></button> ' : '') +
         (!an && !x.FACTURA && x.ORIGEN !== 'PRODUCCION' ? '<button class="btn btn-xs btn-d" title="Anular (la mercadería vuelve al stock)" onclick="vrAnular(' + x.ID_REMITO + ',\'' + vEsc(x.NRO) + '\')"><i class="fas fa-ban"></i></button>' : '');
       return '<tr' + (an ? ' style="opacity:.55"' : '') + '><td class="mono" style="font-size:12px">' + vrFecha(x.FECHA) + '</td><td class="mono" style="font-size:12px"><b>' + vEsc(x.NRO) + '</b></td>' +
         '<td style="font-size:12px">' + (x.ORIGEN === 'PRODUCCION' ? 'Producción' : 'Venta') + '</td><td style="font-size:12px">' + vEsc(x.CLIENTE) + '</td><td style="font-size:12px">' + items + '</td><td>' + est + '</td>' +
