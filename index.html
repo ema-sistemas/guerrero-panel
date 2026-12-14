@@ -7133,7 +7133,7 @@ async function vrRemitos() {
     '<div class="page-sub">REMITOS DE VENTA Y DE PRODUCCIÓN · FILTRÁ Y ELEGÍ LA ACCIÓN EN CADA RENGLÓN</div></div>' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-s" onclick="vbLista()"><i class="fas fa-arrow-left"></i> Ventas</button>' +
     '<button class="btn btn-p" onclick="vrNuevo()"><i class="fas fa-plus"></i> Nuevo remito</button></div></div>' +
-    '<div class="content"><div class="card"><div class="fbar" style="gap:10px;flex-wrap:wrap;align-items:flex-end">' +
+    '<div class="content"><div id="vrl-lotes"></div><div class="card"><div class="fbar" style="gap:10px;flex-wrap:wrap;align-items:flex-end">' +
     '<div><div class="tdim" style="font-size:11px;margin-bottom:3px">Desde</div><input id="vrl-desde" type="date" class="fi" style="width:150px" value="' + F.desde + '" onchange="vrlSet(\'desde\',this.value)"></div>' +
     '<div><div class="tdim" style="font-size:11px;margin-bottom:3px">Hasta</div><input id="vrl-hasta" type="date" class="fi" style="width:150px" value="' + F.hasta + '" onchange="vrlSet(\'hasta\',this.value)"></div>' +
     '<div style="flex:1;min-width:220px"><div class="tdim" style="font-size:11px;margin-bottom:3px">Buscar</div><input id="vrl-q" class="fi" style="width:100%" placeholder="Cliente, N° de remito, producto o factura" value="' + vEsc(F.q) + '" oninput="vrlSet(\'q\',this.value)"></div>' +
@@ -7150,7 +7150,34 @@ async function vrRemitos() {
     if (!r || !r.ok) { $id('vrl-body').innerHTML = '<tr><td colspan="7"><div class="al al-r">' + vEsc((r && r.error) || 'No se pudieron leer los remitos') + '</div></td></tr>'; return; }
     window.VR_LISTA = r.REMITOS; VRL_.lista = r.REMITOS;
     vrlTabla();
+    vrlLotes();
   } catch (e) { $id('vrl-body').innerHTML = '<tr><td colspan="7"><div class="al al-r">' + vEsc(e.message || e) + '</div></td></tr>'; }
+}
+// 14/12/2026 (Anibal): facturas cobradas por adelantado (lote) que el cliente retira con remitos a cuenta: facturadas, entregadas y cuántas quedan
+async function vrlLotes() {
+  var el = $id('vrl-lotes'); if (!el) return;
+  try {
+    var r = await gsRun('gsFP_Lotes'); if (!r || !r.ok || !(r.LOTES || []).length) { el.innerHTML = ''; return; }
+    window.VRL_LOTES = r.LOTES;
+    el.innerHTML = '<div class="card" style="margin-bottom:12px"><div class="fbar" style="padding:10px 12px"><b><i class="fas fa-boxes"></i> Facturas a cuenta (se entregan por remitos)</b></div><div class="tw"><table><thead><tr><th>Cliente</th><th>Factura</th><th class="tr">Facturadas</th><th class="tr">Entregadas antes del sistema</th><th class="tr">Entregadas en el sistema</th><th class="tr">Quedan</th><th>Remitos</th><th></th></tr></thead><tbody>' +
+      r.LOTES.map(function(l) {
+        var conf = l.PREVIAS_ESTADO === 'CONFIRMADO';
+        var q = '<b>' + vEsc(l.QUEDAN) + '</b>' + (conf ? '' : ' <span class="badge b-yellow" title="' + vEsc(l.PREVIAS_OBS) + '">a confirmar</span>') +
+          (l.ALERTA === 'EXCEDIDO' ? ' <span class="badge b-red">se entregó de más</span>' : (l.ALERTA === 'POCAS' ? ' <span class="badge b-red">quedan pocas: facturar el lote siguiente</span>' : ''));
+        var rem = (l.REMITOS || []).map(function(x) { return vEsc(x.NRO) + ' (' + vEsc(x.N) + ')'; }).join(', ') || '—';
+        return '<tr><td>' + vEsc(l.CLIENTE) + '</td><td>' + vEsc(l.FACTURA) + '<div class="tdim" style="font-size:11px">' + (l.FECHA ? new Date(l.FECHA).toLocaleDateString('es-AR') : '') + '</div></td><td class="tr">' + vEsc(l.CANTIDAD) + '</td>' +
+          '<td class="tr">' + vEsc(l.PREVIAS) + (conf ? '' : ' <span class="badge b-yellow">a confirmar</span>') + '</td><td class="tr">' + vEsc(l.ENTREGADAS) + '</td><td class="tr">' + q + '</td><td style="font-size:12px">' + rem + '</td>' +
+          '<td>' + (conf ? '' : '<button class="btn btn-s" onclick="vrlLotePrevias(' + l.ID_FC + ')"><i class="fas fa-check"></i> Confirmar entregas anteriores</button>') + '</td></tr>';
+      }).join('') + '</tbody></table></div></div>';
+  } catch (e) { el.innerHTML = ''; }
+}
+async function vrlLotePrevias(idFc) {
+  var l = (window.VRL_LOTES || []).filter(function(x) { return String(x.ID_FC) === String(idFc); })[0]; if (!l) return;
+  var n = prompt('¿Cuántas cubiertas de la factura ' + l.FACTURA + ' se le entregaron a ' + l.CLIENTE + ' antes del sistema (contando las copias de los remitos)?', l.PREVIAS);
+  if (n === null) return;
+  var o = prompt('¿De dónde sale el número? (por ejemplo: copias de remitos contadas por Agustín)', '');
+  if (o === null) return;
+  try { var r = await gsRun('gsFP_LotePrevias', { ID_FC: idFc, PREVIAS: n, OBS: o }); if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r2'); return; } toast('Entregas anteriores confirmadas', 'g'); vrlLotes(); } catch (e) { toast(e.message || e, 'r2'); }
 }
 function vrlSet(k, v) { VRL_.f[k] = v; VRL_.pag = 0; vrlTabla(); }
 function vrlLimpiar() { VRL_.f = { desde: '', hasta: '', q: '', est: 'TODOS', ori: 'TODOS' }; VRL_.pag = 0; vrRemitos(); }
