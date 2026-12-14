@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612141532';
+var EMA_BUILD = '202612141542';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -15690,7 +15690,13 @@ async function pcCrearOT() {
     PC_.alts = {}; PC_.altsMot = {}; PC_.matDec = {}; PC_.matRes = null; PC_.matKey = '';
     PC_.mk = {};
     toast('Orden de servicio ' + r.NRO_OT + ' creada (' + r.LINEA + ', tope ' + r.TOPE + ') ✓', 'g');
-    PC_.sel = {}; PC_.armAuto = 0; PC_.tab = 'os'; PC_.osNueva = false; await pcRecargar(); await pcAbrirOT(r.ID_OT); pcPrep(r.ID_OT);
+    // 14/12/2026 (Anibal): todo seguido: al crear la orden pasa directo al pesaje de inicio de esa carga (sin buscarla)
+    var idsPes = tit.concat(sup);
+    PC_.sel = {}; PC_.armAuto = 0; PC_.osNueva = false; await pcRecargar();
+    PC_.psSel = {}; idsPes.forEach(function(i) { PC_.psSel[i] = true; }); PC_.psDia = ''; PC_.tab = 'pesaje'; pcPintar();
+    for (var w = 0; w < 30 && !$id('pc-ps-res'); w++) await new Promise(function(ok) { setTimeout(ok, 300); });
+    if ($id('pc-ps-res')) pcPsCalc();
+    toast('Orden de servicio ' + r.NRO_OT + ' creada ✓ · ahora pesá lo que se retira para esta carga', 'g');
   } catch (e) { toast('Error: ' + e.message, 'r2'); }
   finally { b.disabled = false; }
 }
