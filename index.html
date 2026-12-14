@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "arq131220261"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "ctc141220263"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612132156';
+var EMA_BUILD = '202612140850';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -4438,7 +4438,8 @@ async function renderDashboard() {
 
   // Filtrar por período y excluir anulados
   var ventas=(_b['ventas_enc']||[]).filter(function(v){
-    return v.ESTADO!=='ANULADA' && (v.FECHA||0)>=dt && (v.FECHA||0)<=ht;
+    // 14/12/2026: las deudas cargadas por la conciliación de cuenta corriente no son ventas del período
+    return v.ESTADO!=='ANULADA' && v.TIPO_ENTREGA!=='CONCILIACION' && (v.FECHA||0)>=dt && (v.FECHA||0)<=ht;
   });
   var comprasActivas=(_b['compras_enc']||[]).filter(function(c){
     return c.ESTADO_COMPRA!=='ANULADA' && c.ACTIVO!==0 &&
@@ -4575,9 +4576,9 @@ function dbPintar(X) {
   var largo = Math.min(ht, Date.now()) - dt, pdt = dt - largo - 1, pht = dt - 1;
   if (X.periodo === 'mes') { var a = new Date(dt); pdt = new Date(a.getFullYear(), a.getMonth() - 1, 1).getTime(); pht = pdt + largo; }
   function netoV(v) { var imp = (v.NETO_VENTA !== undefined && v.NETO_VENTA !== null && v.NETO_VENTA !== '') ? (parseFloat(v.NETO_VENTA) || 0) : (v.TOTAL_VENTA || 0); return String(v.TIPO_COMP || '').indexOf('NC') === 0 ? -imp : imp; }
-  var ventasPrev = (b.ventas_enc || []).filter(function(v) { return v.ESTADO !== 'ANULADA' && (v.FECHA || 0) >= pdt && (v.FECHA || 0) <= pht; }).reduce(function(s, v) { return s + netoV(v); }, 0);
+  var ventasPrev = (b.ventas_enc || []).filter(function(v) { return v.ESTADO !== 'ANULADA' && v.TIPO_ENTREGA !== 'CONCILIACION' && (v.FECHA || 0) >= pdt && (v.FECHA || 0) <= pht; }).reduce(function(s, v) { return s + netoV(v); }, 0);
   var varV = X.periodo !== 'todo' && ventasPrev > 0 ? (X.totalVentas - ventasPrev) / ventasPrev : null;
-  var cobros = (b.cobros_enc || []).filter(function(c) { return String(c.ESTADO) !== 'ANULADO' && (c.FECHA || 0) >= dt && (c.FECHA || 0) <= ht; });
+  var cobros = (b.cobros_enc || []).filter(function(c) { return String(c.ESTADO) !== 'ANULADO' && String(c.ESTADO) !== 'AJUSTE' && (c.FECHA || 0) >= dt && (c.FECHA || 0) <= ht; });
   var cobrado = cobros.reduce(function(s, c) { return s + (parseFloat(c.TOTAL_COBRO) || 0); }, 0);
   var gastosSinCompras = X.totalEgresos - X.totalCompras;
   var margen = X.totalVentas > 0 ? X.resultado / X.totalVentas : 0;
@@ -26073,7 +26074,7 @@ async function calcER() {
         _bER1={}; _stoER1.forEach(function(s,i){_bER1[s]=_paER1[i];});
       }
       var ventasRows = _bER1['ventas_enc']||[];
-      var ventasFilt = ventasRows.filter(function(v){ return v.FECHA >= dt && v.FECHA <= ht && v.ESTADO!=='ANULADA'; });
+      var ventasFilt = ventasRows.filter(function(v){ return v.FECHA >= dt && v.FECHA <= ht && v.ESTADO!=='ANULADA' && v.TIPO_ENTREGA!=='CONCILIACION'; });
       totalVentas  = ventasFilt.reduce(function(s,v){ return s+(v.TOTAL_VENTA||0); }, 0);
       nVentas = ventasFilt.length;
       var compras2   = _bER1['compras_enc']||[];
