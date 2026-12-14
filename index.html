@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612141515';
+var EMA_BUILD = '202612141520';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -6846,7 +6846,7 @@ async function vrPend(idCli) {
     if (!r || !r.ok) { el.innerHTML = '<div class="al al-r">' + vEsc((r && r.error) || 'No se pudo') + '</div>'; return; }
     VR_.pend = r.REMITOS;
     if (!r.REMITOS.length) { el.innerHTML = '<div class="al al-b">Este cliente no tiene remitos pendientes de facturar.</div>'; return; }
-    el.innerHTML = '<div class="tw tw-cards"><table><thead><tr><th></th><th>Remito</th><th>Fecha</th><th>Qué se factura</th><th class="tr">Neto</th></tr></thead><tbody>' + r.REMITOS.map(function(x, i) {
+    el.innerHTML = '<div class="tw tw-cards"><table><thead><tr><th></th><th>Remito</th><th>Fecha</th><th>Qué se factura</th><th class="tr">Neto (sin IVA)</th></tr></thead><tbody>' + r.REMITOS.map(function(x, i) {
       var neto = 0; x.LINEAS.forEach(function(l) { if (!Number(l.SIN_CARGO)) neto += Number(l.NETO || 0) * Number(l.CANT || 0); });
       var sinP = x.SIN_PRECIO.length, nada = !x.LINEAS.length;
       return '<tr><td><input type="checkbox" class="vr-chk" data-i="' + i + '"' + (nada ? ' disabled' : '') + ' onchange="vrMarcar()" style="width:20px;height:20px"/></td>' +
@@ -6862,7 +6862,7 @@ function vrMarcar() {
   var sel = [], neto = 0;
   document.querySelectorAll('.vr-chk:checked').forEach(function(c) { var x = VR_.pend[+c.dataset.i]; sel.push(x); x.LINEAS.forEach(function(l) { if (!Number(l.SIN_CARGO)) neto += Number(l.NETO || 0) * Number(l.CANT || 0); }); });
   $id('vr-ok').disabled = !sel.length;
-  $id('vr-tot').innerHTML = sel.length ? sel.length + ' remito' + (sel.length === 1 ? '' : 's') + ' · neto ' + vrPlata(neto) + ' + IVA' : '';
+  $id('vr-tot').innerHTML = sel.length ? sel.length + ' remito' + (sel.length === 1 ? '' : 's') + ' · neto ' + vrPlata(neto) + ' + IVA (la factura y la Venta X salen con el IVA sumado: en la Venta X va incluido en el precio)' : '';
 }
 async function vrArmar() {
   var sel = []; document.querySelectorAll('.vr-chk:checked').forEach(function(c) { var x = VR_.pend[+c.dataset.i]; sel.push({ ORIGEN: x.ORIGEN, ID: x.ID, NRO: x.NRO }); });
