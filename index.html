@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "ivl141220261"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "ban141220263"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612141249';
+var EMA_BUILD = '202612141500';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -14726,17 +14726,24 @@ function pcOTrabItems() {
   var ks = (d.cascos || []).filter(function(k) { return String(k.ID_CLIENTE) === String(cli) && k.ESTADO === 'NUEVO'; }).sort(function(a, b) { return a.ID_CASCO - b.ID_CASCO; });
   if (!ks.length) { el.innerHTML = '<div class="al al-y" style="margin-top:8px">Este cliente no tiene cascos nuevos. Primero cargalos en "Nueva OT (carga de cascos)".</div>'; return; }
   var opt = function(v, k) { return pcTrabOpts(k.TIPO, k.MEDIDA, v, k.MARCA_FAB); };
-  el.innerHTML = '<div class="tw"><table style="font-size:12px" id="pc-o-t"><thead><tr><th style="width:30px"></th><th>N° interno · marca grabada</th><th>DOT</th><th>Tipo</th><th>Medida</th><th>Marca</th><th>Trabajo *</th><th>Receta</th></tr></thead><tbody>' + ks.map(function(k) {
+  el.innerHTML = '<div class="tw"><table style="font-size:12px" id="pc-o-t"><thead><tr><th style="width:30px"></th><th>N° interno · marca grabada</th><th>DOT</th><th>Tipo</th><th>Medida</th><th>Marca</th><th>Trabajo *</th><th>Receta</th><th>Banda</th></tr></thead><tbody>' + ks.map(function(k) {
     var x = PC_.otr[k.ID_CASCO] || (PC_.otr[k.ID_CASCO] = { on: true, tr: 'RECAPADO' }), r = x.tr ? pcRecetaDe(k.TIPO, k.MEDIDA, x.tr, '', k.MARCA_FAB) : null;
     return '<tr><td><input type="checkbox" class="pc-o-on" data-id="' + k.ID_CASCO + '"' + (x.on ? ' checked' : '') + '/></td><td class="mono"><b>' + k.ID_CASCO + '</b>' + (k.MARCA ? '<div style="font-size:11px">Marca grabada <b>' + pcEsc(k.MARCA) + '</b></div>' : '') + '</td><td class="mono">' + pcDotTxt(k.DOT) + '</td><td>' + pcEsc(k.TIPO) + '</td><td class="mono">' + pcEsc(k.MEDIDA) + '</td><td>' + pcEsc(k.MARCA_FAB) + '</td>' +
-      '<td><select class="fs pc-o-tr" data-id="' + k.ID_CASCO + '" style="min-width:170px">' + opt(x.tr, k) + '</select></td><td>' + (x.tr ? (r ? '<span class="badge b-green">✓ receta ' + r.ID_RECETA + '</span>' : '<span class="badge b-red">sin receta</span>') : '') + '</td></tr>';
+      '<td><select class="fs pc-o-tr" data-id="' + k.ID_CASCO + '" style="min-width:170px">' + opt(x.tr, k) + '</select></td><td>' + (x.tr ? (r ? '<span class="badge b-green">✓ receta ' + r.ID_RECETA + '</span>' : '<span class="badge b-red">sin receta</span>') : '') + '</td><td>' + (r ? pcOtBandaSel(k, r, x) : '') + '</td></tr>';
   }).join('') + '</tbody></table></div>';
   document.querySelectorAll('.pc-o-on').forEach(function(c) { c.onchange = function() { PC_.otr[this.dataset.id].on = this.checked; }; });
   document.querySelectorAll('.pc-o-tr').forEach(function(c) { c.onchange = function() { PC_.otr[this.dataset.id].tr = this.value; pcOTrabItems(); }; });
+  if (!PC_.bandas) pcBandasCargar().then(function() { if (PC_.bandas && $id('pc-o-t')) pcOTrabItems(); });
+}
+function pcOtBandaSel(k, r, x) {
+  var rb = (PC_.recBanda || {})[String(r.ID_RECETA)] || '', rbN = rb, ops = PC_.bandas || [];
+  ops.forEach(function(b) { if (b.ID === rb) rbN = b.NOMBRE + ' · ' + (b.STOCK > 0 ? fmtN(b.STOCK) + ' ' + b.UNIDAD : 'sin stock'); });
+  return '<select class="fs" style="font-size:12px;min-width:200px;padding:4px" onchange="PC_.otr[\'' + k.ID_CASCO + '\'].b=this.value"><option value="">Receta: ' + pcEsc(rbN || 'sin banda') + '</option>' +
+    ops.map(function(b) { return '<option value="' + pcEsc(b.ID) + '"' + (b.ID === (x.b || '') ? ' selected' : '') + '>' + pcEsc(b.NOMBRE) + ' · ' + (b.STOCK > 0 ? fmtN(b.STOCK) + ' ' + pcEsc(b.UNIDAD) : 'sin stock') + '</option>'; }).join('') + '</select>';
 }
 async function pcOTrabGrabar() {
   var cli = pcCliId($v('pc-o-cli')); if (!cli) { toast('Elegí el cliente', 'r2'); return; }
-  var items = Object.keys(PC_.otr).filter(function(k) { return PC_.otr[k].on && (PC_.d.cascos || []).some(function(c) { return String(c.ID_CASCO) === k && String(c.ID_CLIENTE) === String(cli) && c.ESTADO === 'NUEVO'; }); }).map(function(k) { return { ID_CASCO: k, TRABAJO: PC_.otr[k].tr }; });
+  var items = Object.keys(PC_.otr).filter(function(k) { return PC_.otr[k].on && (PC_.d.cascos || []).some(function(c) { return String(c.ID_CASCO) === k && String(c.ID_CLIENTE) === String(cli) && c.ESTADO === 'NUEVO'; }); }).map(function(k) { return { ID_CASCO: k, TRABAJO: PC_.otr[k].tr, ID_BANDA: PC_.otr[k].b || '' }; });
   var sinR = items.filter(function(it) { var k = (PC_.d.cascos || []).filter(function(c) { return String(c.ID_CASCO) === String(it.ID_CASCO); })[0]; return !it.TRABAJO || !k || !pcRecetaDe(k.TIPO, k.MEDIDA, it.TRABAJO, '', k.MARCA_FAB); });
   if (sinR.length) { toast('Casco ' + sinR.map(function(it) { return it.ID_CASCO; }).join(', ') + ': ese trabajo no tiene receta para esa medida. Elegí uno de la lista de arriba (con receta)', 'r2'); return; }
   if (pcNroFalta('pc-o-man')) return;
@@ -15337,7 +15344,7 @@ function pcArmar() {
     '<input class="fi" id="pc-a-f" list="pc-a-sug" value="' + pcEsc(PC_.af || '') + '" placeholder="Escribí y elegí de la lista..." autocomplete="off"/><datalist id="pc-a-sug">' + sug + '</datalist></div>' +
     '<button class="btn btn-s" onclick="$id(\'pc-a-f\').value=\'\';PC_.af=\'\';pcArmFiltrar()">Ver todas</button>' +
     '<button class="btn btn-s" onclick="pcArmDestildar()">Destildar todo</button></div>' +
-    '<div class="tw"><table style="font-size:12px" id="pc-tbl-armar"><thead><tr><th title="Tilda todas las que se ven, hasta completar la carga"><label style="cursor:pointer;white-space:nowrap"><input type="checkbox" id="pc-a-todas"/> Entra</label></th><th>Suplente</th><th>Marca grabada *</th><th>N° interno</th><th>DOT</th><th>Línea</th><th>Tipo</th><th>Medida</th><th>Trabajo</th><th>Cliente</th><th>OT</th><th>Boleta</th><th>Recibida</th></tr></thead><tbody>' +
+    '<div class="tw"><table style="font-size:12px" id="pc-tbl-armar"><thead><tr><th title="Tilda todas las que se ven, hasta completar la carga"><label style="cursor:pointer;white-space:nowrap"><input type="checkbox" id="pc-a-todas"/> Entra</label></th><th>Suplente</th><th>Marca grabada *</th><th>N° interno</th><th>DOT</th><th>Línea</th><th>Tipo</th><th>Medida</th><th>Marca</th><th>Trabajo</th><th>Banda · materiales</th><th>Cliente</th><th>OT</th><th>Boleta</th><th>Recibida</th></tr></thead><tbody>' +
     esp.sort(function(a, b) { return (b.REPROCESO_PEND ? 1 : 0) - (a.REPROCESO_PEND ? 1 : 0) || (a.FECHA_RECEPCION || 0) - (b.FECHA_RECEPCION || 0) || a.ID_CUB - b.ID_CUB; }).map(function(c) {
       var s = PC_.sel[c.ID_CUB] || '';
       var noRec = c.RECEP === 'PEND' || c.RECEP === 'FALTA';
@@ -15346,13 +15353,14 @@ function pcArmar() {
         '<td><input type="checkbox" class="pc-ck" data-id="' + c.ID_CUB + '" data-v="TITULAR" style="width:18px;height:18px"' + (s === 'TITULAR' ? ' checked' : '') + dis + '/></td>' +
         '<td><input type="checkbox" class="pc-ck" data-id="' + c.ID_CUB + '" data-v="SUPLENTE"' + (s === 'SUPLENTE' ? ' checked' : '') + dis + '/></td>' +
         '<td>' + (c.MARCA ? '<b class="mono">' + pcEsc(c.MARCA) + '</b>' : '<input class="fi pc-mk" data-id="' + c.ID_CUB + '" value="' + pcEsc(PC_.mk[c.ID_CUB] || '') + '" placeholder="Grabada" style="width:110px;text-transform:uppercase"' + (c.ID_RECETA ? '' : ' disabled') + '/>') + '</td>' +
-        '<td class="mono">' + pcEsc(c.ID_CASCO || '') + '</td><td class="mono">' + pcDotTxt(c.DOT) + '</td><td>' + pcEsc(pcLineaDeTipo(c.TIPO)) + '</td><td>' + pcEsc(c.TIPO) + '</td><td class="mono">' + pcEsc(c.MEDIDA) + '</td><td>' + pcEsc(c.TRABAJO) + (c.SIGUE_DE ? ' <span class="badge b-orange" title="Salió de esa orden con estaciones hechas: sigue desde donde quedó">sigue de ' + pcEsc(c.SIGUE_DE) + (c.SIGUE_EST ? ' desde ' + pcEsc(c.SIGUE_EST) : '') + '</span>' : '') + (c.TRABAJO === 'VULCANIZADO' && !c.REPROCESO_PEND ? ' <button class="btn btn-s btn-sm" title="El casco da para recapar" onclick="pcTrabEspera(' + c.ID_CUB + ',\'RECAPADO\')">⇄ Pasar a recapado</button>' : '') + (c.ID_RECETA ? '' : ' <span class="badge b-red">sin receta</span> <button class="btn btn-p btn-xs" onclick="event.stopPropagation();pcArmTrab(' + c.ID_CUB + ')">Cambiar trabajo</button>') + (noRec ? ' <span class="badge b-red">' + (c.RECEP === 'FALTA' ? 'no llegó a planta' : 'sin recibir en planta') + '</span> <button class="btn btn-p btn-xs" onclick="event.stopPropagation();pcRecibirOT(' + c.ID_OTRAB + ')">Recibir</button>' : '') + (c.REPROCESO_PEND ? ' <span class="badge b-orange">reproceso de ' + pcEsc(pcNroOS(c.REPROCESO_PEND)) + ': solo autoclave, control y pintura</span>' : '') + '</td><td>' + pcEsc(c.CLIENTE) + '</td><td class="mono">' + pcEsc(pcNroOTrab(c.ID_OTRAB)) + '</td><td class="mono">' + pcEsc(c.NRO_MANUAL || '') + '</td><td>' + fmtD(c.FECHA_RECEPCION) + '</td></tr>';
+        '<td class="mono">' + pcEsc(c.ID_CASCO || '') + '</td><td class="mono">' + pcDotTxt(c.DOT) + '</td><td>' + pcEsc(pcLineaDeTipo(c.TIPO)) + '</td><td>' + pcEsc(c.TIPO) + '</td><td class="mono">' + pcEsc(c.MEDIDA) + '</td><td>' + pcEsc(c.FABRICANTE || '') + '</td><td>' + pcEsc(c.TRABAJO) + (c.SIGUE_DE ? ' <span class="badge b-orange" title="Salió de esa orden con estaciones hechas: sigue desde donde quedó">sigue de ' + pcEsc(c.SIGUE_DE) + (c.SIGUE_EST ? ' desde ' + pcEsc(c.SIGUE_EST) : '') + '</span>' : '') + (c.TRABAJO === 'VULCANIZADO' && !c.REPROCESO_PEND ? ' <button class="btn btn-s btn-sm" title="El casco da para recapar" onclick="pcTrabEspera(' + c.ID_CUB + ',\'RECAPADO\')">⇄ Pasar a recapado</button>' : '') + (c.ID_RECETA ? '' : ' <span class="badge b-red">sin receta</span> <button class="btn btn-p btn-xs" onclick="event.stopPropagation();pcArmTrab(' + c.ID_CUB + ')">Cambiar trabajo</button>') + (noRec ? ' <span class="badge b-red">' + (c.RECEP === 'FALTA' ? 'no llegó a planta' : 'sin recibir en planta') + '</span> <button class="btn btn-p btn-xs" onclick="event.stopPropagation();pcRecibirOT(' + c.ID_OTRAB + ')">Recibir</button>' : '') + (c.REPROCESO_PEND ? ' <span class="badge b-orange">reproceso de ' + pcEsc(pcNroOS(c.REPROCESO_PEND)) + ': solo autoclave, control y pintura</span>' : '') + '</td><td style="white-space:nowrap">' + pcBandaSel(c) + ' ' + pcMtBtn(c) + '</td><td>' + pcEsc(c.CLIENTE) + '</td><td class="mono">' + pcEsc(pcNroOTrab(c.ID_OTRAB)) + '</td><td class="mono">' + pcEsc(c.NRO_MANUAL || '') + '</td><td>' + fmtD(c.FECHA_RECEPCION) + '</td></tr>';
     }).join('') + '</tbody></table>' + (esp.length ? '' : '<div class="tdim" style="padding:12px">No hay cubiertas en espera.</div>') + '</div>' +
     '<div class="fr mt3" style="border-top:1px solid var(--border);padding-top:12px"></div>' +
     '<div class="fr"><div class="fg" id="pc-tope-wrap" style="display:none"><label class="fl">Carga mezclada: tope</label><select class="fs" id="pc-tope">' + d.lineas.filter(function(l) { return l.ACTIVO != 0; }).map(function(l) { return '<option value="' + l.LINEA + '">' + l.LINEA + ' (' + l.CAPACIDAD + ' + ' + l.SUPLENTES + ')</option>'; }).join('') + '</select></div>' +
     '<div class="fg"><label class="fl">Responsable de la carga *</label><select class="fs" id="pc-resp"><option value="">— elegí —</option>' + (d.empleados || []).map(function(e) { return '<option' + (PC_.resp === e ? ' selected' : '') + '>' + pcEsc(e) + '</option>'; }).join('') + '</select><div class="tdim" style="font-size:11px">Sale de Maestros › Empleados</div></div><div class="fg"><label class="fl">Observaciones (opcional)</label><input class="fi" id="pc-obs" placeholder="Solo si hay algo para aclarar"/></div></div>' +
     '<div class="flex gap2 mt3" style="flex-wrap:wrap"><button class="btn btn-s" id="pc-mat" onclick="pcMateriales()"><i class="fas fa-boxes-stacked"></i> ¿Alcanzan los materiales?</button><button class="btn btn-p" id="pc-crear" onclick="pcCrearOT()"><i class="fas fa-fire"></i> Crear orden de servicio</button></div><div id="pc-mat-res"></div></div></div>';
   $id('pc-body').innerHTML = h;
+  pcBandasCargar();
   document.querySelectorAll('#pc-body .pc-mk').forEach(function(e) { e.addEventListener('input', function() { PC_.mk[this.dataset.id] = this.value.toUpperCase().replace(/\s+/g, ''); }); });
   // Tildar NO redibuja: solo cambia la casilla y el contador (la pantalla no se mueve)
   document.querySelectorAll('#pc-tbl-armar .pc-ck').forEach(function(k) { k.addEventListener('change', function() { pcArmMarcar(this.dataset.id, this.checked ? this.dataset.v : ''); pcContador(); }); });
@@ -15369,6 +15377,7 @@ function pcArmFiltrar() {
   var q = String(PC_.af || '').toUpperCase().trim().split(/\s+/).filter(Boolean);
   document.querySelectorAll('#pc-tbl-armar .pc-a-tr').forEach(function(tr) {
     tr.style.display = q.every(function(p) { return tr.dataset.txt.indexOf(p) !== -1; }) ? '' : 'none';
+    var dt = $id('pc-mt-' + tr.dataset.id); if (dt) dt.style.display = tr.style.display;
   });
   var t = $id('pc-a-todas'); if (t) t.checked = false;
 }
@@ -15422,6 +15431,7 @@ function pcContador() {
   $id('pc-contador').textContent = (lin || '—') + ' · titulares ' + tit.length + '/' + l.CAPACIDAD + ' · suplentes ' + sup.length + '/' + l.SUPLENTES + (mezcla ? ' · NO SE PUEDE: carga mezclada' : '');
   $id('pc-contador').className = 'badge ' + (mezcla || tit.length > l.CAPACIDAD || sup.length > l.SUPLENTES ? 'b-red' : 'b-blue');
   $id('pc-tope').onchange = pcContador;
+  pcMatAuto();
   var g = $id('pc-a-cont');
   if (g) {
     var cli = {}; tit.forEach(function(i) { var c = d.cubiertas.filter(function(x) { return String(x.ID_CUB) === String(i); })[0]; if (c) cli[c.CLIENTE] = (cli[c.CLIENTE] || 0) + 1; });
@@ -15433,14 +15443,24 @@ function pcContador() {
   }
 }
 // ¿Alcanzan los materiales para las titulares tildadas? (receta de cada cubierta contra el stock de hoy)
+// 14/12/2026 (Anibal): todo en una pantalla: al tildar o cambiar una banda, el resumen de materiales se recalcula solo
+function pcMatAuto(ya) {
+  clearTimeout(PC_.matT);
+  var tit = Object.keys(PC_.sel || {}).filter(function(i) { return PC_.sel[i] === 'TITULAR'; });
+  if (!tit.length) { PC_.matRes = null; PC_.matKey = ''; var el = $id('pc-mat-res'); if (el) el.innerHTML = ''; return; }
+  var k = tit.slice().sort().join(',') + '|' + JSON.stringify(PC_.alts || {});
+  if (!ya && k === PC_.matKey && PC_.matRes) { var mr1 = $id('pc-mat-res'); if (mr1 && !mr1.innerHTML) pcMatPintar(PC_.matRes, true); return; }
+  PC_.matT = setTimeout(function() { if ($id('pc-mat-res')) pcMateriales(); }, ya ? 50 : 900);
+}
 async function pcMateriales() {
   var tit = Object.keys(PC_.sel).filter(function(i) { return PC_.sel[i] === 'TITULAR'; });
   if (!tit.length) { toast('Marcá las cubiertas titulares', 'r2'); return; }
   var b = $id('pc-mat'); if (b) b.disabled = true;
-  try { var r = await gsRun('gsPC_MaterialesCarga', tit, PC_.alts || {}); if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r2'); return; } PC_.matKey = tit.slice().sort().join(',') + '|' + JSON.stringify(PC_.alts || {}); pcMatPintar(r); }
+  var mr0 = $id('pc-mat-res'); if (mr0 && !PC_.matRes) mr0.innerHTML = '<div class="tdim mt3"><i class="fas fa-sync-alt fa-spin"></i> Calculando materiales...</div>';
+  try { var r = await gsRun('gsPC_MaterialesCarga', tit, PC_.alts || {}); if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r2'); return; } PC_.matKey = tit.slice().sort().join(',') + '|' + JSON.stringify(PC_.alts || {}); pcMatPintar(r, true); }
   catch (e) { toast(e.message, 'r2'); } finally { if (b) b.disabled = false; }
 }
-function pcMatPintar(r) {
+function pcMatPintar(r, sinMover) {
   var el = $id('pc-mat-res'); if (!el) return;
   // 18/11/2026 (Anibal): el encargado confirma cada material mirando el estante: «✓ Hay» o «↺ Reemplazar por…» (con motivo). Sin eso no se crea la orden.
   PC_.matRes = r; PC_.matDec = PC_.matDec || {}; PC_.alts = PC_.alts || {}; PC_.altsMot = PC_.altsMot || {};
@@ -15457,17 +15477,77 @@ function pcMatPintar(r) {
       else {
         var ok = PC_.matDec[x.ID_INSUMO] === 'HAY' && !x.FALTA;
         c = '<div class="flex gap2" style="align-items:center;flex-wrap:wrap">' + (x.FALTA ? '' : '<button class="btn btn-xs ' + (ok ? 'btn-g' : 'btn-s') + '" onclick="PC_.matDec[\'' + pcEsc(x.ID_INSUMO) + '\']=' + (ok ? "''" : "'HAY'") + ';pcMatPintar(PC_.matRes)">✓ Hay</button>') +
-          ((x.ALTERNATIVAS || []).length ? '<select class="fi pc-alt" data-de="' + pcEsc(x.ID_INSUMO) + '" style="min-width:200px;max-width:260px"><option value="">↺ Reemplazar por…</option>' + x.ALTERNATIVAS.map(function(a) { return '<option value="' + pcEsc(a.ID_INSUMO) + '">' + pcEsc(a.NOMBRE) + ' · stock ' + f(a.HAY) + ' ' + pcEsc(a.UNIDAD) + '</option>'; }).join('') + '</select>' : (x.FALTA ? '<span style="color:#b91c1c">Sin reemplazo posible: hay que comprarlo</span>' : '')) + '</div>';
+          ((x.ALTERNATIVAS || []).length ? '<select class="fi pc-alt" data-de="' + pcEsc(x.ID_INSUMO) + '" style="min-width:200px;max-width:260px"><option value="">↺ Reemplazar en todas por…</option>' + x.ALTERNATIVAS.map(function(a) { return '<option value="' + pcEsc(a.ID_INSUMO) + '">' + pcEsc(a.NOMBRE) + ' · stock ' + f(a.HAY) + ' ' + pcEsc(a.UNIDAD) + '</option>'; }).join('') + '</select>' : (x.FALTA ? '<span style="color:#b91c1c">Sin reemplazo posible: hay que comprarlo</span>' : '')) + '</div>';
       }
       var hecho = x.TIPO === 'INSUMO' && (u || (PC_.matDec[x.ID_INSUMO] === 'HAY' && !x.FALTA));
       return '<tr' + (x.FALTA ? ' style="background:#fee2e2"' : hecho ? ' style="background:#f0fdf4"' : '') + '><td>' + pcEsc(x.NOMBRE) + (x.TIPO === 'HERRAMENTAL' ? ' <span class="tdim">(piezas)</span>' : '') + '</td><td class="tr">' + f(x.NECESITA) + ' ' + pcEsc(x.UNIDAD) + '</td><td class="tr">' + f(x.HAY) + (x.FALTA ? ' <b style="color:#b91c1c">(faltan ' + f(x.FALTA) + ')</b>' : '') + '</td><td>' + c + '</td></tr>'; }).join('') + '</tbody></table></div>';
-  el.querySelectorAll('.pc-alt').forEach(function(sel) { sel.onchange = async function() {
-    var de = this.dataset.de, por = this.value; if (!por) return;
-    var m = await uiPedir('¿Por qué se reemplaza?', { obligatorio: true, ayuda: 'Ej.: en la planta no hay cordón' });
-    if (!m) { this.value = ''; return; }
-    PC_.alts[de] = por; PC_.altsMot[de] = m; delete PC_.matDec[de]; pcMateriales();
-  }; });
-  el.scrollIntoView({ block: 'nearest' });
+  el.querySelectorAll('.pc-alt').forEach(function(sel) { sel.onchange = function() { var v = this.value; if (v) pcMtTodas(this.dataset.de, v, this); }; });
+  pcMtRefrescar();
+  if (!sinMover) el.scrollIntoView({ block: 'nearest' });
+}
+// ── 14/12/2026 (Anibal): árbol de materiales por cubierta. Cada cubierta puede llevar otro material que el de su receta; se guarda al elegirlo. ──
+function pcMtBtn(c) {
+  if (!c.ID_RECETA) return '';
+  return '<button class="btn btn-s btn-xs" id="pc-mtb-' + c.ID_CUB + '" onclick="event.stopPropagation();pcMtToggle(\'' + c.ID_CUB + '\')">' + ((PC_.mtOpen || {})[c.ID_CUB] ? '▾' : '▸') + ' Materiales</button><div id="pc-mtw-' + c.ID_CUB + '" style="font-size:11px;white-space:normal"></div>';
+}
+function pcMtToggle(id) { PC_.mtOpen = PC_.mtOpen || {}; PC_.mtOpen[id] = !PC_.mtOpen[id]; pcMtPintar(id); }
+function pcMtNom(i) { var n = PC_.matRes && PC_.matRes.NOMBRES && PC_.matRes.NOMBRES[i]; return n ? n.N : i; }
+function pcMtPintar(id) {
+  var tr = document.querySelector('#pc-tbl-armar .pc-a-tr[data-id="' + id + '"]'), dt = $id('pc-mt-' + id), b = $id('pc-mtb-' + id), abierto = (PC_.mtOpen || {})[id];
+  if (b) b.textContent = (abierto ? '▾' : '▸') + ' Materiales' + pcMtCambios(id);
+  if (!tr) return;
+  if (!abierto) { if (dt) dt.remove(); return; }
+  if (!dt) { dt = document.createElement('tr'); dt.id = 'pc-mt-' + id; dt.innerHTML = '<td colspan="' + tr.children.length + '"></td>'; tr.parentNode.insertBefore(dt, tr.nextSibling); }
+  dt.style.display = tr.style.display;
+  var td = dt.firstChild, R = PC_.matRes, L = R && R.CUBS ? R.CUBS[id] : null;
+  if (PC_.sel[id] !== 'TITULAR') { td.innerHTML = '<div class="tdim" style="padding:6px 30px">Tildala como titular para ver y cambiar sus materiales.</div>'; return; }
+  if (!L) { td.innerHTML = '<div class="tdim" style="padding:6px 30px"><i class="fas fa-sync-alt fa-spin"></i> Calculando…</div>'; return; }
+  var f = function(n) { return String(Math.round((+n || 0) * 1000) / 1000).replace('.', ','); }, falta = pcMtFaltas(), N = R.NOMBRES || {};
+  var ag = {}, ord = []; L.forEach(function(x) { if (x.BANDA) return; var k = x.DE + '>' + x.ID; if (!ag[k]) { ag[k] = { DE: x.DE, ID: x.ID, CANT: 0 }; ord.push(k); } ag[k].CANT += +x.CANT || 0; });
+  var filas = ord.map(function(k) { return ag[k]; }).map(function(x) {
+    var alt = (R.ALT_DE || {})[x.DE] || [], u = N[x.ID] ? N[x.ID].U : '', cambiado = x.ID !== x.DE;
+    var op = '<option value="">Receta: ' + pcEsc(pcMtNom(x.DE)) + ' · stock ' + f(N[x.DE] ? N[x.DE].HAY : 0) + '</option>' + alt.map(function(a) { return '<option value="' + pcEsc(a.ID) + '"' + (a.ID === x.ID ? ' selected' : '') + '>' + pcEsc(a.N) + ' · stock ' + f(a.HAY) + ' ' + pcEsc(a.U) + '</option>'; }).join('');
+    return '<tr' + (falta[x.ID] ? ' style="background:#fee2e2"' : cambiado ? ' style="background:#eff6ff"' : '') + '><td>' + pcEsc(pcMtNom(x.DE)) + (cambiado ? ' <span class="badge b-blue">↺ va ' + pcEsc(pcMtNom(x.ID)) + '</span>' : '') + (falta[x.ID] ? ' <b style="color:#b91c1c">falta en stock</b>' : '') + '</td><td class="tr">' + f(x.CANT) + ' ' + pcEsc(u) + '</td>' +
+      '<td>' + (alt.length ? '<select class="fs" style="font-size:12px;min-width:220px;padding:3px" onchange="pcMtCambio(\'' + id + '\',\'' + pcEsc(x.DE) + '\',this)">' + op + '</select>' : '<span class="tdim">sin reemplazo posible</span>') + '</td></tr>';
+  }).join('');
+  td.innerHTML = '<div style="padding:4px 8px 8px 30px;background:#f8fafc;border-left:3px solid var(--accent)"><div style="font-weight:600;font-size:12px;margin:2px 0 4px">Materiales de esta cubierta (la banda se elige arriba). Lo que cambies se guarda solo.</div>' +
+    '<table style="font-size:12px;width:auto"><thead><tr><th>Material de la receta</th><th class="tr">Cantidad</th><th>Usar</th></tr></thead><tbody>' + (filas || '<tr><td colspan="3" class="tdim">Esta receta no lleva otros materiales.</td></tr>') + '</tbody></table></div>';
+}
+function pcMtCambios(id) { var L = PC_.matRes && PC_.matRes.CUBS ? PC_.matRes.CUBS[id] : null; var n = L ? L.filter(function(x) { return !x.BANDA && x.ID !== x.DE; }).length : 0; return n ? ' · ' + n + (n === 1 ? ' cambio' : ' cambios') : ''; }
+function pcMtFaltas() { var f = {}; ((PC_.matRes && PC_.matRes.LINEAS) || []).forEach(function(x) { if (x.FALTA && x.TIPO === 'INSUMO') f[x.ID_INSUMO] = 1; }); return f; }
+// Después de cada cálculo: marca en rojo las cubiertas a las que les falta algo y repinta las abiertas
+function pcMtRefrescar() {
+  var R = PC_.matRes, falta = pcMtFaltas();
+  document.querySelectorAll('#pc-tbl-armar .pc-a-tr').forEach(function(tr) {
+    var id = tr.dataset.id, w = $id('pc-mtw-' + id), L = R && R.CUBS && PC_.sel[id] === 'TITULAR' ? R.CUBS[id] || [] : [];
+    var fl = []; L.forEach(function(x) { if (falta[x.ID] && fl.indexOf(pcMtNom(x.ID)) === -1) fl.push(pcMtNom(x.ID)); });
+    if (w) w.innerHTML = fl.length ? '<span style="color:#b91c1c;font-weight:600">⚠ falta ' + pcEsc(fl.join(', ')) + '</span>' : '';
+    var b = $id('pc-mtb-' + id); if (b) { b.textContent = ((PC_.mtOpen || {})[id] ? '▾' : '▸') + ' Materiales' + pcMtCambios(id); b.className = 'btn btn-xs ' + (fl.length ? 'btn-d' : 'btn-s'); }
+    if ((PC_.mtOpen || {})[id]) pcMtPintar(id);
+  });
+}
+async function pcMtCambio(id, de, sel) {
+  sel.disabled = true;
+  try {
+    var r = await gsRun('gsPC_CubAlt', [String(id)], de, sel.value);
+    if (!r || !r.ok) { toast((r && r.error) || 'No se pudo guardar', 'r2'); return; }
+    toast(sel.value ? 'Guardado: ' + pcMtNom(de) + ' → ' + sel.options[sel.selectedIndex].text.split(' · ')[0] : 'Volvió a la receta: ' + pcMtNom(de), 'g');
+    PC_.matDec = {}; PC_.matKey = ''; pcMatAuto(true);
+  } catch (e) { toast(e.message || e, 'r2'); } finally { sel.disabled = false; }
+}
+// «Reemplazar en todas por…» del resumen: lo guarda en cada cubierta tildada que usa ese material
+async function pcMtTodas(id, por, sel) {
+  var R = PC_.matRes; if (!R || !R.CUBS) return;
+  var porDe = {}, bandas = [];
+  Object.keys(R.CUBS).forEach(function(cid) { if (PC_.sel[cid] !== 'TITULAR') return; R.CUBS[cid].forEach(function(x) { if (x.ID !== id) return; if (x.BANDA) bandas.push(cid); else (porDe[x.DE] = porDe[x.DE] || []).push(cid); }); });
+  sel.disabled = true;
+  try {
+    for (var k in porDe) { var r = await gsRun('gsPC_CubAlt', porDe[k], k, por === k ? '' : por); if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r2'); return; } }
+    for (var j = 0; j < bandas.length; j++) { var rb = await gsRun('gsPC_CubBanda', bandas[j], por); if (!rb || !rb.ok) { toast((rb && rb.error) || 'No se pudo', 'r2'); return; } var cb = pcArmCub(bandas[j]); if (cb) cb.ID_BANDA = por; var sb = document.querySelector('select.pc-bd[data-id="' + bandas[j] + '"]'); if (sb) sb.value = por; }
+    var nT = bandas.length; for (var q in porDe) nT += porDe[q].length;
+    toast('Reemplazado en ' + nT + (nT === 1 ? ' cubierta' : ' cubiertas'), 'g');
+    PC_.matDec = {}; PC_.matKey = ''; pcMatAuto(true);
+  } catch (e) { toast(e.message || e, 'r2'); } finally { sel.disabled = false; }
 }
 // Cuántos materiales faltan confirmar (los insumos sin «Hay» y sin reemplazo)
 function pcMatPend(r) {
@@ -15521,6 +15601,34 @@ async function pcTrabEspera(id, trabajo) {
   toast('Pasó de ' + r.ANTES + ' a ' + r.DESPUES, 'g');
   var c = (PC_.d && PC_.d.cubiertas || []).filter(function(x) { return String(x.ID_CUB) === String(id); })[0]; if (c) { c.TRABAJO = r.DESPUES; c.ID_RECETA = r.ID_RECETA; }
   PC_.matRes = null; PC_.matKey = ''; pcPintar();
+}
+
+// ── Banda por cubierta al armar la carga (14/12/2026): cada cubierta puede llevar una banda distinta a la de la receta ──
+function pcBandaSel(c) {
+  if (!c.ID_RECETA) return '';
+  var cur = c.ID_BANDA || '', ops = (PC_.bandas || []);
+  var rb = (PC_.recBanda || {})[String(c.ID_RECETA)] || '', rbN = rb; ops.forEach(function(b) { if (b.ID === rb) rbN = b.NOMBRE + ' · ' + (b.STOCK > 0 ? fmtN(b.STOCK) + ' ' + b.UNIDAD : 'sin stock'); });
+  var o = '<option value="">Receta: ' + pcEsc(rbN || 'sin banda') + '</option>' + ops.map(function(b) { return '<option value="' + pcEsc(b.ID) + '"' + (b.ID === cur ? ' selected' : '') + '>' + pcEsc(b.NOMBRE) + ' · ' + (b.STOCK > 0 ? fmtN(b.STOCK) + ' ' + pcEsc(b.UNIDAD) : 'sin stock') + '</option>'; }).join('');
+  if (cur && !ops.some(function(b) { return b.ID === cur; })) o += '<option value="' + pcEsc(cur) + '" selected>' + pcEsc(cur) + '</option>';
+  return '<select class="fs pc-bd" data-id="' + c.ID_CUB + '" style="font-size:12px;min-width:180px;padding:4px" onclick="event.stopPropagation()" onchange="pcBandaCambio(this)">' + o + '</select>';
+}
+async function pcBandasCargar() {
+  if (!PC_.bandas) { try { var r = await gsRun('gsPC_Bandas'); if (r && r.ok) { PC_.bandas = r.BANDAS; PC_.recBanda = r.RECETA_BANDA || {}; } } catch (e) { return; } }
+  document.querySelectorAll('#pc-body select.pc-bd').forEach(function(sel) {
+    var id = sel.dataset.id, c = ((PC_.d && PC_.d.cubiertas) || []).filter(function(x) { return String(x.ID_CUB) === String(id); })[0];
+    if (c) sel.outerHTML = pcBandaSel(c);
+  });
+}
+async function pcBandaCambio(sel) {
+  var id = sel.dataset.id, v = sel.value; sel.disabled = true;
+  try {
+    var r = await gsRun('gsPC_CubBanda', String(id), v);
+    if (!r || !r.ok) { toast((r && r.error) || 'No se pudo guardar la banda', 'r2'); return; }
+    var c = ((PC_.d && PC_.d.cubiertas) || []).filter(function(x) { return String(x.ID_CUB) === String(id); })[0]; if (c) c.ID_BANDA = v;
+    PC_.matKey = ''; PC_.matRes = null; PC_.matDec = {};
+    toast('Banda guardada' + (v ? '' : ': la de la receta'), 'g'); pcMatAuto(true);
+  } catch (e) { toast(e.message || e, 'r2'); }
+  finally { sel.disabled = false; }
 }
 async function pcCrearOT() {
   var ids = Object.keys(PC_.sel);
@@ -16230,7 +16338,7 @@ function pcPlImp() {
   E.forEach(function(x) { if (ests.indexOf(x.ESTACION) === -1) ests.push(x.ESTACION); });
   var h = pcEncImp('PLAN DEL DÍA ' + dia, ids.length + (ids.length === 1 ? ' cubierta' : ' cubiertas')) +
     ($v('pc-pl-obs') ? '<div class="nota"><b>Notas:</b> ' + pcEsc($v('pc-pl-obs')) + '</div>' : '') +
-    '<h3>Cubiertas</h3><table><thead><tr><th>Marca grabada</th><th>DOT</th><th>Cliente</th><th>Medida</th><th>Trabajo</th></tr></thead><tbody>' + cubs.map(function(c) { return '<tr><td><b>' + pcEsc(c.MARCA) + '</b></td><td>' + pcDotTxt(pcDotDe(c)) + '</td><td>' + pcEsc(c.CLIENTE) + '</td><td>' + pcEsc((c.TIPO || '') + ' ' + (c.MEDIDA || '')) + '</td><td>' + pcEsc(c.TRABAJO) + '</td></tr>'; }).join('') + '</tbody></table>' +
+    '<h3>Cubiertas</h3><table><thead><tr><th>Marca grabada</th><th>DOT</th><th>Cliente</th><th>Medida</th><th>Marca</th><th>Trabajo</th></tr></thead><tbody>' + cubs.map(function(c) { return '<tr><td><b>' + pcEsc(c.MARCA) + '</b></td><td>' + pcDotTxt(pcDotDe(c)) + '</td><td>' + pcEsc(c.CLIENTE) + '</td><td>' + pcEsc((c.TIPO || '') + ' ' + (c.MEDIDA || '')) + '</td><td>' + pcEsc(c.FABRICANTE || '') + '</td><td>' + pcEsc(c.TRABAJO) + '</td></tr>'; }).join('') + '</tbody></table>' +
     '<h3>Materiales</h3><table><thead><tr><th>Material</th><th>Necesita</th><th>Hay</th><th>Falta</th></tr></thead><tbody>' + r.MATERIALES.LINEAS.map(function(x) { return '<tr><td>' + pcEsc(x.NOMBRE) + '</td><td>' + f3(x.NECESITA) + ' ' + pcEsc(x.UNIDAD) + '</td><td>' + f3(x.HAY) + '</td><td>' + (x.FALTA ? '<b>' + f3(x.FALTA) + '</b>' : '—') + '</td></tr>'; }).join('') + '</tbody></table>' +
     '<h3>Por estación</h3><table><thead><tr><th>Estación</th><th>Material</th><th>Cantidad</th><th>Retirar</th><th>Pesado real</th><th class="ck">Listo</th></tr></thead><tbody>' +
     ests.map(function(e) { return E.filter(function(x) { return x.ESTACION === e; }).map(function(x, k) { return '<tr><td>' + (k ? '' : '<b>' + pcEsc(e) + '</b>') + '</td><td>' + pcEsc(x.NOMBRE) + (x.PESA ? ' <b>· ' + (x.VERBO === 'PESAR' ? 'PESAR' : 'MEDIR') + '</b>' : '') + (x.HERRAMENTAL ? ' <b>· PIEZA</b> (' + pcEsc(x.DISPONIBLES.join(', ') || 'ninguna disponible') + ')' : '') + '</td><td>' + f3(x.CANT) + ' ' + pcEsc(x.UNIDAD) + '</td><td>' + (x.PESA ? '<b>' + f3(x.RETIRAR) + ' ' + pcEsc(x.UNIDAD) + '</b>' : '') + '</td><td>' + (x.PESA ? (x.PESADO ? f3(x.PESADO) + ' ' + pcEsc(x.UNIDAD) : '') : '—') + '</td><td class="ck"></td></tr>'; }).join(''); }).join('') +
