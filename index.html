@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612141520';
+var EMA_BUILD = '202612141532';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -15388,10 +15388,10 @@ function pcArmar() {
       var noRec = c.RECEP === 'PEND' || c.RECEP === 'FALTA';
       var dis = noRec ? ' disabled title="Todavía no se recibió en planta"' : c.ID_RECETA ? '' : ' disabled title="Sin receta: cargala en Recetas"';
       return '<tr class="pc-a-tr" data-id="' + c.ID_CUB + '" data-txt="' + pcEsc(pcArmTxt(c)) + '"' + (c.ID_RECETA && !noRec ? '' : ' style="opacity:.5"') + '>' +
-        '<td><input type="checkbox" class="pc-ck" data-id="' + c.ID_CUB + '" data-v="TITULAR" style="width:18px;height:18px"' + (s === 'TITULAR' ? ' checked' : '') + dis + '/></td>' +
+        '<td style="white-space:nowrap">' + pcMtBtn(c) + '<input type="checkbox" class="pc-ck" data-id="' + c.ID_CUB + '" data-v="TITULAR" style="width:18px;height:18px"' + (s === 'TITULAR' ? ' checked' : '') + dis + '/></td>' +
         '<td><input type="checkbox" class="pc-ck" data-id="' + c.ID_CUB + '" data-v="SUPLENTE"' + (s === 'SUPLENTE' ? ' checked' : '') + dis + '/></td>' +
         '<td>' + (c.MARCA ? '<b class="mono">' + pcEsc(c.MARCA) + '</b>' : '<input class="fi pc-mk" data-id="' + c.ID_CUB + '" value="' + pcEsc(PC_.mk[c.ID_CUB] || '') + '" placeholder="Grabada" style="width:110px;text-transform:uppercase"' + (c.ID_RECETA ? '' : ' disabled') + '/>') + '</td>' +
-        '<td class="mono">' + pcEsc(c.ID_CASCO || '') + '</td><td class="mono">' + pcDotTxt(c.DOT) + '</td><td>' + pcEsc(pcLineaDeTipo(c.TIPO)) + '</td><td>' + pcEsc(c.TIPO) + '</td><td class="mono">' + pcEsc(c.MEDIDA) + '</td><td>' + pcEsc(c.FABRICANTE || '') + '</td><td>' + pcEsc(c.TRABAJO) + (c.SIGUE_DE ? ' <span class="badge b-orange" title="Salió de esa orden con estaciones hechas: sigue desde donde quedó">sigue de ' + pcEsc(c.SIGUE_DE) + (c.SIGUE_EST ? ' desde ' + pcEsc(c.SIGUE_EST) : '') + '</span>' : '') + (c.TRABAJO === 'VULCANIZADO' && !c.REPROCESO_PEND ? ' <button class="btn btn-s btn-sm" title="El casco da para recapar" onclick="pcTrabEspera(' + c.ID_CUB + ',\'RECAPADO\')">⇄ Pasar a recapado</button>' : '') + (c.ID_RECETA ? '' : ' <span class="badge b-red">sin receta</span> <button class="btn btn-p btn-xs" onclick="event.stopPropagation();pcArmTrab(' + c.ID_CUB + ')">Cambiar trabajo</button>') + (noRec ? ' <span class="badge b-red">' + (c.RECEP === 'FALTA' ? 'no llegó a planta' : 'sin recibir en planta') + '</span> <button class="btn btn-p btn-xs" onclick="event.stopPropagation();pcRecibirOT(' + c.ID_OTRAB + ')">Recibir</button>' : '') + (c.REPROCESO_PEND ? ' <span class="badge b-orange">reproceso de ' + pcEsc(pcNroOS(c.REPROCESO_PEND)) + ': solo autoclave, control y pintura</span>' : '') + '</td><td style="white-space:nowrap">' + pcBandaSel(c) + ' ' + pcMtBtn(c) + '</td><td>' + pcEsc(c.CLIENTE) + '</td><td class="mono">' + pcEsc(pcNroOTrab(c.ID_OTRAB)) + '</td><td class="mono">' + pcEsc(c.NRO_MANUAL || '') + '</td><td>' + fmtD(c.FECHA_RECEPCION) + '</td></tr>';
+        '<td class="mono">' + pcEsc(c.ID_CASCO || '') + '</td><td class="mono">' + pcDotTxt(c.DOT) + '</td><td>' + pcEsc(pcLineaDeTipo(c.TIPO)) + '</td><td>' + pcEsc(c.TIPO) + '</td><td class="mono">' + pcEsc(c.MEDIDA) + '</td><td>' + pcEsc(c.FABRICANTE || '') + '</td><td>' + pcEsc(c.TRABAJO) + (c.SIGUE_DE ? ' <span class="badge b-orange" title="Salió de esa orden con estaciones hechas: sigue desde donde quedó">sigue de ' + pcEsc(c.SIGUE_DE) + (c.SIGUE_EST ? ' desde ' + pcEsc(c.SIGUE_EST) : '') + '</span>' : '') + (c.TRABAJO === 'VULCANIZADO' && !c.REPROCESO_PEND ? ' <button class="btn btn-s btn-sm" title="El casco da para recapar" onclick="pcTrabEspera(' + c.ID_CUB + ',\'RECAPADO\')">⇄ Pasar a recapado</button>' : '') + (c.ID_RECETA ? '' : ' <span class="badge b-red">sin receta</span> <button class="btn btn-p btn-xs" onclick="event.stopPropagation();pcArmTrab(' + c.ID_CUB + ')">Cambiar trabajo</button>') + (noRec ? ' <span class="badge b-red">' + (c.RECEP === 'FALTA' ? 'no llegó a planta' : 'sin recibir en planta') + '</span> <button class="btn btn-p btn-xs" onclick="event.stopPropagation();pcRecibirOT(' + c.ID_OTRAB + ')">Recibir</button>' : '') + (c.REPROCESO_PEND ? ' <span class="badge b-orange">reproceso de ' + pcEsc(pcNroOS(c.REPROCESO_PEND)) + ': solo autoclave, control y pintura</span>' : '') + '</td><td style="white-space:nowrap">' + pcBandaSel(c) + '<div id="pc-mtw-' + c.ID_CUB + '" style="font-size:11px;white-space:normal"></div></td><td>' + pcEsc(c.CLIENTE) + '</td><td class="mono">' + pcEsc(pcNroOTrab(c.ID_OTRAB)) + '</td><td class="mono">' + pcEsc(c.NRO_MANUAL || '') + '</td><td>' + fmtD(c.FECHA_RECEPCION) + '</td></tr>';
     }).join('') + '</tbody></table>' + (esp.length ? '' : '<div class="tdim" style="padding:12px">No hay cubiertas en espera.</div>') + '</div>' +
     '<div class="fr mt3" style="border-top:1px solid var(--border);padding-top:12px"></div>' +
     '<div class="fr"><div class="fg" id="pc-tope-wrap" style="display:none"><label class="fl">Carga mezclada: tope</label><select class="fs" id="pc-tope">' + d.lineas.filter(function(l) { return l.ACTIVO != 0; }).map(function(l) { return '<option value="' + l.LINEA + '">' + l.LINEA + ' (' + l.CAPACIDAD + ' + ' + l.SUPLENTES + ')</option>'; }).join('') + '</select></div>' +
@@ -15526,13 +15526,13 @@ function pcMatPintar(r, sinMover) {
 // ── 14/12/2026 (Anibal): árbol de materiales por cubierta. Cada cubierta puede llevar otro material que el de su receta; se guarda al elegirlo. ──
 function pcMtBtn(c) {
   if (!c.ID_RECETA) return '';
-  return '<button class="btn btn-s btn-xs" id="pc-mtb-' + c.ID_CUB + '" onclick="event.stopPropagation();pcMtToggle(\'' + c.ID_CUB + '\')">' + ((PC_.mtOpen || {})[c.ID_CUB] ? '▾' : '▸') + ' Materiales</button><div id="pc-mtw-' + c.ID_CUB + '" style="font-size:11px;white-space:normal"></div>';
+  return '<span id="pc-mtb-' + c.ID_CUB + '" title="Ver y cambiar los materiales de esta cubierta" style="cursor:pointer;display:inline-block;min-width:22px;font-size:16px;color:var(--accent);margin-right:4px;user-select:none" onclick="event.stopPropagation();pcMtToggle(\'' + c.ID_CUB + '\')">' + ((PC_.mtOpen || {})[c.ID_CUB] ? '▾' : '▸') + '</span>';
 }
 function pcMtToggle(id) { PC_.mtOpen = PC_.mtOpen || {}; PC_.mtOpen[id] = !PC_.mtOpen[id]; pcMtPintar(id); }
 function pcMtNom(i) { var n = PC_.matRes && PC_.matRes.NOMBRES && PC_.matRes.NOMBRES[i]; return n ? n.N : i; }
 function pcMtPintar(id) {
   var tr = document.querySelector('#pc-tbl-armar .pc-a-tr[data-id="' + id + '"]'), dt = $id('pc-mt-' + id), b = $id('pc-mtb-' + id), abierto = (PC_.mtOpen || {})[id];
-  if (b) b.textContent = (abierto ? '▾' : '▸') + ' Materiales' + pcMtCambios(id);
+  if (b) b.innerHTML = (abierto ? '▾' : '▸') + pcMtCambios(id);
   if (!tr) return;
   if (!abierto) { if (dt) dt.remove(); return; }
   if (!dt) { dt = document.createElement('tr'); dt.id = 'pc-mt-' + id; dt.innerHTML = '<td colspan="' + tr.children.length + '"></td>'; tr.parentNode.insertBefore(dt, tr.nextSibling); }
@@ -15548,10 +15548,10 @@ function pcMtPintar(id) {
     return '<tr' + (falta[x.ID] ? ' style="background:#fee2e2"' : cambiado ? ' style="background:#eff6ff"' : '') + '><td>' + pcEsc(pcMtNom(x.DE)) + (cambiado ? ' <span class="badge b-blue">↺ va ' + pcEsc(pcMtNom(x.ID)) + '</span>' : '') + (falta[x.ID] ? ' <b style="color:#b91c1c">falta en stock</b>' : '') + '</td><td class="tr">' + f(x.CANT) + ' ' + pcEsc(u) + '</td>' +
       '<td>' + (alt.length ? '<select class="fs" style="font-size:12px;min-width:220px;padding:3px" onchange="pcMtCambio(\'' + id + '\',\'' + pcEsc(x.DE) + '\',this)">' + op + '</select>' : '<span class="tdim">sin reemplazo posible</span>') + '</td></tr>';
   }).join('');
-  td.innerHTML = '<div style="padding:4px 8px 8px 30px;background:#f8fafc;border-left:3px solid var(--accent)"><div style="font-weight:600;font-size:12px;margin:2px 0 4px">Materiales de esta cubierta (la banda se elige arriba). Lo que cambies se guarda solo.</div>' +
+  td.innerHTML = '<div style="padding:4px 8px 8px 30px;background:#f8fafc;border-left:3px solid var(--accent)"><div style="font-weight:600;font-size:12px;margin:2px 0 4px">Materiales de esta cubierta (la banda se elige en su columna). Lo que cambies se guarda solo.</div>' +
     '<table style="font-size:12px;width:auto"><thead><tr><th>Material de la receta</th><th class="tr">Cantidad</th><th>Usar</th></tr></thead><tbody>' + (filas || '<tr><td colspan="3" class="tdim">Esta receta no lleva otros materiales.</td></tr>') + '</tbody></table></div>';
 }
-function pcMtCambios(id) { var L = PC_.matRes && PC_.matRes.CUBS ? PC_.matRes.CUBS[id] : null; var n = L ? L.filter(function(x) { return !x.BANDA && x.ID !== x.DE; }).length : 0; return n ? ' · ' + n + (n === 1 ? ' cambio' : ' cambios') : ''; }
+function pcMtCambios(id) { var L = PC_.matRes && PC_.matRes.CUBS ? PC_.matRes.CUBS[id] : null; var n = L ? L.filter(function(x) { return !x.BANDA && x.ID !== x.DE; }).length : 0; return n ? '<sup style="font-size:10px;font-weight:700;color:#1d4ed8" title="' + n + (n === 1 ? ' material cambiado' : ' materiales cambiados') + '">' + n + '</sup>' : ''; }
 function pcMtFaltas() { var f = {}; ((PC_.matRes && PC_.matRes.LINEAS) || []).forEach(function(x) { if (x.FALTA && x.TIPO === 'INSUMO') f[x.ID_INSUMO] = 1; }); return f; }
 // Después de cada cálculo: marca en rojo las cubiertas a las que les falta algo y repinta las abiertas
 function pcMtRefrescar() {
@@ -15560,7 +15560,7 @@ function pcMtRefrescar() {
     var id = tr.dataset.id, w = $id('pc-mtw-' + id), L = R && R.CUBS && PC_.sel[id] === 'TITULAR' ? R.CUBS[id] || [] : [];
     var fl = []; L.forEach(function(x) { if (falta[x.ID] && fl.indexOf(pcMtNom(x.ID)) === -1) fl.push(pcMtNom(x.ID)); });
     if (w) w.innerHTML = fl.length ? '<span style="color:#b91c1c;font-weight:600">⚠ falta ' + pcEsc(fl.join(', ')) + '</span>' : '';
-    var b = $id('pc-mtb-' + id); if (b) { b.textContent = ((PC_.mtOpen || {})[id] ? '▾' : '▸') + ' Materiales' + pcMtCambios(id); b.className = 'btn btn-xs ' + (fl.length ? 'btn-d' : 'btn-s'); }
+    var b = $id('pc-mtb-' + id); if (b) { b.innerHTML = ((PC_.mtOpen || {})[id] ? '▾' : '▸') + pcMtCambios(id); b.style.color = fl.length ? '#b91c1c' : 'var(--accent)'; }
     if ((PC_.mtOpen || {})[id]) pcMtPintar(id);
   });
 }
