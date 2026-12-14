@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "arq131220261"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rsf141220261"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -10750,7 +10750,7 @@ async function renderStock() {
   '<div class="page-hdr"><div><div class="page-title"><i class="fas fa-boxes" style="color:var(--accent)"></i> Control de Stock</div>'+
   '<div class="page-sub">INVENTARIO · REMITOS · MOVIMIENTOS</div></div></div>'+
   '<div class="content">'+
-  '<div id="st-rem-aprob"></div>'+
+  '<div id="st-rem-aprob"></div><div id="st-rem-sf"></div>'+
 
   // Tabs
   '<div class="tabs mb4">'+
@@ -10781,7 +10781,7 @@ async function renderStock() {
 
   // Remitos generados
   '<div class="card"><div class="card-hd"><span class="card-title">Remitos Generados</span>'+
-  '<button class="btn btn-sm btn-p" onclick="stNuevoRemito()"><i class="fas fa-plus"></i> Remito interno (a aprobar)</button></div>'+
+  '<button class="btn btn-sm btn-g" onclick="stRemSFNuevo()">🚚 Remito de proveedor sin factura</button> <button class="btn btn-sm btn-p" onclick="stNuevoRemito()"><i class="fas fa-plus"></i> Remito interno (a aprobar)</button></div>'+
   buildFiltroFechas('strem','stRefreshRemitos()')+
   '<div class="fbar" style="gap:8px">'+
   '<select id="strem-filtro-tipo" class="fs" style="max-width:180px" onchange="stRefreshRemitos()">'+
@@ -10813,7 +10813,7 @@ async function renderStock() {
 
   '</div>';
 
-  setTimeout(function(){ stRefreshRemitos(); stRefreshMovs(); stRefreshPendientes(); stRemAprobarCard(); stGenCargar(); }, 50);
+  setTimeout(function(){ stRefreshRemitos(); stRefreshMovs(); stRefreshPendientes(); stRemAprobarCard(); stRemSFCard(); stGenCargar(); }, 50);
 }
 
 // ── Stock general ──
@@ -11387,6 +11387,7 @@ async function stIngresarRemitoCompra(idCompra) {
     if (!r || !r.ok) { toast((r&&r.error)||'Compra no encontrada','r2'); return; }
     var dets = r.items.filter(function(d){ return d.PENDIENTE>0; });
     if (!dets.length) { toast('No queda nada pendiente de recibir','r2'); return; }
+    window._remCompProv = r.compra.ID_PROVEEDOR || '';
     var rows = dets.map(function(d,idx){
       return '<tr>'+
         '<td style="font-size:12px">'+(d.NOMBRE||d.ID_ARTICULO)+(d.TIPO==='INSUMO'?' <span class="badge b-blue" style="font-size:9px">insumo</span>':'')+'</td>'+
@@ -11400,7 +11401,9 @@ async function stIngresarRemitoCompra(idCompra) {
       '<div class="mh"><span class="mt">Ingresar Remito de Entrada — '+(r.compra.NRO_FACTURA||idCompra)+'</span><button class="mc" onclick="closeModal()">×</button></div>'+
       '<div class="mb2">'+
       '<div class="flex gap2 mb3" style="flex-wrap:wrap"><label class="rem-or"><input type="radio" name="rem-or" value="PROVEEDOR" checked onchange="stRemOrigen()"> <b>🚚 Vino el remito del proveedor</b><small>Entra al stock al confirmar</small></label>'+
-      '<label class="rem-or"><input type="radio" name="rem-or" value="INTERNO" onchange="stRemOrigen()"> <b>📝 No vino remito</b><small>Se genera un remito interno desde la factura y lo aprueba un administrador</small></label></div>'+
+      '<label class="rem-or"><input type="radio" name="rem-or" value="INTERNO" onchange="stRemOrigen()"> <b>📝 No vino remito</b><small>Se genera un remito interno desde la factura y lo aprueba un administrador</small></label>'+
+      '<label class="rem-or"><input type="radio" name="rem-or" value="SINFACT" onchange="stRemOrigen()"> <b>📎 Ya entró con un remito sin factura</b><small>Se asocia el remito que trajo el transporte: no vuelve a sumar al stock</small></label></div>'+
+      '<div id="rem-sf-wrap" class="mb3" style="display:none"></div>'+
       '<div class="al al-b mb3" style="font-size:12px" id="rem-or-txt">Cargá lo que llegó. Si llegó menos, poné la cantidad real: lo que falta queda pendiente.</div>'+
       '<div class="fr"><div class="fg mb3" id="rem-comp-nro-wrap"><label class="fl">N° Remito del Proveedor *</label><input id="rem-comp-nro" class="fi" placeholder="Ej: R-0001-00001234"/></div>'+
       '<div class="fg mb3"><label class="fl">Fecha de recepción</label><input id="rem-comp-fecha" class="fi" type="date" value="'+fechaISO(new Date())+'"/></div>'+
@@ -11419,6 +11422,15 @@ async function stIngresarRemitoCompra(idCompra) {
 
 function stRemOrigen() {
   var org = (document.querySelector('input[name="rem-or"]:checked')||{}).value||'PROVEEDOR', w=$id('rem-comp-nro-wrap'), t=$id('rem-or-txt'), l=$id('rem-comp-obs-l'), o=$id('rem-comp-obs');
+  var sf = $id('rem-sf-wrap'), tb = sf ? sf.parentNode.querySelector('.tw') : null;
+  if (sf) sf.style.display = org==='SINFACT' ? '' : 'none';
+  if (tb) tb.style.display = org==='SINFACT' ? 'none' : '';
+  if (org==='SINFACT') {
+    if (w) w.style.display='none'; if (o && o.parentNode) o.parentNode.style.display='none';
+    if (t) t.innerHTML = '<b>Remito sin factura:</b> elegí el remito que trajo el transporte. Lo que trae se toma como recibido en esta factura, sin volver a sumar al stock, y los insumos toman el costo de la factura.';
+    rsfOpcionesCompra(window._remCompProv); return;
+  }
+  if (o && o.parentNode) o.parentNode.style.display='';
   if (w) w.style.display = org==='INTERNO' ? 'none' : '';
   if (t) t.innerHTML = org==='INTERNO' ? '<b>Remito interno:</b> no entra al stock hasta que lo apruebe un administrador. Explicá por qué no vino el remito del proveedor.' : 'Cargá lo que llegó. Si llegó menos, poné la cantidad real: lo que falta queda pendiente.';
   if (l) l.textContent = org==='INTERNO' ? 'Motivo (por qué no vino el remito) *' : 'Observación';
@@ -11447,6 +11459,25 @@ async function stRemAprobar(id, ok) {
 var _stRecibiendo=false;
 async function stConfirmarRemitoCompra(idCompra, nDets) {
   if (_stRecibiendo) return;
+  var orgSF = (document.querySelector('input[name="rem-or"]:checked')||{}).value||'PROVEEDOR';
+  if (orgSF==='SINFACT') {
+    var idSF = (document.querySelector('input[name="rem-sf"]:checked')||{}).value;
+    if (!idSF) { toast('Elegí el remito sin factura','r2'); return; }
+    _stRecibiendo=true; var bS=$id('rem-comp-ok'); if(bS) bS.disabled=true;
+    try {
+      var rs = await gsRun('gsREM_Asociar', idSF, String(idCompra));
+      if (!rs || !rs.ok) { toast((rs&&rs.error)||'No se pudo asociar','r2'); return; }
+      ['compras_enc','compras_det','remitos_enc','remitos_det','stock_movimientos','bd_articulos','m_insumos','insumos_movimientos'].forEach(function(k){_mcDel(k);});
+      toast('Remito '+rs.NRO_REMITO+' asociado a la factura '+rs.FACTURA+' — recepción '+(rs.ESTADO_RECEPCION==='RECIBIDO'?'completa':'parcial')+' (sin volver a sumar al stock) ✓','g');
+      closeModal(); stRemSFCard();
+      if (typeof stRefreshPendientes==='function') stRefreshPendientes();
+      if (typeof stRefreshRemitos==='function') stRefreshRemitos();
+      if (typeof stRefreshCompPendientes==='function') stRefreshCompPendientes();
+      if ($id('cmpl-body') && typeof histCompras==='function') histCompras();
+    } catch(e) { toast('Error: '+e.message,'r2'); }
+    finally { _stRecibiendo=false; if(bS) bS.disabled=false; }
+    return;
+  }
   var items = [];
   for (var idx=0; idx<nDets; idx++) {
     var cant = parseFloat(($id('rem-comp-cant-'+idx)||{}).value)||0;
@@ -11468,6 +11499,196 @@ async function stConfirmarRemitoCompra(idCompra, nDets) {
     if ($id('cmpl-body') && typeof histCompras==='function') histCompras();
   } catch(e) { toast('Error: '+e.message,'r2'); }
   finally { _stRecibiendo=false; if(b) b.disabled=false; }
+}
+
+// ── 14/12/2026 (Anibal): REMITO DEL PROVEEDOR SIN FACTURA ──
+// El transporte trae la mercadería con el remito; la factura llega después. Se carga el remito (con QR o eligiendo de la lista),
+// entra al stock con su número, y cuando llega la factura se asocia desde "Recibir" de la compra (no vuelve a sumar stock).
+var RSF_ = { items: [], ins: null, prov: null, unidades: [], rubros: [] };
+async function rsfCargarListas() {
+  if (!RSF_.prov) { try { RSF_.prov = (await ADB.getAll('proveedores')).filter(function(p) { return String(p.ACTIVO) !== '0'; }).sort(function(a, b) { return String(a.PROVEEDOR || '').localeCompare(String(b.PROVEEDOR || '')); }); } catch (e) { RSF_.prov = []; } }
+  if (!RSF_.ins) {
+    try { var d = await gsRun('gsINS_Datos'); RSF_.ins = ((d && (d.insumos || d.INSUMOS)) || []).filter(function(x) { return Number(x.ACTIVO) === 1; }); RSF_.unidades = (d && (d.unidades || d.UNIDADES)) || []; RSF_.rubros = (d && (d.rubros || d.RUBROS)) || []; } catch (e) { RSF_.ins = []; }
+  }
+  if (!window._stArticulos || !window._stArticulos.length) { try { window._stArticulos = await ADB.getAll('bd_articulos'); } catch (e) {} }
+}
+function rsfE(s) { return typeof pcEsc === 'function' ? pcEsc(s) : String(s == null ? '' : s).replace(/[&<>"]/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function rsfOpcItems(tipo) {
+  if (tipo === 'INSUMO') return '<option value="">— Elegí el insumo —</option>' + (RSF_.ins || []).map(function(x) { return '<option value="' + rsfE(x.ID_INSUMO) + '">' + rsfE(x.NOMBRE_INSUMO) + ' · ' + rsfE(x.ID_INSUMO) + ' (' + rsfE(x.UNIDAD_MEDIDA || 'un') + ')</option>'; }).join('');
+  return '<option value="">— Elegí el artículo —</option>' + (window._stArticulos || []).filter(function(a) { return a.TIPO_ARTICULO !== 'SERVICIO' && String(a.ACTIVO) !== '0'; }).map(function(a) { return '<option value="' + rsfE(a.ID_ARTICULO) + '">' + rsfE(a.NOMBRE_ARTICULO) + (a.CODIGO ? ' · ' + rsfE(a.CODIGO) : '') + '</option>'; }).join('');
+}
+async function stRemSFNuevo() {
+  await rsfCargarListas();
+  RSF_.items = [];
+  var mia = SES.suc && SES.suc !== 'TODAS' ? SES.suc : '', suc0 = mia || 'PLANTA';
+  var sucOpts = stgSucs().filter(function(s) { return !mia || s.CODIGO === mia; }).map(function(s) { return '<option value="' + s.CODIGO + '"' + (s.CODIGO === suc0 ? ' selected' : '') + '>' + stgE(s.NOMBRE) + '</option>'; }).join('');
+  showModal(
+    '<div class="mh"><span class="mt">🚚 Remito del proveedor sin factura</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2">' +
+    '<div class="al al-b mb3" style="font-size:12px">Para cuando el transporte trae la mercadería con el remito y la factura llega después. Lo que se carga acá <b>entra al stock ahora</b>. Cuando llegue la factura, en la compra se elige <b>«Ya entró con un remito sin factura»</b> y se asocia: no vuelve a sumar.</div>' +
+    '<div class="fr mb3"><div class="fg"><label class="fl">Proveedor *</label><select id="rsf-prov" class="fs"><option value="">— Elegí el proveedor —</option>' + (RSF_.prov || []).map(function(p) { return '<option value="' + rsfE(p.ID_PROVEEDOR) + '">' + rsfE(p.PROVEEDOR) + '</option>'; }).join('') + '</select></div>' +
+    '<div class="fg"><label class="fl">N° de remito del proveedor *</label><input id="rsf-nro" class="fi" placeholder="Ej: 0003-00012345"/></div></div>' +
+    '<div class="fr mb3"><div class="fg"><label class="fl">Fecha en que llegó *</label><input id="rsf-fecha" class="fi" type="date" value="' + fechaISO(new Date()) + '"/></div>' +
+    '<div class="fg"><label class="fl">Entra al depósito de *</label><select id="rsf-suc" class="fs"' + (mia ? ' disabled' : '') + '>' + sucOpts + '</select></div>' +
+    '<div class="fg"><label class="fl">Observación</label><input id="rsf-obs" class="fi" placeholder="Opcional: transporte, quién recibió…"/></div></div>' +
+    '<div class="sec-div">QUÉ TRAJO EL REMITO</div>' +
+    '<div class="flex gap2 mb2" style="flex-wrap:wrap"><button class="btn btn-p" onclick="rsfEscanear()">📷 Escanear QR de la etiqueta</button>' +
+    '<input id="rsf-cod" class="fi" style="max-width:240px" placeholder="…o escribí / pistoleá el código" onkeydown="if(event.key===\'Enter\'){rsfPorCodigo(this.value);this.value=\'\';}"/></div>' +
+    '<div class="fr mb3"><div class="fg" style="max-width:150px"><label class="fl">Es un</label><select id="rsf-tipo" class="fs" onchange="$id(\'rsf-item\').innerHTML=rsfOpcItems(this.value)"><option value="INSUMO">Insumo</option><option value="PRODUCTO">Artículo / cubierta</option></select></div>' +
+    '<div class="fg"><label class="fl">Cuál</label><select id="rsf-item" class="fs">' + rsfOpcItems('INSUMO') + '</select></div>' +
+    '<div class="fg" style="max-width:120px"><label class="fl">Cantidad *</label><input id="rsf-cant" class="fi" type="number" min="0" step="any" value="1"/></div>' +
+    '<div class="fg" style="display:flex;align-items:flex-end;gap:6px"><button class="btn btn-p" onclick="rsfAgregar()">＋ Agregar</button><button class="btn btn-s" onclick="rsfAltaRapida()" title="Si no está en la lista">✚ No está: darlo de alta</button></div></div>' +
+    '<div id="rsf-lista"><div class="tdim tc" style="padding:8px">Todavía no cargaste nada.</div></div></div>' +
+    '<div class="mf"><button class="btn btn-s" onclick="closeModal()">Cancelar</button><button class="btn btn-g btn-xl" id="rsf-ok" onclick="rsfGuardar()">💾 Cargar remito (entra al stock)</button></div>', 'md-lg');
+}
+function rsfAgregarItem(tipo, id, cant) {
+  cant = parseFloat(cant) || 0;
+  if (!id) { toast('Elegí qué trajo el remito', 'r2'); return; }
+  if (!(cant > 0)) { toast('Poné la cantidad', 'r2'); return; }
+  if (tipo === 'PRODUCTO' && Math.abs(cant - Math.round(cant)) > 0.000001) { toast('Un artículo va en cantidad entera', 'r2'); return; }
+  var nom = '';
+  if (tipo === 'INSUMO') { var x = (RSF_.ins || []).filter(function(i) { return String(i.ID_INSUMO) === String(id); })[0]; nom = x ? x.NOMBRE_INSUMO + ' (' + (x.UNIDAD_MEDIDA || 'un') + ')' : id; }
+  else { var a = (window._stArticulos || []).filter(function(i) { return String(i.ID_ARTICULO) === String(id); })[0]; nom = a ? a.NOMBRE_ARTICULO : id; }
+  var ex = RSF_.items.filter(function(i) { return i.TIPO === tipo && String(i.ID) === String(id); })[0];
+  if (ex) ex.CANT = Math.round((ex.CANT + cant) * 10000) / 10000; else RSF_.items.push({ TIPO: tipo, ID: String(id), NOMBRE: nom, CANT: cant });
+  rsfPintar();
+}
+function rsfAgregar() { rsfAgregarItem($v('rsf-tipo'), $v('rsf-item'), $v('rsf-cant')); }
+function rsfPintar() {
+  var el = $id('rsf-lista'); if (!el) return;
+  if (!RSF_.items.length) { el.innerHTML = '<div class="tdim tc" style="padding:8px">Todavía no cargaste nada.</div>'; return; }
+  el.innerHTML = '<div class="tw"><table style="font-size:13px"><thead><tr><th>Qué</th><th></th><th class="tr">Cantidad</th><th></th></tr></thead><tbody>' + RSF_.items.map(function(it, k) {
+    return '<tr><td>' + rsfE(it.NOMBRE) + '</td><td><span class="badge ' + (it.TIPO === 'INSUMO' ? 'b-blue' : 'b-green') + '" style="font-size:10px">' + (it.TIPO === 'INSUMO' ? 'insumo' : 'artículo') + '</span></td>' +
+      '<td class="tr"><input type="number" step="any" min="0" class="fi" style="width:90px;text-align:right" value="' + it.CANT + '" onchange="RSF_.items[' + k + '].CANT=parseFloat(this.value)||0"/></td>' +
+      '<td><button class="btn btn-xs btn-d" onclick="RSF_.items.splice(' + k + ',1);rsfPintar()">✕</button></td></tr>';
+  }).join('') + '</tbody></table></div>';
+}
+// Código leído por la cámara o la pistola: VT-A:<código artículo> · VT-I:<código insumo> · o el código suelto
+function rsfPorCodigo(txt) {
+  txt = String(txt || '').trim(); if (!txt) return;
+  var m = /^VT-([AI]):(.+)$/.exec(txt), cod = (m ? m[2] : txt).trim(), cU = cod.toUpperCase();
+  var ins = (m && m[1] === 'A') ? null : (RSF_.ins || []).filter(function(x) { return String(x.ID_INSUMO).toUpperCase() === cU; })[0];
+  var art = (m && m[1] === 'I') ? null : (window._stArticulos || []).filter(function(a) { return String(a.CODIGO || '').toUpperCase() === cU || String(a.ID_ARTICULO) === cod; })[0];
+  if (ins) { rsfAgregarItem('INSUMO', ins.ID_INSUMO, $v('rsf-cant') || 1); toast('📦 ' + ins.NOMBRE_INSUMO + ' agregado: corregí la cantidad si hace falta', 'g'); return; }
+  if (art) { rsfAgregarItem('PRODUCTO', art.ID_ARTICULO, $v('rsf-cant') || 1); toast('📦 ' + art.NOMBRE_ARTICULO + ' agregado: corregí la cantidad si hace falta', 'g'); return; }
+  toast('El código ' + cod + ' no está cargado: dalo de alta', 'r2');
+  rsfAltaRapida(m && m[1] === 'A' ? 'PRODUCTO' : 'INSUMO', cod);
+}
+async function rsfEscanear() {
+  if (!cgPuedeEscanear()) { toast('Este navegador no deja usar la cámara: escribí el código', 'r2'); return; }
+  var cont = $id('rsf-lista'); if (!cont) return;
+  var box = document.createElement('div'); box.id = 'rsf-cam'; box.style.cssText = 'text-align:center;margin:8px 0';
+  box.innerHTML = '<video id="rsf-vid" playsinline muted style="width:100%;max-height:45vh;background:#000;border-radius:8px"></video><div class="tdim" style="font-size:12px">Apuntá al QR… <button class="btn btn-xs btn-s" onclick="rsfCamCerrar()">Cerrar cámara</button></div>';
+  cont.parentNode.insertBefore(box, cont);
+  try {
+    if ('BarcodeDetector' in window) { try { CG_CAM.det = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { CG_CAM.det = null; } }
+    if (!CG_CAM.det) await cgCargarJsQR();
+    CG_CAM.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+    var v = $id('rsf-vid'); v.srcObject = CG_CAM.stream; await v.play();
+    CG_CAM.cv = document.createElement('canvas'); var ultimo = '', cuando = 0;
+    CG_CAM.timer = setInterval(async function() {
+      var vv = $id('rsf-vid'); if (!vv || !vv.videoWidth || CG_CAM_OCUPADO) return; CG_CAM_OCUPADO = true;
+      try {
+        var t = '';
+        if (CG_CAM.det) { var r = await CG_CAM.det.detect(vv); if (r && r.length) t = r[0].rawValue || ''; }
+        else if (typeof jsQR === 'function') { var c = CG_CAM.cv, w = Math.min(640, vv.videoWidth), h = Math.round(vv.videoHeight * w / vv.videoWidth); c.width = w; c.height = h; var x = c.getContext('2d'); x.drawImage(vv, 0, 0, w, h); var q = jsQR(x.getImageData(0, 0, w, h).data, w, h); if (q) t = q.data || ''; }
+        // la misma etiqueta no se suma dos veces seguidas por quedar frente a la cámara (2,5 s)
+        if (t && (t !== ultimo || Date.now() - cuando > 2500)) { ultimo = t; cuando = Date.now(); rsfPorCodigo(t); }
+      } catch (e) {} finally { CG_CAM_OCUPADO = false; }
+    }, 300);
+  } catch (e) { box.innerHTML = '<span style="color:#b91c1c">No se pudo abrir la cámara (' + rsfE(e.message || e.name) + '). Escribí el código o elegilo de la lista.</span>'; }
+}
+function rsfCamCerrar() {
+  if (CG_CAM.timer) { clearInterval(CG_CAM.timer); CG_CAM.timer = null; }
+  if (CG_CAM.stream) { CG_CAM.stream.getTracks().forEach(function(t) { t.stop(); }); CG_CAM.stream = null; }
+  var b = $id('rsf-cam'); if (b) b.remove();
+}
+// Alta rápida: lo que trajo el remito y todavía no está cargado en el sistema
+function rsfAltaRapida(tipo, cod) {
+  tipo = tipo || $v('rsf-tipo') || 'INSUMO';
+  var tiposArt = {}; (window._stArticulos || []).forEach(function(a) { if (a.TIPO_ARTICULO && a.TIPO_ARTICULO !== 'SERVICIO') tiposArt[a.TIPO_ARTICULO] = 1; });
+  var w = $id('rsf-alta'); if (w) w.remove();
+  w = document.createElement('div'); w.id = 'rsf-alta'; w.className = 'card mb3'; w.style.cssText = 'border:2px solid var(--accent);padding:10px';
+  w.innerHTML = '<b>✚ Alta rápida</b> <span class="tdim" style="font-size:12px">— queda cargado en el sistema y se agrega al remito</span>' +
+    '<div class="fr mt2"><div class="fg" style="max-width:150px"><label class="fl">Es un</label><select id="rsfa-tipo" class="fs" onchange="rsfAltaTipo()"><option value="INSUMO"' + (tipo === 'INSUMO' ? ' selected' : '') + '>Insumo</option><option value="PRODUCTO"' + (tipo === 'PRODUCTO' ? ' selected' : '') + '>Artículo / cubierta</option></select></div>' +
+    '<div class="fg"><label class="fl">Nombre *</label><input id="rsfa-nom" class="fi" placeholder="Como figura en el remito"/></div>' +
+    '<div class="fg" style="max-width:170px"><label class="fl">Código</label><input id="rsfa-cod" class="fi" value="' + rsfE(cod || '') + '" placeholder="Opcional"/></div></div>' +
+    '<div class="fr" id="rsfa-ins"><div class="fg"><label class="fl">Unidad *</label><select id="rsfa-um" class="fs">' + (RSF_.unidades || []).map(function(u) { var v = u.ABREV || u.UNIDAD || u; return '<option value="' + rsfE(v) + '">' + rsfE(u.NOMBRE ? u.NOMBRE + ' (' + v + ')' : v) + '</option>'; }).join('') + '</select></div>' +
+    '<div class="fg"><label class="fl">Rubro *</label><select id="rsfa-rub" class="fs">' + (RSF_.rubros || []).map(function(r) { var v = r.RUBRO || r; return '<option' + (v === 'SIN CLASIFICAR' ? ' selected' : '') + '>' + rsfE(v) + '</option>'; }).join('') + '</select></div></div>' +
+    '<div class="fr" id="rsfa-art" style="display:none"><div class="fg"><label class="fl">Tipo de artículo *</label><select id="rsfa-tart" class="fs">' + Object.keys(tiposArt).sort().map(function(t) { return '<option>' + rsfE(t) + '</option>'; }).join('') + '</select></div></div>' +
+    '<div class="flex gap2 mt2"><button class="btn btn-g" id="rsfa-ok" onclick="rsfAltaGuardar()">Dar de alta y agregar</button><button class="btn btn-s" onclick="$id(\'rsf-alta\').remove()">Cancelar</button></div>';
+  var cont = $id('rsf-lista'); cont.parentNode.insertBefore(w, cont);
+  rsfAltaTipo(); $id('rsfa-nom').focus();
+}
+function rsfAltaTipo() { var t = $v('rsfa-tipo'); $id('rsfa-ins').style.display = t === 'INSUMO' ? '' : 'none'; $id('rsfa-art').style.display = t === 'INSUMO' ? 'none' : ''; }
+async function rsfAltaGuardar() {
+  var t = $v('rsfa-tipo'), nom = String($v('rsfa-nom') || '').trim().toUpperCase(), cod = String($v('rsfa-cod') || '').trim().toUpperCase(), b = $id('rsfa-ok');
+  if (nom.length < 3) { toast('Escribí el nombre como figura en el remito', 'r2'); return; }
+  if (b) b.disabled = true;
+  try {
+    if (t === 'INSUMO') {
+      var rec = { _nuevo: true, NOMBRE_INSUMO: nom, UNIDAD_MEDIDA: $v('rsfa-um'), RUBRO: $v('rsfa-rub') }; if (cod) rec.ID_INSUMO = cod;
+      var r = await gsRun('gsINS_Guardar', rec);
+      if (!r || r.ok === false) { toast((r && r.error) || 'No se pudo dar de alta', 'r2'); return; }
+      RSF_.ins = null; await rsfCargarListas();
+      var x = (RSF_.ins || []).filter(function(i) { return String(i.NOMBRE_INSUMO).toUpperCase() === nom; })[0];
+      if (!x) { toast('Se dio de alta pero no lo encuentro en la lista: elegilo a mano', 'r2'); return; }
+      rsfAgregarItem('INSUMO', x.ID_INSUMO, $v('rsf-cant') || 1);
+    } else {
+      if ((window._stArticulos || []).some(function(a) { return String(a.NOMBRE_ARTICULO || '').toUpperCase() === nom; })) { toast('Ya hay un artículo con ese nombre: elegilo de la lista', 'r2'); return; }
+      if (cod && (window._stArticulos || []).some(function(a) { return String(a.CODIGO || '').toUpperCase() === cod; })) { toast('Ya hay un artículo con ese código', 'r2'); return; }
+      var art = { ID_ARTICULO: await nextId('bd_articulos', 'ID_ARTICULO'), TIPO_ARTICULO: $v('rsfa-tart') || 'OTROS', NOMBRE_ARTICULO: nom, CODIGO: cod, PRECIO_COSTO: 0, PRECIO_VENTA: 0, STOCK: 0, IVA_ALICUOTA: 21, ACTIVO: 1 };
+      await ADB.put('bd_articulos', art); _mcDel('bd_articulos');
+      window._stArticulos = await ADB.getAll('bd_articulos');
+      rsfAgregarItem('PRODUCTO', art.ID_ARTICULO, $v('rsf-cant') || 1);
+    }
+    var w = $id('rsf-alta'); if (w) w.remove();
+    var sel = $id('rsf-item'); if (sel) sel.innerHTML = rsfOpcItems($v('rsf-tipo'));
+    toast('✓ ' + nom + ' dado de alta y agregado al remito', 'g');
+  } catch (e) { toast('Error: ' + e.message, 'r2'); }
+  finally { if (b) b.disabled = false; }
+}
+var _rsfGrabando = false;
+async function rsfGuardar() {
+  if (_rsfGrabando) return;
+  if (!$v('rsf-prov')) { toast('Elegí el proveedor', 'r2'); return; }
+  if (String($v('rsf-nro') || '').trim().length < 3) { toast('Poné el número del remito del proveedor', 'r2'); return; }
+  if (!RSF_.items.length) { toast('Cargá lo que trajo el remito', 'r2'); return; }
+  _rsfGrabando = true; var b = $id('rsf-ok'); if (b) b.disabled = true;
+  try {
+    var r = await gsRun('gsREM_ProvSinFactura', { ID_PROVEEDOR: $v('rsf-prov'), NRO_REMITO: $v('rsf-nro'), FECHA: $v('rsf-fecha'), SUCURSAL: $v('rsf-suc') || '', OBS: $v('rsf-obs'), ITEMS: RSF_.items.map(function(i) { return { TIPO: i.TIPO, ID: i.ID, CANT: i.CANT }; }) });
+    if (!r || !r.ok) { toast((r && r.error) || 'No se pudo cargar', 'r2'); return; }
+    rsfCamCerrar();
+    ['remitos_enc', 'remitos_det', 'stock_movimientos', 'bd_articulos', 'm_insumos', 'insumos_movimientos'].forEach(function(k) { _mcDel(k); });
+    toast('Remito ' + r.NRO_REMITO + ' cargado: ' + r.ITEMS + ' renglón(es) entraron al stock. Cuando llegue la factura, asocialo en la compra ✓', 'g');
+    closeModal(); stRemSFCard(); if (typeof stRefreshRemitos === 'function') stRefreshRemitos();
+  } catch (e) { toast('Error: ' + e.message, 'r2'); }
+  finally { _rsfGrabando = false; if (b) b.disabled = false; }
+}
+// Cartel en Stock: remitos que entraron y esperan su factura
+async function stRemSFCard() {
+  var box = $id('st-rem-sf'); if (!box) return;
+  var r; try { r = await gsRun('gsREM_SinFactura', ''); } catch (e) { box.innerHTML = ''; return; }
+  if (!r || !r.ok || !r.REMITOS.length) { box.innerHTML = ''; return; }
+  box.innerHTML = '<div class="card mb4" style="border:2px solid var(--accent)"><div class="card-hd"><span class="card-title">🚚 Remitos de proveedor esperando factura</span><span class="badge b-blue">' + r.REMITOS.length + '</span></div><div class="card-body">' +
+    '<div class="tdim mb2" style="font-size:12px">Ya entraron al stock. Cuando llegue la factura, se carga la compra y en «Recibir» se elige «Ya entró con un remito sin factura».</div>' +
+    r.REMITOS.map(function(x) { return '<div style="border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px"><div class="flex" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b class="mono">' + rsfE(x.NRO_REMITO) + '</b> · ' + rsfE(x.PROVEEDOR) + ' · ' + fmtD(x.FECHA) + ' · ' + rsfE(stgSucNom(x.SUCURSAL)) + '</div>' +
+      (tienePermiso('STOCK', 'ANULAR') ? '<button class="btn btn-xs btn-d" onclick="stRemSFAnular(' + x.ID_REMITO + ')">Anular</button>' : '') + '</div>' +
+      '<div style="font-size:12px;margin-top:6px">' + x.ITEMS.map(function(i) { return i.CANT + ' ' + rsfE(i.UM || '') + ' × ' + rsfE(i.NOMBRE); }).join('<br>') + '</div></div>'; }).join('') + '</div></div>';
+}
+async function stRemSFAnular(id) {
+  var motivo = await uiPedir('¿Por qué se anula el remito? (sale del stock lo que había entrado)', { obligatorio: true }); if (!motivo) return;
+  try { var r = await gsRun('gsREM_ProvSFAnular', id, motivo); if (!r || !r.ok) return toast((r && r.error) || 'No se pudo', 'r2');
+    ['remitos_enc', 'remitos_det', 'stock_movimientos', 'bd_articulos', 'm_insumos', 'insumos_movimientos'].forEach(function(k) { _mcDel(k); });
+    toast('Remito anulado: salió del stock lo que había entrado', 'g'); stRemSFCard(); if (typeof stRefreshRemitos === 'function') stRefreshRemitos();
+  } catch (e) { toast(e.message, 'r2'); }
+}
+// En "Recibir" de una compra: elegir el remito sin factura de ese proveedor
+async function rsfOpcionesCompra(idProv) {
+  var w = $id('rem-sf-wrap'); if (!w) return;
+  w.innerHTML = '<div class="tdim">Buscando remitos sin factura de este proveedor…</div>';
+  var r; try { r = await gsRun('gsREM_SinFactura', String(idProv || '')); } catch (e) { w.innerHTML = '<div class="al al-r">' + rsfE(e.message) + '</div>'; return; }
+  if (!r || !r.ok || !r.REMITOS.length) { w.innerHTML = '<div class="al al-r" style="font-size:12px">Este proveedor no tiene remitos esperando factura. Cargalo primero en Stock → «Remito de proveedor sin factura», o elegí otra opción.</div>'; return; }
+  w.innerHTML = r.REMITOS.map(function(x, k) { return '<label class="rem-or" style="margin-bottom:6px"><span><input type="radio" name="rem-sf" value="' + x.ID_REMITO + '"' + (k === 0 ? ' checked' : '') + '> <b class="mono">' + rsfE(x.NRO_REMITO) + '</b> · ' + fmtD(x.FECHA) + '</span><small>' + x.ITEMS.map(function(i) { return i.CANT + ' ' + rsfE(i.UM || '') + ' × ' + rsfE(i.NOMBRE); }).join(' · ') + '</small></label>'; }).join('');
 }
 </script>
 
