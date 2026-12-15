@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612151443';
+var EMA_BUILD = '202612151454';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -20203,8 +20203,10 @@ function pnCotPdf(btn) {
   }
   btn.disabled = true; btn.textContent = 'Armando el PDF...';
   pnPdfCargar(function() {
-    var cont = document.createElement('div'); cont.style.cssText = 'position:absolute;left:-10000px;top:0;width:700px'; cont.innerHTML = pnCotHtml(); document.body.appendChild(cont);
-    html2pdf().set({ margin: 8, filename: pnPdfNombre(), image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', windowWidth: 820, scrollX: 0, scrollY: 0 }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } })
+    // 15/12/2026 (Anibal): el PDF salía cortado (solo el costado derecho) en algunas PC: la cotización se dibuja arriba a la izquierda, detrás de la pantalla, y la «foto» se toma con coordenadas fijas (x 0, ancho 700)
+    var cont = document.createElement('div'); cont.style.cssText = 'position:fixed;left:0;top:0;width:700px;z-index:-9999;pointer-events:none;background:#fff'; cont.innerHTML = pnCotHtml(); document.body.appendChild(cont);
+    var el0 = cont.firstChild; el0.style.width = '700px'; el0.style.maxWidth = 'none'; el0.style.margin = '0';
+    html2pdf().set({ margin: 8, filename: pnPdfNombre(), image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', x: 0, y: 0, width: 700, windowWidth: 700, scrollX: 0, scrollY: 0 }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } })
       .from(cont.firstChild).outputPdf('blob').then(function(blob) { cont.remove(); PN_.pdf = blob; pnPdfBotones();
           // Se intenta abrir el menú de compartir solo; si el celular pide otro toque, queda el botón «Enviar a WhatsApp».
           var f2 = new File([blob], pnPdfNombre(), { type: 'application/pdf' });
