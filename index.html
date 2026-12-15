@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612151352';
+var EMA_BUILD = '202612151354';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -14724,16 +14724,17 @@ function pcAltaTrabajo(i) {
     '<button class="btn btn-p mt3" id="pc-at-ok" onclick="pcAltaTrabajoOk(' + i + ')"><i class="fas fa-save"></i> Agregar y usar</button></div>');
   setTimeout(function() { var e = $id('pc-at-v'); if (e) e.focus(); }, 50);
 }
+function pcAltaTrabajoCerrar() { var e = $id('pc-at-v'), m = e && e.closest('.mo'); if (m) m.remove(); else closeModal(); }
 async function pcAltaTrabajoOk(i) {
   var f = i < 0 ? PC_.ke : PC_.kf[i], v = String($v('pc-at-v') || '').trim().replace(/\s+/g, ' ').toUpperCase(); if (!v) { toast('Escribí el trabajo', 'r2'); return; }
   var ya = (PC_.d.trabajos || []).filter(function(x) { return String(x.TRABAJO).toUpperCase() === v; })[0];
-  if (ya && ya.ACTIVO != 0) { f.TRABAJO = ya.TRABAJO; toast('Ya existía: ' + ya.TRABAJO + ' ✓', 'g'); closeModal(); pcCascos(); return; }
+  if (ya && ya.ACTIVO != 0) { f.TRABAJO = ya.TRABAJO; toast('Ya existía: ' + ya.TRABAJO + ' ✓', 'g'); pcAltaTrabajoCerrar(); pcCascos(); return; }
   var auto = $id('pc-at-auto').checked ? 1 : 0, b = $id('pc-at-ok'); b.disabled = true;
   try {
     var r = await gsRun('gsREC_GuardarParam', 'm_trabajos', { TRABAJO: v, USA_AUTOCLAVE: auto, ACTIVO: 1 });
     if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r2'); return; }
     if (ya) ya.ACTIVO = 1; else (PC_.d.trabajos = PC_.d.trabajos || []).push({ TRABAJO: v, USA_AUTOCLAVE: auto, ACTIVO: 1 });
-    f.TRABAJO = v; toast('Agregado: ' + v + ' ✓', 'g'); closeModal(); pcCascos();
+    f.TRABAJO = v; toast('Agregado: ' + v + ' ✓', 'g'); pcAltaTrabajoCerrar(); pcCascos();
   } catch (e) { toast(e.message, 'r2'); } finally { b.disabled = false; }
 }
 function pcAltaRapida(que, i) {
