@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rdt141220261"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "tck151220261"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612150835';
+var EMA_BUILD = '202612150854';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -8531,11 +8531,11 @@ function cmbCampos(pre, o) {
     c('¿Llenó el tanque?', '<select class="fs" id="' + pre + '-ll">' + opt([{ V: '1', T: 'Sí, tanque lleno' }, { V: '0', T: 'No, carga parcial' }], v.LLENO === undefined || v.LLENO === '' ? '' : String(v.LLENO), '— elegí —') + '</select>') +
     c('Chofer', '<select class="fs" id="' + pre + '-ch">' + opt(ch, v.ID_CHOFER || '', ch.length ? '— elegí el chofer —' : '— no hay choferes cargados —') + '</select>') +
     '';
-  h += '<div class="full fg" style="grid-column:1/-1"><label class="fl">Fotos (las 3 son obligatorias: surtidor, tablero y comprobante)</label><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">' +
+  h += '<div class="full fg" style="grid-column:1/-1"><label class="fl">Fotos (obligatoria solo la del ticket o comprobante; surtidor y tablero, si se puede)</label><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">' +
     CMB_FOTOS.map(function(f) { var ya = v['FOTO_' + f[0]];
       return '<label style="border:2px dashed #94a3b8;border-radius:10px;padding:8px;text-align:center;cursor:pointer;display:block;min-height:120px" id="' + pre + '-b-' + f[0] + '"><b>' + f[1] + '</b><div class="tdim" style="font-size:11.5px">' + f[2] + '</div>' +
         '<img id="' + pre + '-p-' + f[0] + '" style="max-width:100%;max-height:110px;margin-top:6px;border-radius:6px;display:none" alt="">' +
-        '<div id="' + pre + '-s-' + f[0] + '" style="font-size:12px;margin-top:4px;color:' + (ya ? '#15803d' : '#b91c1c') + '">' + (ya ? '✓ Ya tiene foto (tocá para cambiarla)' : 'Tocá para sacar la foto') + '</div>' +
+        '<div id="' + pre + '-s-' + f[0] + '" style="font-size:12px;margin-top:4px;color:' + (ya ? '#15803d' : (f[0] === 'TICK' ? '#b91c1c' : '#64748b')) + '">' + (ya ? '✓ Ya tiene foto (tocá para cambiarla)' : (f[0] === 'TICK' ? 'Obligatoria · tocá para sacar la foto' : 'Opcional · tocá para sacar la foto')) + '</div>' +
         '<input type="file" accept="image/*" capture="environment" style="display:none" onchange="cmbFoto(\'' + pre + '\',\'' + f[0] + '\',this)"></label>'; }).join('') + '</div></div>';
   return h;
 }
