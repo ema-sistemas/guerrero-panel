@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612151214';
+var EMA_BUILD = '202612151352';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -14714,6 +14714,28 @@ function pcCompraDatos() {
   return o;
 }
 // Alta rápida de medida o marca sin salir de la carga de cascos (queda en el maestro y elegida en el renglón)
+// 15/12/2026 (Anibal): botón + al lado de Trabajo en la orden de trabajo para dar de alta un trabajo nuevo (misma tabla que Recetas → parámetros → Trabajos)
+function pcAltaTrabajo(i) {
+  var f = (i < 0 ? PC_.ke : PC_.kf[i]) || {};
+  showModal('<div class="mh"><span class="mt">Trabajo nuevo</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2">' +
+    '<div class="tdim mb2" style="font-size:12px">Queda en la lista de trabajos para todas las órdenes. Para que el casco entre a la línea, el trabajo necesita receta para su tipo y medida.</div>' +
+    '<div class="fg"><label class="fl">Trabajo</label><input class="fi" id="pc-at-v" style="text-transform:uppercase" placeholder="Ej.: REPARAR 1 POSTURA"/></div>' +
+    '<label style="display:flex;gap:6px;align-items:center;font-size:13px;margin-top:6px"><input type="checkbox" id="pc-at-auto" checked/> Pasa por el autoclave</label>' +
+    '<button class="btn btn-p mt3" id="pc-at-ok" onclick="pcAltaTrabajoOk(' + i + ')"><i class="fas fa-save"></i> Agregar y usar</button></div>');
+  setTimeout(function() { var e = $id('pc-at-v'); if (e) e.focus(); }, 50);
+}
+async function pcAltaTrabajoOk(i) {
+  var f = i < 0 ? PC_.ke : PC_.kf[i], v = String($v('pc-at-v') || '').trim().replace(/\s+/g, ' ').toUpperCase(); if (!v) { toast('Escribí el trabajo', 'r2'); return; }
+  var ya = (PC_.d.trabajos || []).filter(function(x) { return String(x.TRABAJO).toUpperCase() === v; })[0];
+  if (ya && ya.ACTIVO != 0) { f.TRABAJO = ya.TRABAJO; toast('Ya existía: ' + ya.TRABAJO + ' ✓', 'g'); closeModal(); pcCascos(); return; }
+  var auto = $id('pc-at-auto').checked ? 1 : 0, b = $id('pc-at-ok'); b.disabled = true;
+  try {
+    var r = await gsRun('gsREC_GuardarParam', 'm_trabajos', { TRABAJO: v, USA_AUTOCLAVE: auto, ACTIVO: 1 });
+    if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r2'); return; }
+    if (ya) ya.ACTIVO = 1; else (PC_.d.trabajos = PC_.d.trabajos || []).push({ TRABAJO: v, USA_AUTOCLAVE: auto, ACTIVO: 1 });
+    f.TRABAJO = v; toast('Agregado: ' + v + ' ✓', 'g'); closeModal(); pcCascos();
+  } catch (e) { toast(e.message, 'r2'); } finally { b.disabled = false; }
+}
 function pcAltaRapida(que, i) {
   var f = (i < 0 ? PC_.ke : PC_.kf[i]) || {}, med = que === 'MEDIDA';
   if (med && !f.TIPO) { toast('Elegí primero el tipo de cubierta del renglón', 'r2'); return; }
@@ -14756,7 +14778,7 @@ function pcCasFilas() {
     fg('Medida *', '<div class="pc-celda"><input class="fi" id="pc-ke-MEDIDA" list="' + (f.TIPO ? pcMedKey(f.TIPO) : 'pc-medidas') + '" value="' + pcEsc(f.MEDIDA) + '" placeholder="' + (f.TIPO ? 'Escribí o elegí' : 'Elegí el tipo') + '"/><button class="btn btn-s btn-xs" title="Medida nueva" onclick="pcAltaRapida(\'MEDIDA\',-1)">＋</button></div>') +
     fg('Marca', '<div class="pc-celda"><input class="fi" id="pc-ke-MARCA_FAB" list="pc-fabricantes" value="' + pcEsc(f.MARCA_FAB) + '" style="text-transform:uppercase"/><button class="btn btn-s btn-xs" title="Marca nueva" onclick="pcAltaRapida(\'MARCA\',-1)">＋</button></div>') +
     fg('Dibujo', '<select class="fs" id="pc-ke-DIBUJO"' + (dibOk ? '' : ' disabled title="Elegí el tipo"') + '>' + pcDibOpts(f.TIPO, f.DIBUJO) + '</select>') +
-    fg('Trabajo', '<select class="fs" id="pc-ke-TRABAJO">' + (f.TIPO && f.MEDIDA ? pcTrabOpts(f.TIPO, f.MEDIDA, f.TRABAJO, f.MARCA_FAB).replace('— elegí —', '— sin orden —') : optT) + '</select>') +
+    fg('Trabajo', '<div class="pc-celda"><select class="fs" id="pc-ke-TRABAJO">' + (f.TIPO && f.MEDIDA ? pcTrabOpts(f.TIPO, f.MEDIDA, f.TRABAJO, f.MARCA_FAB).replace('— elegí —', '— sin orden —') : optT) + '</select><button class="btn btn-s btn-xs" title="Trabajo nuevo" onclick="pcAltaTrabajo(-1)">＋</button></div>') +
     fg('DOT (si la cubierta lo trae)', '<input class="fi" id="pc-ke-DOT" value="' + pcEsc(f.DOT) + '" placeholder="Si no tiene, vacío" style="text-transform:uppercase"/>') +
     fg('Observaciones', '<input class="fi" id="pc-ke-OBSERVACIONES" value="' + pcEsc(f.OBSERVACIONES) + '"/>', 'grid-column:span 2') +
     '</div><div class="flex gap2 mt2" style="flex-wrap:wrap"><button class="btn btn-p" id="pc-ke-ok" style="min-height:46px;font-size:15px;flex:1;max-width:340px" onclick="pcCasAgregar()">' + (ed ? '✓ Guardar cambios del casco ' + (PC_.kedit + 1) : '＋ Agregar casco a la orden') + '</button>' +
