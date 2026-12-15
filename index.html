@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612151512';
+var EMA_BUILD = '202612151538';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -7696,6 +7696,11 @@ async function compNueva() {
   '</div></div>'+
 
   // Encabezado
+  '<div class="card mb4" style="border:2px dashed var(--accent)"><div class="card-body" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">'+
+  '<button class="btn btn-p" id="comp-leer-btn" onclick="compLeerElegir()"><i class="fas fa-camera"></i> Leer foto o PDF de la factura</button>'+
+  '<span class="tdim" style="font-size:12px">Sacale una foto o subí el PDF: el sistema completa el encabezado y los renglones. Después revisás y grabás.</span>'+
+  '<input type="file" id="comp-leer-file" accept="image/*,application/pdf" multiple style="display:none" onchange="compLeerArchivos(this.files)">'+
+  '<div id="comp-lectura" style="width:100%"></div></div></div>'+
   '<div class="card mb4"><div class="card-hd"><span class="card-title">Encabezado</span></div><div class="card-body">'+
   '<div class="fr mb3">'+
   '<div class="fg"><label class="fl">Fecha *</label><input id="ce-fecha" class="fi" type="date" value="'+fechaISO(new Date())+'"/></div>'+
@@ -7800,6 +7805,121 @@ async function compNueva() {
 }
 
 // ── TIPO COMPROBANTE ────────────────────────────────────────
+// ── Leer la factura del proveedor desde una foto o un PDF (15/12/2026) ──
+// Usa la misma clave de Google que la transcripción de audios. Completa el encabezado y carga los renglones con la misma lógica que a mano.
+function compLeerElegir() { var f = $id('comp-leer-file'); if (f) { f.value = ''; f.click(); } }
+function compLeerImg(file) {
+  return new Promise(function(ok, mal) {
+    var r = new FileReader(); r.onerror = function() { mal(new Error('No se pudo abrir ' + file.name)); };
+    r.onload = function() {
+      var im = new Image(); im.onerror = function() { mal(new Error('No se pudo leer la imagen ' + file.name)); };
+      im.onload = function() {
+        var m = 2200, w = im.width, h = im.height, k = Math.min(1, m / Math.max(w, h)), c = document.createElement('canvas');
+        c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        var d = c.toDataURL('image/jpeg', 0.88); ok({ mime: 'image/jpeg', b64: d.slice(d.indexOf(',') + 1) });
+      };
+      im.src = String(r.result);
+    };
+    r.readAsDataURL(file);
+  });
+}
+function compLeerEst(h, err) { var e = $id('comp-lectura'); if (e) e.innerHTML = '<div class="al ' + (err ? 'al-r' : '') + ' mt2" style="font-size:12px">' + h + '</div>'; }
+async function compLeerArchivos(files) {
+  files = [].slice.call(files || []); if (!files.length) return;
+  var k = typeof audClave === 'function' ? audClave() : ''; if (!k) { compLeerEst('Falta la clave de Google. Se carga en «Audios a texto» (la misma clave sirve para leer facturas).', true); return; }
+  var b = $id('comp-leer-btn'); if (b) b.disabled = true;
+  try {
+    compLeerEst('<i class="fas fa-spinner fa-spin"></i> Preparando ' + files.length + ' archivo' + (files.length > 1 ? 's' : '') + '…');
+    var partes = [];
+    for (var i = 0; i < files.length; i++) {
+      var f = files[i];
+      if (/pdf/i.test(f.type) || /\.pdf$/i.test(f.name)) { if (f.size > 15 * 1024 * 1024) throw new Error(f.name + ' pesa más de 15 MB'); partes.push({ mime: 'application/pdf', b64: await audBase64(f) }); }
+      else partes.push(await compLeerImg(f));
+    }
+    var prompt = 'Sos un asistente contable argentino. Te paso la foto o el PDF de UN comprobante de un proveedor (factura, nota de crédito, nota de débito o remito) recibido por VULCAN TREAD NEUMATICOS S.R.L. (CUIT 30-71937385-9). Ese CUIT es el del COMPRADOR: no lo pongas como proveedor.\n' +
+      'Leé SOLO lo que está impreso o escrito; no inventes ni completes datos que no se ven. Si un dato no se ve, dejalo vacío o en 0.\n' +
+      'Respondé SOLO con JSON con esta forma exacta:\n' +
+      '{"tipo":"FACTURA|NOTA_CREDITO|NOTA_DEBITO|REMITO|OTRO","letra":"A|B|C|M|X","punto_venta":"0030","numero":"00002639","fecha":"AAAA-MM-DD","cuit_proveedor":"30xxxxxxxxx","proveedor":"razón social del emisor","cae":"","neto_gravado":0,"iva_21":0,"iva_10_5":0,"iva_27":0,"no_gravado_exento":0,"percepciones_iva":0,"percepciones_iibb":0,"impuestos_internos":0,"otros_tributos":0,"total":0,' +
+      '"renglones":[{"codigo":"código del artículo tal como figura","descripcion":"","cantidad":0,"unidad":"","precio_unitario_neto":0,"bonificacion_pct":0,"alicuota_iva":21,"importe_neto":0}],"dudas":["lo que no se pudo leer bien"]}\n' +
+      'Reglas: importes como número con punto decimal (sin separador de miles). precio_unitario_neto SIN IVA y ANTES de la bonificación. Si la factura es B o C (con IVA incluido), poné en precio_unitario_neto el precio dividido por (1 + alícuota/100). Un renglón por cada línea del detalle; no sumes ni agrupes renglones.';
+    var arr = [{ text: prompt }]; partes.forEach(function(p) { arr.push({ inline_data: { mime_type: p.mime, data: p.b64 } }); });
+    var cuerpo = JSON.stringify({ contents: [{ role: 'user', parts: arr }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } });
+    var mods = await audGoogleModelos(k), j = null, ult = null;
+    for (var m = 0; m < Math.min(mods.length, 4) && !j; m++) {
+      compLeerEst('<i class="fas fa-spinner fa-spin"></i> Leyendo con ' + vEsc(mods[m]) + '… (unos segundos)');
+      try { var rr = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(mods[m]) + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': k }, body: cuerpo });
+        var jj = await rr.json(); if (!rr.ok) throw audErrGoogle(rr.status, jj); j = jj; } catch (er) { ult = er; if (er && er.st === 400 && /API key/i.test(er.message)) break; }
+    }
+    if (!j) throw ult || new Error('Google no respondió');
+    var txt = ((((j.candidates || [])[0] || {}).content || {}).parts || []).map(function(p) { return p.text || ''; }).join('');
+    var d; try { d = JSON.parse(txt.replace(/^```(json)?\s*/i, '').replace(/```\s*$/, '')); } catch (er2) { throw new Error('No se pudo interpretar la lectura. Probá con una foto más derecha, entera y con buena luz.'); }
+    await compLeerAplicar(d);
+  } catch (e) { compLeerEst('No se pudo leer: ' + vEsc((e && e.txt) || (e && e.message) || e), true); }
+  finally { if (b) b.disabled = false; }
+}
+function compLeerNum(v) { if (typeof v === 'number') return v; var s = String(v || '').trim(); if (!s) return 0; if (/,\d{1,2}$/.test(s)) s = s.replace(/\./g, '').replace(',', '.'); return parseFloat(s.replace(/[^\d.\-]/g, '')) || 0; }
+function compLeerNorm(t) { return String(t || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z0-9]+/g, ' ').trim(); }
+// Busca el insumo o artículo del renglón: primero por código, después por parecido del nombre
+function compLeerBuscar(r) {
+  var cod = compLeerNorm(r.codigo).replace(/ /g, ''), ins = window._compraInsumos || [], arts = window._compraArticulos || [];
+  var act = function(x) { return x.ACTIVO !== 0 && x.ACTIVO !== '0'; };
+  if (cod) {
+    var i1 = ins.filter(function(x) { return act(x) && (compLeerNorm(x.ID_INSUMO).replace(/ /g, '') === cod || compLeerNorm(x.COD_PROVEEDOR).replace(/ /g, '') === cod); })[0];
+    if (i1) return { tipo: 'INSUMO', id: i1.ID_INSUMO, nombre: i1.NOMBRE_INSUMO, por: 'codigo' };
+    var a1 = arts.filter(function(x) { return compLeerNorm(x.CODIGO).replace(/ /g, '') === cod || compLeerNorm(x.COD_PROVEEDOR).replace(/ /g, '') === cod; })[0];
+    if (a1) return { tipo: a1.TIPO_ARTICULO === 'SERVICIO' ? 'SERVICIO' : (a1.TIPO_ARTICULO === 'RECAPADO' ? 'RECAPADO' : 'PRODUCTO'), id: a1.ID_ARTICULO, nombre: a1.NOMBRE_ARTICULO, por: 'codigo' };
+  }
+  var pal = compLeerNorm(r.descripcion).split(' ').filter(function(w) { return w.length > 1; }); if (!pal.length) return null;
+  var mejor = null, pts = 0;
+  var probar = function(nom, o) { var n = ' ' + compLeerNorm(nom) + ' ', ok = pal.filter(function(w) { return n.indexOf(' ' + w + ' ') !== -1; }).length, sc = ok / pal.length; if (sc > pts) { pts = sc; mejor = o; } };
+  ins.forEach(function(x) { if (act(x)) probar(x.NOMBRE_INSUMO, { tipo: 'INSUMO', id: x.ID_INSUMO, nombre: x.NOMBRE_INSUMO }); });
+  arts.forEach(function(x) { probar(x.NOMBRE_ARTICULO, { tipo: x.TIPO_ARTICULO === 'SERVICIO' ? 'SERVICIO' : (x.TIPO_ARTICULO === 'RECAPADO' ? 'RECAPADO' : 'PRODUCTO'), id: x.ID_ARTICULO, nombre: x.NOMBRE_ARTICULO }); });
+  if (mejor && pts >= 0.75) { mejor.por = 'nombre (' + Math.round(pts * 100) + '%)'; return mejor; }
+  return null;
+}
+async function compLeerAplicar(d) {
+  d = d || {}; var av = [], hecho = [], falta = [];
+  var tipo = String(d.tipo || '').toUpperCase();
+  if (/CREDITO/.test(tipo)) { $id('comp-tipo').value = 'NC_PROV_DEV'; compOnTipoChange(); av.push('Es una <b>nota de crédito</b>: elegí si es por devolución o por importe, y la factura de origen.'); }
+  else if (/REMITO/.test(tipo)) av.push('Es un <b>remito</b>, no una factura: cargalo desde «Remitos de proveedor (sin factura)».');
+  else if (/DEBITO/.test(tipo)) av.push('Es una <b>nota de débito</b>: revisá cómo cargarla.');
+  if (d.fecha && /^\d{4}-\d{2}-\d{2}$/.test(d.fecha)) $id('ce-fecha').value = d.fecha;
+  var pv = String(d.punto_venta || '').replace(/\D/g, ''), nu = String(d.numero || '').replace(/\D/g, ''), le = String(d.letra || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 1);
+  if (pv && nu) $id('ce-nro').value = (le ? le + '-' : '') + ('0000' + pv).slice(-Math.max(4, pv.length)) + '-' + ('00000000' + nu).slice(-8);
+  var cuit = String(d.cuit_proveedor || '').replace(/\D/g, ''), prov = null;
+  if (cuit && cuit !== '30719373859') prov = (_proveedoresCache || []).filter(function(p) { return String(p.CUIT || '').replace(/\D/g, '') === cuit && p.ACTIVO !== 0 && p.ACTIVO !== '0'; })[0] || (_proveedoresCache || []).filter(function(p) { return String(p.CUIT || '').replace(/\D/g, '') === cuit; })[0];
+  if (prov) { var pb = $id('ce-prov-buscar'); if (pb) pb.value = ''; filtrarProveedoresCompra(); $id('ce-prov').value = prov.ID_PROVEEDOR; compraOnProvChange(); compRevisarNro(); }
+  else av.push('El proveedor <b>' + vEsc(d.proveedor || '?') + '</b> (CUIT ' + vEsc(cuit || 'no se leyó') + ') no está cargado: dalo de alta en Proveedores y elegilo arriba.');
+  var rs = Array.isArray(d.renglones) ? d.renglones : [];
+  for (var i = 0; i < rs.length; i++) {
+    var r = rs[i], cant = compLeerNum(r.cantidad), pu = compLeerNum(r.precio_unitario_neto), bon = compLeerNum(r.bonificacion_pct), al = compLeerNum(r.alicuota_iva);
+    if (!(cant > 0) && compLeerNum(r.importe_neto) > 0 && pu > 0) cant = Math.round(compLeerNum(r.importe_neto) / pu / (1 - bon / 100) * 1000) / 1000;
+    if (!(pu > 0) && compLeerNum(r.importe_neto) > 0 && cant > 0) pu = Math.round(compLeerNum(r.importe_neto) / cant / (1 - bon / 100) * 100) / 100;
+    var x = compLeerBuscar(r);
+    if (!x || !(cant > 0) || !(pu > 0)) { falta.push(r); continue; }
+    $id('ce-tipo-art').value = x.tipo; await actualizarBuscadorCompra();
+    var sb = $id('ce-buscar-art'); if (sb) sb.value = '';
+    var sel = $id('ce-art'); sel.value = String(x.id);
+    if (sel.value !== String(x.id)) { falta.push(r); continue; }
+    autoFillCosto();
+    $id('ce-cant').value = cant; $id('ce-dto').value = bon || 0;
+    var ia = $id('ce-iva-alic'); if (ia) ia.value = [21, 10.5, 27, 0].indexOf(al) !== -1 ? String(al) : '21';
+    $id('ce-precio').value = Math.round(pu * 100) / 100; window._cePorManual = false; compDetectarPor();
+    var n0 = cartCompra.length; await addItemCompra();
+    if (cartCompra.length > n0 || cartCompra.some(function(c) { return String(c.ID_ARTICULO) === String(x.id); })) hecho.push({ r: r, x: x }); else falta.push(r);
+  }
+  var tot = compLeerNum(d.total), carg = cartCompra.reduce(function(s, c) { return s + (c.SUBTOTAL_COMPRA || 0); }, 0);
+  var otros = compLeerNum(d.percepciones_iva) + compLeerNum(d.percepciones_iibb) + compLeerNum(d.impuestos_internos) + compLeerNum(d.otros_tributos);
+  var dif = Math.round((tot - carg) * 100) / 100;
+  var h = '<div style="font-weight:700;margin-bottom:4px"><i class="fas fa-check-circle" style="color:var(--success)"></i> Leído: ' + vEsc(d.proveedor || '') + ' · ' + vEsc($v('ce-nro') || '') + ' · ' + vEsc(d.fecha || '') + ' · total de la factura <b>' + fmt(tot) + '</b>' + (d.cae ? ' · CAE ' + vEsc(d.cae) : '') + '</div>';
+  h += '<div>Renglones cargados: <b>' + hecho.length + '</b> de ' + rs.length + (hecho.length ? ' (' + hecho.map(function(z) { return vEsc(z.x.nombre) + ' <span class="tdim">por ' + z.x.por + '</span>'; }).join(' · ') + ')' : '') + '</div>';
+  if (falta.length) h += '<div style="color:var(--danger);margin-top:4px"><b>No los reconocí, cargalos a mano:</b><br>' + falta.map(function(r) { return '• ' + vEsc((r.codigo ? r.codigo + ' ' : '') + (r.descripcion || '')) + ' — cant. ' + vEsc(r.cantidad) + ' × ' + fmt(compLeerNum(r.precio_unitario_neto)) + ' neto'; }).join('<br>') + '</div>';
+  h += '<div style="margin-top:4px">Cargado c/IVA: <b>' + fmt(carg) + '</b>' + (otros ? ' · percepciones e impuestos de la factura: <b>' + fmt(otros) + '</b>' : '') + ' · diferencia con el total: <b style="color:' + (Math.abs(dif - otros) > 1 ? 'var(--danger)' : 'var(--success)') + '">' + fmt(dif) + '</b>' + (Math.abs(dif - otros) > 1 ? ' — revisá antes de grabar' : ' ✓') + '</div>';
+  if (av.length) h += '<div style="color:var(--warn);margin-top:4px">' + av.join('<br>') + '</div>';
+  if ((d.dudas || []).length) h += '<div class="tdim" style="margin-top:4px">Dudas de la lectura: ' + d.dudas.map(vEsc).join(' · ') + '</div>';
+  h += '<div class="tdim" style="margin-top:4px">Revisá todo y tocá «Confirmar Compra». Nada se grabó todavía.</div>';
+  var e = $id('comp-lectura'); if (e) e.innerHTML = '<div class="al mt2" style="font-size:12px;background:#f8faff">' + h + '</div>';
+}
 function compOnTipoChange() {
   var tipo = $v('comp-tipo');
   compRevisarNro();
