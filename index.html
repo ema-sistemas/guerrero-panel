@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "pbd151220261"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "pre151220262"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612151000';
+var EMA_BUILD = '202612151139';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -8620,13 +8620,16 @@ async function renderCargaCombustible() {
     ch: (b.m_empleados || []).filter(function(e) { return String(e.ACTIVO) !== '0' && String(e.ACTIVO).toUpperCase() !== 'NO'; }).map(function(e) { return { V: e.ID_EMPLEADO, T: ((e.APELLIDO || '') + ' ' + (e.NOMBRE || '')).trim() }; }).sort(function(a, c) { return a.T.localeCompare(c.T); }),
     provs: (b.proveedores || []).filter(function(p) { return String(p.ACTIVO) !== '0'; }).map(function(p) { return { T: p.PROVEEDOR || '', C: p.CUIT || '' }; })
   };
+  // 15/12/2026: cuentas prepagas de estaciones (Axion y otras): saldo, aviso y opción de cargar a cuenta
+  try { CMB_.pre = await gsRun('gsPRE_Estado'); } catch (ePre) { CMB_.pre = null; }
   if (!CMB_.f.desde) { var dd = fechaDefecto30(); CMB_.f.desde = dd.desde; CMB_.f.hasta = dd.hasta; }
   var f = CMB_.f, sel = function(l, v) { return l.map(function(o) { return '<option value="' + pcEsc(o[0]) + '"' + (String(v) === String(o[0]) ? ' selected' : '') + '>' + pcEsc(o[1]) + '</option>'; }).join(''); };
   var vehL = [['', 'Todos']].concat(CMB_.d.veh.map(function(v) { return [String(v.ID_VEHICULO), (v.PATENTE || '') + ' — ' + (v.TIPO || '')]; }));
   el.innerHTML =
     '<div class="page-hdr"><div><div class="page-title"><i class="fas fa-gas-pump" style="color:var(--accent)"></i> Carga de Combustible</div>' +
     '<div class="page-sub">Cargas de los vehículos de Vulcan · cada carga sale de una caja · anular vuelve la plata a la caja y los km del vehículo</div></div>' +
-    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-p" style="font-size:16px;padding:10px 18px" onclick="combNueva()"><i class="fas fa-plus"></i> Nueva carga</button></div></div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-p" style="font-size:16px;padding:10px 18px" onclick="combNueva()"><i class="fas fa-plus"></i> Nueva carga</button><button class="btn btn-s" onclick="combPrepagas()"><i class="fas fa-wallet"></i> Cuentas prepagas</button></div></div>' +
+    combPreAviso() +
     '<div class="content"><div class="card mb3"><div class="card-body"><div class="fr" style="align-items:flex-end;flex-wrap:wrap">' +
     '<div class="fg"><label class="fl">Desde</label><input type="date" class="fi" id="cmbf-desde" value="' + pcEsc(f.desde) + '" onchange="CMB_.f.desde=this.value;combGrilla()"/></div>' +
     '<div class="fg"><label class="fl">Hasta</label><input type="date" class="fi" id="cmbf-hasta" value="' + pcEsc(f.hasta) + '" onchange="CMB_.f.hasta=this.value;combGrilla()"/></div>' +
@@ -8637,6 +8640,98 @@ async function renderCargaCombustible() {
     '<div class="card"><div class="card-hd"><span class="card-title">Cargas</span><span class="badge b-blue" id="cmb-cnt"></span><span class="mono" style="margin-left:auto" id="cmb-tot"></span></div>' +
     '<div class="tw tw-cards"><table style="font-size:12.5px"><thead><tr><th>Fecha</th><th>Vehículo</th><th>Chofer</th><th class="tr">Litros</th><th class="tr">$/litro</th><th class="tr">Km</th><th>Consumo</th><th class="tr">Total</th><th>Caja</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="cmb-body"></tbody></table></div></div></div>';
   combGrilla();
+}
+// ── 15/12/2026 (Anibal): CUENTAS PREPAGAS de estaciones (Axion y otras). Se le paga por adelantado con una orden de pago "a cuenta";
+// cada carga "a cuenta" es un remito que descuenta de ese saldo y no sale de ninguna caja. Aviso cuando queda poco.
+function combCajaDe(c) { if (c.FORMA_PAGO === 'A_CUENTA') return 'A cuenta · ' + (c.LUGAR || '') + (c.NRO_FACTURA_PROV ? ' · fact. ' + c.NRO_FACTURA_PROV : ' · sin factura'); return combCajaTxt(c.ID_CAJA); }
+function combPreCuentas() { return (CMB_.pre && CMB_.pre.ok && CMB_.pre.CUENTAS) || []; }
+function combPreOpts() {
+  var l = combPreCuentas(); if (!l.length) return '';
+  return '<optgroup label="A cuenta del proveedor (remito, no sale de una caja)">' + l.map(function(q) { return '<option value="A_CUENTA|' + q.ID_PROVEEDOR + '">A cuenta de ' + pcEsc(q.PROVEEDOR) + ' · disponible ' + fmt(q.DISPONIBLE) + '</option>'; }).join('') + '</optgroup>';
+}
+// Al elegir "a cuenta", la estación es la de la cuenta (no se puede escribir otra) y se avisa si el vehículo no está autorizado
+function combPreCaja() {
+  var v = $v('cb-caja'), pn = $id('cb-pn'), info = $id('cb-preinfo');
+  if (!info) { var sel = $id('cb-caja'); if (sel && sel.parentNode) { info = document.createElement('div'); info.id = 'cb-preinfo'; info.style.cssText = 'font-size:12px;margin-top:4px'; sel.parentNode.appendChild(info); } }
+  var id = /^A_CUENTA\|/.test(v) ? v.split('|')[1] : '', q = combPreCuentas().filter(function(x) { return String(x.ID_PROVEEDOR) === String(id); })[0];
+  if (pn) { if (q) { pn.value = q.PROVEEDOR; pn.readOnly = true; pn.style.background = '#f1f5f9'; } else if (pn.readOnly) { pn.readOnly = false; pn.style.background = ''; pn.value = ''; } }
+  if (!info) return;
+  if (!q) { info.innerHTML = ''; return; }
+  var veh = $v('cb-veh'), aut = !q.VEHICULOS.length || q.VEHICULOS.indexOf(String(veh)) !== -1;
+  info.innerHTML = 'Disponible en la cuenta: <b>' + fmt(q.DISPONIBLE) + '</b>' + (q.ULTIMO_PAGO ? ' de ' + fmt(q.ULTIMO_PAGO) + ' (' + pcEsc(q.NRO_OP) + ')' : '') +
+    (q.AVISO ? ' · <b style="color:var(--danger)">' + (q.AVISO === 'SIN_SALDO' ? 'sin saldo' : 'queda poco') + '</b>' : '') +
+    (veh && !aut ? '<div style="color:var(--danger);font-weight:700">Este vehículo no está autorizado a cargar a cuenta en esta estación.</div>' : '');
+}
+function combPreTxtAviso(q) {
+  var pct = q.ULTIMO_PAGO > 0 ? Math.round(q.DISPONIBLE / q.ULTIMO_PAGO * 100) : 0;
+  return q.AVISO === 'SIN_SALDO'
+    ? 'La cuenta prepaga de ' + q.PROVEEDOR + ' se quedó sin saldo (' + fmt(q.DISPONIBLE) + '). Hay que hacerle una orden de pago a cuenta antes de seguir cargando.'
+    : 'A la cuenta prepaga de ' + q.PROVEEDOR + ' le quedan ' + fmt(q.DISPONIBLE) + ' (' + pct + ' % de los ' + fmt(q.ULTIMO_PAGO) + ' de la ' + q.NRO_OP + '). Avisá para hacerle la próxima orden de pago a cuenta.';
+}
+function combPreAviso() {
+  var l = combPreCuentas().filter(function(q) { return q.AVISO; }); if (!l.length) return '';
+  return '<div class="content" style="padding-bottom:0">' + l.map(function(q) { return '<div class="al al-r" style="margin-bottom:6px"><i class="fas fa-triangle-exclamation"></i> ' + pcEsc(combPreTxtAviso(q)) + '</div>'; }).join('') + '</div>';
+}
+function combPrepagas() {
+  var mv = $id('pre-prov'), mo0 = mv && mv.closest ? mv.closest('.mo') : null; if (mo0) mo0.remove();   // al volver a dibujar, no queda una ventana encima de otra
+  var d = CMB_.pre; if (!d || !d.ok) { toast('No se pudieron leer las cuentas prepagas', 'r2'); return; }
+  var vehN = {}; d.VEHICULOS.forEach(function(v) { vehN[v.ID] = v.T; });
+  var cards = d.CUENTAS.map(function(q) {
+    var pct = q.ULTIMO_PAGO > 0 ? Math.max(0, Math.min(100, Math.round(q.DISPONIBLE / q.ULTIMO_PAGO * 100))) : 0, col = q.AVISO ? 'var(--danger)' : 'var(--success)';
+    var rem = q.REMITOS.filter(function(r) { return r.ESTADO !== 'ANULADO'; });
+    return '<div class="card mb3"><div class="card-body">' +
+      '<div class="flex jb" style="flex-wrap:wrap;gap:6px"><b style="font-size:15px">' + pcEsc(q.PROVEEDOR) + '</b><span>Disponible <b class="mono" style="color:' + col + '">' + fmt(q.DISPONIBLE) + '</b></span></div>' +
+      '<div style="height:8px;background:#e5e7eb;border-radius:4px;margin:6px 0"><div style="height:8px;width:' + pct + '%;background:' + col + ';border-radius:4px"></div></div>' +
+      '<div class="tdim" style="font-size:12px">Último pago a cuenta: ' + (q.ULTIMO_PAGO ? fmt(q.ULTIMO_PAGO) + ' (' + pcEsc(q.NRO_OP) + ', ' + fmtD(q.FECHA_PAGO) + ')' : 'todavía no hay') + ' · usado desde ese pago: ' + fmt(q.USADO) + ' (' + fmtN(q.LITROS) + ' L) · aviso al ' + q.PCT + ' %' +
+      (q.AVISO ? ' · <b style="color:var(--danger)">' + (q.AVISO === 'SIN_SALDO' ? 'SIN SALDO' : 'QUEDA POCO') + '</b>' : '') + '</div>' +
+      '<div class="tdim" style="font-size:12px">Autorizados: ' + (q.VEHICULOS.map(function(v) { return pcEsc(vehN[v] || v); }).join(' · ') || 'todos') + '</div>' +
+      '<div style="font-size:12px;margin-top:4px">Remitos sin factura: <b>' + fmt(q.SIN_FACTURA) + '</b></div>' +
+      (rem.length ? '<div class="tw" style="max-height:260px;overflow:auto;margin-top:6px"><table style="font-size:12px"><thead><tr><th></th><th>Fecha</th><th>Remito</th><th>Vehículo</th><th>Chofer</th><th class="tr">Litros</th><th class="tr">Total</th><th>Factura</th></tr></thead><tbody>' +
+        rem.map(function(r) { return '<tr><td>' + (r.FACTURA ? '' : '<input type="checkbox" class="pre-chk-' + q.ID_PROVEEDOR + '" value="' + r.ID + '" data-t="' + r.TOTAL + '" onchange="combPreSuma(' + q.ID_PROVEEDOR + ')">') + '</td><td class="mono">' + fmtD(r.FECHA) + ' ' + pcEsc(String(r.HORA || '').slice(0, 5)) + '</td><td>' + pcEsc(r.NRO) + '</td><td>' + pcEsc(r.PATENTE) + '</td><td>' + pcEsc(r.CHOFER) + '</td><td class="mono tr">' + fmtN(r.LITROS) + '</td><td class="mono tr">' + fmt(r.TOTAL) + '</td><td>' + pcEsc(r.FACTURA || '—') + '</td></tr>'; }).join('') +
+        '</tbody></table></div>' +
+        '<div class="fr" style="align-items:flex-end;flex-wrap:wrap;margin-top:6px"><div class="fg"><label class="fl">N° de la factura de la estación</label><input class="fi" id="pre-fac-' + q.ID_PROVEEDOR + '" placeholder="A-0001-00012345"></div>' +
+        '<div class="fg"><span class="tdim" id="pre-sum-' + q.ID_PROVEEDOR + '" style="font-size:12px">Marcá los remitos que cubre la factura</span><br><button class="btn btn-p btn-sm" onclick="combPreFactura(' + q.ID_PROVEEDOR + ')">Anotar la factura en los remitos marcados</button></div></div>' +
+        '<div class="tdim" style="font-size:11px">La factura de la estación no se carga en Compras: ya está en la cuenta por sus remitos (si no, se contaría dos veces).</div>'
+        : '<div class="tdim" style="font-size:12px;margin-top:6px">Todavía no hay remitos a cuenta.</div>') +
+      '</div></div>';
+  }).join('');
+  var estOpts = d.ESTACIONES.map(function(e) { return '<option value="' + e.ID + '">' + pcEsc(e.T + (e.C ? ' · ' + e.C : '')) + '</option>'; }).join('');
+  var vehChk = d.VEHICULOS.map(function(v) { return '<label style="display:inline-flex;gap:4px;align-items:center;margin:2px 10px 2px 0;font-size:13px"><input type="checkbox" class="pre-veh" value="' + v.ID + '"> ' + pcEsc(v.T) + '</label>'; }).join('');
+  showModal('<div class="mh"><span class="mt"><i class="fas fa-wallet"></i> Cuentas prepagas de estaciones</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2">' +
+    '<div class="al al-b" style="font-size:12px;margin-bottom:8px">1) Se le paga a la estación con una <b>orden de pago a cuenta</b> (Pagos). 2) Cada carga se registra en Combustible eligiendo <b>«A cuenta de…»</b>: es un remito y no sale de ninguna caja. 3) Cuando llega la factura de la estación, se anota su número en los remitos que cubre.</div>' +
+    (cards || '<div class="tdim" style="margin-bottom:10px">Todavía no hay ninguna estación con cuenta prepaga.</div>') +
+    '<div class="card"><div class="card-body"><b>Configurar una estación</b>' +
+    '<div class="fr" style="flex-wrap:wrap;align-items:flex-end;margin-top:6px"><div class="fg" style="flex:2;min-width:220px"><label class="fl">Estación / proveedor</label><select class="fs" id="pre-prov" onchange="combPreCfgCargar()"><option value="">Elegir</option>' + estOpts + '</select></div>' +
+    '<div class="fg"><label class="fl">Aviso cuando queda el</label><select class="fs" id="pre-pct"><option value="20">20 %</option><option value="15">15 %</option><option value="25">25 %</option><option value="10">10 %</option></select></div>' +
+    '<div class="fg"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="pre-act" checked> Cuenta prepaga activa</label></div></div>' +
+    '<div style="margin-top:6px"><label class="fl">Vehículos autorizados</label><div>' + vehChk + '</div></div>' +
+    '<button class="btn btn-p" style="margin-top:8px" onclick="combPreGuardar()">Guardar</button></div></div>' +
+    '</div><div class="mf"><button class="btn btn-s" onclick="closeModal()">Cerrar</button></div>');
+}
+function combPreCfgCargar() {
+  var id = $v('pre-prov'), q = combPreCuentas().filter(function(x) { return String(x.ID_PROVEEDOR) === String(id); })[0];
+  document.querySelectorAll('.pre-veh').forEach(function(c) { c.checked = !!q && q.VEHICULOS.indexOf(c.value) !== -1; });
+  if ($id('pre-pct')) $id('pre-pct').value = String(q ? q.PCT : 20); if ($id('pre-act')) $id('pre-act').checked = true;
+}
+async function combPreGuardar() {
+  var id = $v('pre-prov'); if (!id) { toast('Elegí la estación', 'r2'); return; }
+  var vs = []; document.querySelectorAll('.pre-veh').forEach(function(c) { if (c.checked) vs.push(c.value); });
+  try { var r = await gsRun('gsPRE_Config', { ID_PROVEEDOR: id, PREPAGO: $id('pre-act').checked ? 1 : 0, VEHICULOS: vs, PCT: Number($v('pre-pct')) });
+    if (!r || !r.ok) { toast((r && r.error) || 'No se pudo guardar', 'r2'); return; }
+    toast('Cuenta prepaga de ' + r.CUENTA.PROVEEDOR + (r.CUENTA.PREPAGO ? ' guardada ✓' : ' desactivada'), 'g');
+    CMB_.pre = await gsRun('gsPRE_Estado'); combPrepagas();
+  } catch (e) { toast(e.message || e, 'r2'); }
+}
+function combPreSuma(idp) { var t = 0, n = 0; document.querySelectorAll('.pre-chk-' + idp).forEach(function(c) { if (c.checked) { t += Number(c.getAttribute('data-t')) || 0; n++; } }); var el = $id('pre-sum-' + idp); if (el) el.textContent = n ? n + ' remito' + (n === 1 ? ' marcado' : 's marcados') + ' · ' + fmt(t) : 'Marcá los remitos que cubre la factura'; }
+async function combPreFactura(idp) {
+  var ids = []; document.querySelectorAll('.pre-chk-' + idp).forEach(function(c) { if (c.checked) ids.push(c.value); });
+  var nro = String($v('pre-fac-' + idp) || '').trim(); if (!ids.length) { toast('Marcá los remitos que cubre la factura', 'r2'); return; } if (nro.length < 4) { toast('Escribí el número de la factura', 'r2'); return; }
+  try { var r = await gsRun('gsPRE_Factura', { ID_PROVEEDOR: idp, NRO_FACTURA: nro, IDS: ids });
+    if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r2'); return; }
+    toast('Factura ' + nro + ' anotada en ' + r.N + ' remito' + (r.N === 1 ? '' : 's') + ' · ' + fmt(r.TOTAL) + ' ✓', 'g');
+    if (typeof _mcDel === 'function') _mcDel('carga_combustible');
+    CMB_.pre = await gsRun('gsPRE_Estado'); combPrepagas();
+  } catch (e) { toast(e.message || e, 'r2'); }
 }
 function combCajaTxt(id) { var c = (CMB_.d.cajas || []).filter(function(x) { return String(x.ID_CAJA) === String(id); })[0]; return c ? c.CAJA_DESC : (id || '—'); }
 function combFilas() {
@@ -8670,7 +8765,7 @@ function combGrilla() {
       '<td class="mono tr" data-label="Km">' + fmtN(c.KM_MEDIDOR) + '</td>' +
       '<td class="mono" data-label="Consumo" style="font-size:11px">' + (tr ? String(tr.L100).replace('.', ',') + ' L/100 km' : '<span class="tdim">' + (an ? '' : 'punto de partida') + '</span>') + '</td>' +
       '<td class="mono tr tred" data-label="Total"><b>' + fmt(c.TOTAL || 0) + '</b></td>' +
-      '<td data-label="Caja" style="font-size:12px">' + pcEsc(combCajaTxt(c.ID_CAJA)) + '</td>' +
+      '<td data-label="Caja" style="font-size:12px">' + pcEsc(combCajaDe(c)) + '</td>' +
       '<td data-label="Estado"><span class="badge ' + (an ? 'b-red' : 'b-green') + '" style="font-size:10px">' + (an ? 'ANULADA' : 'VIGENTE') + '</span></td>' +
       '<td data-label="Acciones" style="white-space:nowrap">' +
       '<button class="btn btn-xs btn-s" title="Ver la carga completa" onclick="combVer(\'' + id + '\')"><i class="fas fa-eye"></i> Ver</button> ' +
@@ -8690,7 +8785,7 @@ function combVer(id) {
     fila('Fecha y hora', fmtD(c.FECHA) + ' ' + pcEsc(c.HORA || '')) + fila('Vehículo', pcEsc((c.PATENTE || '') + ' ' + (c.TIPO_VEHICULO || ''))) + fila('Chofer', pcEsc(c.CHOFER || '—')) +
     fila('Combustible', pcEsc(c.TIPO_COMBUSTIBLE || '—') + (String(c.LLENO) === '1' ? ' · tanque lleno' : ' · carga parcial')) + fila('Litros', fmtN(c.LITROS)) + fila('Precio por litro', fmt(c.PRECIO_LITRO || 0)) +
     fila('Total', fmt(c.TOTAL || 0)) + fila('Km del tablero', fmtN(c.KM_MEDIDOR)) + fila('Estación', pcEsc(c.LUGAR || '—')) +
-    fila('Comprobante', pcEsc((c.TIPO_CPB || '') + ' ' + (c.NRO_COMPROBANTE || ''))) + fila('Salió de la caja', pcEsc(combCajaTxt(c.ID_CAJA))) + fila('Cargó', pcEsc(c.USUARIO || '—')) +
+    fila('Comprobante', pcEsc((c.TIPO_CPB || '') + ' ' + (c.NRO_COMPROBANTE || ''))) + fila(c.FORMA_PAGO === 'A_CUENTA' ? 'Pago' : 'Salió de la caja', pcEsc(combCajaDe(c))) + fila('Cargó', pcEsc(c.USUARIO || '—')) +
     '</table></div><div class="mf"><button class="btn btn-s" onclick="combFotos(\'' + pcEsc(id) + '\')">📷 Fotos</button>' +
     (an ? '' : '<button class="btn btn-d" onclick="combAnular(\'' + pcEsc(id) + '\')"><i class="fas fa-ban"></i> Anular</button>') +
     '<button class="btn btn-s" onclick="closeModal()">Cerrar</button></div>');
@@ -8705,7 +8800,7 @@ function combNueva() {
     '<div class="fg"><label class="fl">Vehículo *</label><select id="cb-veh" class="fs" onchange="autoFillVehiculo()"><option value="">Seleccionar</option>' + vehOpts + '</select></div>' +
     '<div class="fg"><label class="fl">Fecha *</label><input id="cb-fecha" class="fi" type="date" value="' + fechaISO(new Date()) + '"/></div>' +
     '<div class="fg"><label class="fl">Hora de la carga * <span class="tdim">(la del tique)</span></label><input id="cb-hora" class="fi" type="time" value="" required/></div>' +
-    '<div class="fg"><label class="fl">Caja / forma de pago *</label><select id="cb-caja" class="fs"><option value="">Seleccionar caja</option>' + cajaOpts + '</select></div></div>' +
+    '<div class="fg"><label class="fl">Caja / forma de pago *</label><select id="cb-caja" class="fs" onchange="combPreCaja()"><option value="">Seleccionar caja</option>' + cajaOpts + combPreOpts() + '</select></div></div>' +
     '<div class="fr" style="flex-wrap:wrap">' + cmbCampos('cb', { choferes: d.ch, kmPh: 'Km del cuentakilómetros', provs: d.provs }) + '</div>' +
     '</div><div class="mf"><button class="btn btn-s" onclick="closeModal()">Cancelar</button><button class="btn btn-p" id="cb-btn" onclick="confirmarCombustible()"><i class="fas fa-check"></i> Registrar carga</button></div>');
 }
@@ -8741,16 +8836,21 @@ async function confirmarCombustible() {
   if (!$v('cb-fecha')) { toast('Falta la fecha','r2'); return; }
   if (!/^([01]?\d|2[0-3]):[0-5]\d/.test($v('cb-hora') || '')) { toast('Falta la hora de la carga: poné la que dice el tique','r2'); var hEl = $id('cb-hora'); if (hEl) { hEl.focus(); hEl.style.borderColor = '#dc2626'; } return; }
   var caja = $v('cb-caja'); if (!caja) { toast('Elegí de qué caja sale la plata','r2'); return; }
+  var preId = /^A_CUENTA\|/.test(caja) ? caja.split('|')[1] : '';
   var sel = $id('cb-veh'), pat = sel && sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].getAttribute('data-patente') : '';
   var btn = $id('cb-btn'); if (btn) { btn.disabled = true; btn.textContent = 'Guardando…'; }
   try {
     var d = await cmbLeer('cb', { ref: pat }); if (!d) return;
-    var r = await admGrabar('COMBUSTIBLE', { FECHA: $v('cb-fecha'), HORA: $v('cb-hora'), ID_VEHICULO: vehId, NRO_COMPROBANTE: d.COMPROBANTE, TIPO_COMBUSTIBLE: d.TIPO_COMB, ID_EMPLEADO: d.ID_CHOFER, ID_CAJA: caja,
+    var r = await admGrabar('COMBUSTIBLE', { FECHA: $v('cb-fecha'), HORA: $v('cb-hora'), ID_VEHICULO: vehId, NRO_COMPROBANTE: d.COMPROBANTE, TIPO_COMBUSTIBLE: d.TIPO_COMB, ID_EMPLEADO: d.ID_CHOFER, ID_CAJA: preId ? 'A_CUENTA' : caja, PRE_PROV: preId,
       LITROS: d.LITROS, KM_MEDIDOR: d.KM, PRECIO_LITRO: d.PRECIO_LT, LLENO: d.LLENO, LUGAR: d.LUGAR, FOTO_SURT: d.FOTO_SURT, FOTO_TAB: d.FOTO_TAB, FOTO_TICK: d.FOTO_TICK,
       TOTAL: String(d.TOTAL), TIPO_CPB: d.TIPO_CPB, PROV_NOMBRE: d.PROV_NOMBRE, PROV_CUIT: d.PROV_CUIT, NETO: String(d.NETO || ''), IVA: String(d.IVA || ''), IMP_COMB: String(d.IMP_COMB || ''), PERCEP: String(d.PERCEP || ''), OTROS_IMP: String(d.OTROS_IMP || '') });
     if (typeof _mcDel === 'function') { _mcDel('carga_combustible'); _mcDel('vehiculos'); }
     cmbLimpiar('cb'); closeModal();
-    toast('Carga registrada — '+fmtN(d.LITROS)+' L — '+fmt(r.IMPORTE)+' · salió de la caja ✓','g');
+    if (r.PREPAGO) {
+      var pq = r.PREPAGO;
+      toast('Remito registrado — '+fmtN(d.LITROS)+' L — '+fmt(r.IMPORTE)+' · a cuenta de '+pq.PROVEEDOR+' · quedan '+fmt(pq.DISPONIBLE)+' ✓','g');
+      if (pq.AVISO) setTimeout(function() { uiConfirmar('⚠ ' + combPreTxtAviso(pq), 'Entendido'); }, 400);
+    } else toast('Carga registrada — '+fmtN(d.LITROS)+' L — '+fmt(r.IMPORTE)+' · salió de la caja ✓','g');
     renderCargaCombustible();
   } catch(e) { toast('Error: '+e.message,'r2'); } finally { if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-check"></i> Registrar carga'; } }
 }
