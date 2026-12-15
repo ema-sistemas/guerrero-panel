@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612151510';
+var EMA_BUILD = '202612151512';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -14916,7 +14916,8 @@ async function pcCasGrabar() {
   var faltan = []; PC_.kf.forEach(function(f, i) { if (!f.TIPO || !f.MEDIDA) faltan.push(i + 1); });
   if (faltan.length) { pcCasErr('Casco ' + faltan.join(', ') + ': falta el tipo o la medida'); return; }
   var sinR = PC_.kf.filter(function(f) { return f.TRABAJO && !pcRecetaDe(f.TIPO, f.MEDIDA, f.TRABAJO, '', f.MARCA_FAB); });
-  if (sinR.length) { pcCasErr('Casco ' + sinR.map(function(f) { return (PC_.kf.indexOf(f) + 1) + ' (' + (f._MK || f.DOT || '?') + ')'; }).join(', ') + ': ese trabajo no tiene receta para esa medida. Elegí uno de los de arriba de la lista (con receta) o dejalo sin orden'); return; }
+  // 15/12/2026: un trabajo sin receta para esa medida no frena la boleta (reparaciones agrícolas sin materiales definidos); se avisa y se graba
+  if (sinR.length) toast('Aviso: casco ' + sinR.map(function(f) { return (PC_.kf.indexOf(f) + 1) + ' (' + (f._MK || f.DOT || '?') + ')'; }).join(', ') + ' sin receta para esa medida. Se graba igual; el precio se pone al facturar', 'w');
   if (pcNroFalta('pc-k-man')) return;
   var b = $id('pc-k-ok'); b.disabled = true;
   try {
@@ -15004,8 +15005,10 @@ function pcOtBandaSel(k, r, x) {
 async function pcOTrabGrabar() {
   var cli = pcCliId($v('pc-o-cli')); if (!cli) { toast('Elegí el cliente', 'r2'); return; }
   var items = Object.keys(PC_.otr).filter(function(k) { return PC_.otr[k].on && (PC_.d.cascos || []).some(function(c) { return String(c.ID_CASCO) === k && String(c.ID_CLIENTE) === String(cli) && c.ESTADO === 'NUEVO'; }); }).map(function(k) { return { ID_CASCO: k, TRABAJO: PC_.otr[k].tr, ID_BANDA: PC_.otr[k].b || '' }; });
-  var sinR = items.filter(function(it) { var k = (PC_.d.cascos || []).filter(function(c) { return String(c.ID_CASCO) === String(it.ID_CASCO); })[0]; return !it.TRABAJO || !k || !pcRecetaDe(k.TIPO, k.MEDIDA, it.TRABAJO, '', k.MARCA_FAB); });
-  if (sinR.length) { toast('Casco ' + sinR.map(function(it) { return it.ID_CASCO; }).join(', ') + ': ese trabajo no tiene receta para esa medida. Elegí uno de la lista de arriba (con receta)', 'r2'); return; }
+  var sinT = items.filter(function(it) { return !it.TRABAJO; });
+  if (sinT.length) { toast('Casco ' + sinT.map(function(it) { return it.ID_CASCO; }).join(', ') + ': elegí el trabajo', 'r2'); return; }
+  var sinR = items.filter(function(it) { var k = (PC_.d.cascos || []).filter(function(c) { return String(c.ID_CASCO) === String(it.ID_CASCO); })[0]; return !k || !pcRecetaDe(k.TIPO, k.MEDIDA, it.TRABAJO, '', k.MARCA_FAB); });
+  if (sinR.length) toast('Aviso: casco ' + sinR.map(function(it) { return it.ID_CASCO; }).join(', ') + ' sin receta para esa medida. Se graba igual; el precio se pone al facturar', 'w');
   if (pcNroFalta('pc-o-man')) return;
   var b = $id('pc-o-ok'); b.disabled = true;
   try {
