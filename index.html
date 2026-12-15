@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rex151220261"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "siv151220264"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612151648';
+var EMA_BUILD = '202612151730';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -7579,6 +7579,8 @@ async function renderCargaCompras() {
     '<div class="page-hdr"><div><div class="page-title"><i class="fas fa-cart-plus" style="color:var(--accent)"></i> Compras</div>' +
     '<div class="page-sub">FACTURAS Y NOTAS DE CRÉDITO DE PROVEEDORES · FILTRÁ Y ELEGÍ LA ACCIÓN EN CADA RENGLÓN</div></div>' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-s" onclick="lppAbrir()"><i class="fas fa-list"></i> Listas de precios de proveedores</button>' +
+    '<button class="btn btn-s" onclick="ivacAbrir()"><i class="fas fa-book"></i> Libro IVA Compras</button>' +
+    '<button class="btn btn-w" onclick="sivaAbrir()" title="Tickets, viáticos, cocheras: solo para el crédito fiscal, no son gasto ni deuda"><i class="fas fa-receipt"></i> Solo para IVA</button>' +
     '<button class="btn btn-p" onclick="compNueva()"><i class="fas fa-plus"></i> Nueva compra</button></div></div>' +
     '<div class="content"><div class="card"><div class="fbar" style="gap:10px;flex-wrap:wrap;align-items:flex-end">' +
     '<div><div class="tdim" style="font-size:11px;margin-bottom:3px">Desde</div><input id="cmpl-desde" type="date" class="fi" style="width:150px" value="' + F.desde + '" onchange="cmplSet(\'desde\',this.value)"></div>' +
@@ -7644,6 +7646,155 @@ function cmplTabla() {
     '<span style="margin-left:auto;display:flex;gap:6px"><button class="btn btn-xs btn-s"' + (CMPL_.pag <= 0 ? ' disabled' : '') + ' onclick="cmplPag(-1)"><i class="fas fa-chevron-left"></i></button><button class="btn btn-xs btn-s"' + (CMPL_.pag >= pags - 1 ? ' disabled' : '') + ' onclick="cmplPag(1)"><i class="fas fa-chevron-right"></i></button></span>' : '';
   $id('cmpl-nav1').innerHTML = nav; $id('cmpl-nav2').innerHTML = nav;
 }
+
+// ── COMPROBANTES SOLO PARA IVA (15/12/2026, Anibal): tickets, viáticos, cocheras que se cargan solo por el crédito fiscal ──
+// Van aparte (compras_solo_iva): no son deuda con el proveedor, no mueven caja ni stock y no suman en gastos. Salen en el Libro IVA Compras.
+var SIVA_ = { provs: [], foto: '', fotoId: '', lista: [] };
+function sivaN(id) { var e = $id(id); return e ? (parseFloat(String(e.value || '').replace(',', '.')) || 0) : 0; }
+function sivaR2(v) { return Math.round((v + Number.EPSILON) * 100) / 100; }
+async function sivaAbrir() {
+  try { SIVA_.provs = (_proveedoresCache && _proveedoresCache.length) ? _proveedoresCache : (await ADB.getAll('proveedores')) || []; } catch (e) { SIVA_.provs = []; }
+  SIVA_.foto = ''; SIVA_.fotoId = '';
+  var hoy = new Date(), hs = hoy.getFullYear() + '-' + ('0' + (hoy.getMonth() + 1)).slice(-2) + '-' + ('0' + hoy.getDate()).slice(-2);
+  var dl = SIVA_.provs.filter(function(p) { return p.ACTIVO !== 0 && p.ACTIVO !== '0'; }).map(function(p) { return '<option value="' + vEsc(p.PROVEEDOR + ' · ' + (p.CUIT || 'sin CUIT')) + '">'; }).join('');
+  var num = function(id, lab) { return '<div class="fg"><label class="fl">' + lab + '</label><input id="' + id + '" class="fi" type="number" step="0.01" min="0" value="" oninput="sivaCalc()"></div>'; };
+  showModal('<div class="mh"><span class="mt">🧾 Comprobante solo para IVA</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2">' +
+    '<div class="al al-b" style="font-size:12px;margin-bottom:10px">Tickets, viáticos, cocheras («P/IVA»): se cargan <b>solo para el crédito fiscal</b>. <b>No</b> quedan como deuda con el proveedor, <b>no</b> mueven caja ni stock y <b>no</b> suman en gastos. Salen en el <b>Libro IVA Compras</b>.</div>' +
+    '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px"><button class="btn btn-p" id="siva-leer-btn" onclick="var f=$id(\'siva-file\');f.value=\'\';f.click()"><i class="fas fa-camera"></i> Leer foto o PDF</button>' +
+    '<span class="tdim" style="font-size:12px">Completa los datos solo; después revisás y grabás.</span><input type="file" id="siva-file" accept="image/*,application/pdf" style="display:none" onchange="sivaLeer(this.files)"><div id="siva-est" style="width:100%"></div></div>' +
+    '<div class="fr mb2"><div class="fg" style="flex:2"><label class="fl">Proveedor o comercio (buscá por nombre o CUIT)</label><input id="siva-prov" class="fi" list="siva-dl" placeholder="Escribí para buscar…" oninput="sivaProvSel()"><datalist id="siva-dl">' + dl + '</datalist></div></div>' +
+    '<div class="fr mb2" id="siva-nuevo"><div class="fg"><label class="fl">CUIT (si no está en la lista)</label><input id="siva-cuit" class="fi" placeholder="30-12345678-9"></div><div class="fg" style="flex:2"><label class="fl">Razón social</label><input id="siva-raz" class="fi"></div></div>' +
+    '<div class="fr mb2"><div class="fg"><label class="fl">Fecha *</label><input id="siva-fecha" class="fi" type="date" value="' + hs + '"></div>' +
+    '<div class="fg"><label class="fl">Tipo *</label><select id="siva-tipo" class="fs"><option value="A">Factura A</option><option value="TICKET">Ticket factura A</option><option value="M">Factura M</option><option value="B">Factura B</option><option value="C">Factura C</option></select></div>' +
+    '<div class="fg"><label class="fl">Número *</label><input id="siva-nro" class="fi" placeholder="00071-00002830"></div></div>' +
+    '<div class="fg mb2"><label class="fl">Concepto</label><input id="siva-conc" class="fi" placeholder="Viático, cochera, almuerzo…"></div>' +
+    '<div class="g3 mb2">' + num('siva-n21', 'Neto 21%') + num('siva-i21', 'IVA 21%') + num('siva-n105', 'Neto 10,5%') + num('siva-i105', 'IVA 10,5%') + num('siva-n27', 'Neto 27%') + num('siva-i27', 'IVA 27%') +
+    num('siva-ng', 'No gravado / exento') + num('siva-piva', 'Percepción IVA') + num('siva-piibb', 'Percepción IIBB') + num('siva-otros', 'Otros impuestos') + num('siva-total', 'TOTAL del comprobante *') + '</div>' +
+    '<div id="siva-chk" class="tdim" style="font-size:12px;margin-bottom:8px"></div>' +
+    '<div class="fg mb2"><label class="fl">Foto del comprobante</label><input type="file" id="siva-foto" class="fi" accept="image/*" onchange="sivaFoto(this.files)"><div id="siva-foto-est" class="tdim" style="font-size:11px"></div></div>' +
+    '</div><div class="mf"><button class="btn btn-s" onclick="closeModal()">Cancelar</button><button class="btn btn-p" id="siva-ok" onclick="sivaGrabar()"><i class="fas fa-check"></i> Grabar solo para IVA</button></div>', 'md-lg');
+  sivaCalc();
+}
+function sivaProvBuscar() {
+  var t = String(($id('siva-prov') || {}).value || '').trim(); if (!t) return null;
+  var p = SIVA_.provs.filter(function(x) { return (x.PROVEEDOR + ' · ' + (x.CUIT || 'sin CUIT')) === t; })[0];
+  if (p) return p;
+  var d = t.replace(/\D/g, ''); if (d.length === 11) p = SIVA_.provs.filter(function(x) { return String(x.CUIT || '').replace(/\D/g, '') === d; })[0];
+  return p || null;
+}
+function sivaProvSel() { var p = sivaProvBuscar(), n = $id('siva-nuevo'); if (n) n.style.display = p ? 'none' : ''; }
+function sivaCalc() {
+  var s = sivaR2(sivaN('siva-n21') + sivaN('siva-i21') + sivaN('siva-n105') + sivaN('siva-i105') + sivaN('siva-n27') + sivaN('siva-i27') + sivaN('siva-ng') + sivaN('siva-piva') + sivaN('siva-piibb') + sivaN('siva-otros'));
+  var t = sivaN('siva-total'), iva = sivaR2(sivaN('siva-i21') + sivaN('siva-i105') + sivaN('siva-i27')), e = $id('siva-chk'); if (!e) return;
+  var ok = t > 0 && Math.abs(s - t) <= 0.05;
+  e.innerHTML = 'Suma de importes: <b>' + fmt(s) + '</b> · total: <b>' + fmt(t) + '</b> · IVA a computar: <b>' + fmt(iva) + '</b> ' + (t > 0 ? (ok ? '<span class="badge b-green" style="font-size:10px">Coincide</span>' : '<span class="badge b-red" style="font-size:10px">No coincide: diferencia ' + fmt(sivaR2(t - s)) + '</span>') : '');
+}
+function sivaFoto(files) {
+  var f = files && files[0], st = $id('siva-foto-est'); SIVA_.foto = ''; SIVA_.fotoId = ''; if (!f) return;
+  compLeerImg(f).then(function(x) { SIVA_.foto = 'data:image/jpeg;base64,' + x.b64; if (st) st.textContent = 'Foto lista (' + Math.round(x.b64.length * 0.75 / 1024) + ' KB)'; }).catch(function(e) { if (st) st.textContent = 'No se pudo leer la foto: ' + e.message; });
+}
+function sivaEst(h, err) { var e = $id('siva-est'); if (e) e.innerHTML = '<div class="al ' + (err ? 'al-r' : '') + ' mt2" style="font-size:12px">' + h + '</div>'; }
+async function sivaLeer(files) {
+  files = [].slice.call(files || []); if (!files.length) return;
+  var k = typeof audClave === 'function' ? audClave() : ''; if (!k) { sivaEst('Falta la clave de Google (se carga en «Audios a texto»).', true); return; }
+  var b = $id('siva-leer-btn'); if (b) b.disabled = true;
+  try {
+    sivaEst('<i class="fas fa-spinner fa-spin"></i> Preparando el archivo…');
+    var f = files[0], parte;
+    if (/pdf/i.test(f.type) || /\.pdf$/i.test(f.name)) { if (f.size > 15 * 1024 * 1024) throw new Error('El PDF pesa más de 15 MB'); parte = { mime: 'application/pdf', b64: await audBase64(f) }; }
+    else { parte = await compLeerImg(f); if (!SIVA_.foto) { SIVA_.foto = 'data:image/jpeg;base64,' + parte.b64; var st = $id('siva-foto-est'); if (st) st.textContent = 'Se guarda la foto leída'; } }
+    var prompt = 'Sos un asistente contable argentino. Te paso la foto o el PDF de UN comprobante (factura, ticket factura) recibido por VULCAN TREAD NEUMATICOS S.R.L. (CUIT 30-71937385-9). Ese CUIT es el del COMPRADOR: no lo pongas como emisor.\n' +
+      'Leé SOLO lo que se ve impreso; no inventes. Si un dato no se ve, dejalo vacío o en 0.\n' +
+      'Respondé SOLO con JSON: {"letra":"A|B|C|M","es_ticket":false,"punto_venta":"00071","numero":"00002830","fecha":"AAAA-MM-DD","cuit_emisor":"30xxxxxxxxx","emisor":"razón social","concepto":"en pocas palabras qué es (cochera, combustible, comida…)",' +
+      '"neto_21":0,"iva_21":0,"neto_10_5":0,"iva_10_5":0,"neto_27":0,"iva_27":0,"no_gravado_exento":0,"percepcion_iva":0,"percepcion_iibb":0,"otros_impuestos":0,"total":0}\n' +
+      'Importes como número con punto decimal, sin separador de miles. El total es el TOTAL impreso.';
+    var cuerpo = JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }, { inline_data: { mime_type: parte.mime, data: parte.b64 } }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } });
+    var mods = await audGoogleModelos(k), j = null, ult = null;
+    for (var m = 0; m < Math.min(mods.length, 4) && !j; m++) {
+      sivaEst('<i class="fas fa-spinner fa-spin"></i> Leyendo… (unos segundos)');
+      try { var rr = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(mods[m]) + ':generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': k }, body: cuerpo });
+        var jj = await rr.json(); if (!rr.ok) throw audErrGoogle(rr.status, jj); j = jj; } catch (er) { ult = er; if (er && er.st === 400 && /API key/i.test(er.message)) break; }
+    }
+    if (!j) throw ult || new Error('Google no respondió');
+    var txt = ((((j.candidates || [])[0] || {}).content || {}).parts || []).map(function(p) { return p.text || ''; }).join('');
+    var d; try { d = JSON.parse(txt.replace(/^```(json)?\s*/i, '').replace(/```\s*$/, '')); } catch (er2) { throw new Error('No se pudo interpretar la lectura. Probá con una foto más derecha y con buena luz.'); }
+    var n = compLeerNum, put = function(id, v) { var e = $id(id); if (e) e.value = v ? sivaR2(n(v)) : ''; };
+    var cu = String(d.cuit_emisor || '').replace(/\D/g, ''), p = cu.length === 11 ? SIVA_.provs.filter(function(x) { return String(x.CUIT || '').replace(/\D/g, '') === cu; })[0] : null;
+    if (p) $id('siva-prov').value = p.PROVEEDOR + ' · ' + (p.CUIT || 'sin CUIT');
+    else { $id('siva-prov').value = ''; if (cu.length === 11) $id('siva-cuit').value = cu.substring(0, 2) + '-' + cu.substring(2, 10) + '-' + cu.substring(10); $id('siva-raz').value = d.emisor || ''; }
+    sivaProvSel();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(d.fecha || ''))) $id('siva-fecha').value = d.fecha;
+    var le = String(d.letra || 'A').toUpperCase(); $id('siva-tipo').value = d.es_ticket && le === 'A' ? 'TICKET' : (['A', 'B', 'C', 'M'].indexOf(le) !== -1 ? le : 'A');
+    var pv = String(d.punto_venta || '').replace(/\D/g, ''), nr = String(d.numero || '').replace(/\D/g, '');
+    if (nr) $id('siva-nro').value = (pv ? ('00000' + pv).slice(-5) + '-' : '') + ('00000000' + nr).slice(-8);
+    if (d.concepto) $id('siva-conc').value = d.concepto;
+    put('siva-n21', d.neto_21); put('siva-i21', d.iva_21); put('siva-n105', d.neto_10_5); put('siva-i105', d.iva_10_5); put('siva-n27', d.neto_27); put('siva-i27', d.iva_27);
+    put('siva-ng', d.no_gravado_exento); put('siva-piva', d.percepcion_iva); put('siva-piibb', d.percepcion_iibb); put('siva-otros', d.otros_impuestos); put('siva-total', d.total);
+    sivaCalc();
+    sivaEst('Leído: ' + vEsc(d.emisor || '') + ' · ' + vEsc($id('siva-nro').value) + '. <b>Revisá los datos antes de grabar.</b>' + (p ? '' : ' El emisor no está en proveedores: queda con su CUIT y razón social.'));
+  } catch (e) { sivaEst('No se pudo leer: ' + vEsc((e && e.txt) || (e && e.message) || e), true); }
+  finally { if (b) b.disabled = false; }
+}
+async function sivaGrabar() {
+  var p = sivaProvBuscar(), b = $id('siva-ok');
+  var o = { ID_PROVEEDOR: p ? p.ID_PROVEEDOR : '', CUIT: p ? '' : String(($id('siva-cuit') || {}).value || ''), RAZON_SOCIAL: p ? '' : String(($id('siva-raz') || {}).value || ''),
+    FECHA: $v('siva-fecha'), TIPO_CPB: $v('siva-tipo'), NRO: String($v('siva-nro') || '').trim(), CONCEPTO: String($v('siva-conc') || '').trim(),
+    NETO_21: sivaN('siva-n21'), IVA_21: sivaN('siva-i21'), NETO_105: sivaN('siva-n105'), IVA_105: sivaN('siva-i105'), NETO_27: sivaN('siva-n27'), IVA_27: sivaN('siva-i27'),
+    NO_GRAVADO: sivaN('siva-ng'), PERCEP_IVA: sivaN('siva-piva'), PERCEP_IIBB: sivaN('siva-piibb'), OTROS_IMP: sivaN('siva-otros'), TOTAL: sivaN('siva-total') };
+  if (b) { b.disabled = true; b.textContent = 'Grabando…'; }
+  try {
+    if (SIVA_.foto && !SIVA_.fotoId) { var up = await asImg('vt_as_img_put', { tok: SES.token, tipo: 'SOLO_IVA', ref: o.NRO.substring(0, 60), data: SIVA_.foto }); if (!up || !up.ok || !up.id) throw new Error((up && up.error) || 'No se pudo subir la foto'); SIVA_.fotoId = String(up.id); }
+    o.FOTO_CPB = SIVA_.fotoId;
+    var r = await gsRun('gsSIVA_Grabar', o);
+    if (!r || !r.ok) throw new Error((r && r.error) || 'No se pudo grabar');
+    var m = document.querySelector('.mo'); if (m) m.removeAttribute('data-sucio'); closeModal();
+    toast('Cargado solo para IVA: IVA ' + fmt(r.IVA) + ' · total ' + fmt(r.TOTAL), 'g');
+  } catch (e) { toast(e.message || String(e), 'r2'); if (b) { b.disabled = false; b.innerHTML = '<i class="fas fa-check"></i> Grabar solo para IVA'; } }
+}
+// ── Libro IVA Compras ──
+var IVAC_ = { desde: '', hasta: '', d: null, ver: 'TODOS' };
+function ivacAbrir() {
+  var h = new Date(), y = h.getFullYear(), mo = h.getMonth();
+  IVAC_.desde = y + '-' + ('0' + (mo + 1)).slice(-2) + '-01';
+  var u = new Date(y, mo + 1, 0); IVAC_.hasta = y + '-' + ('0' + (mo + 1)).slice(-2) + '-' + ('0' + u.getDate()).slice(-2);
+  showModal('<div class="mh"><span class="mt">📒 Libro IVA Compras</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2">' +
+    '<div class="fbar" style="gap:10px;flex-wrap:wrap;align-items:flex-end;padding:0 0 10px 0">' +
+    '<div><div class="tdim" style="font-size:11px">Mes</div><input type="month" class="fi" id="ivac-mes" value="' + IVAC_.desde.substring(0, 7) + '" onchange="ivacMes(this.value)"></div>' +
+    '<div><div class="tdim" style="font-size:11px">Desde</div><input type="date" class="fi" id="ivac-d" value="' + IVAC_.desde + '" onchange="IVAC_.desde=this.value;ivacCargar()"></div>' +
+    '<div><div class="tdim" style="font-size:11px">Hasta</div><input type="date" class="fi" id="ivac-h" value="' + IVAC_.hasta + '" onchange="IVAC_.hasta=this.value;ivacCargar()"></div>' +
+    '<div><div class="tdim" style="font-size:11px">Ver</div><select class="fs" onchange="IVAC_.ver=this.value;ivacPintar()"><option value="TODOS">Todos</option><option value="COMPRA">Solo compras</option><option value="SOLO_IVA">Solo «solo IVA»</option></select></div>' +
+    '<div><button class="btn btn-s" onclick="ivacExcel()"><i class="fas fa-file-excel"></i> Excel</button></div></div>' +
+    '<div id="ivac-body" class="tdim">Cargando…</div></div>', 'md-xl');
+  ivacCargar();
+}
+function ivacMes(v) { if (!v) return; var y = +v.substring(0, 4), m = +v.substring(5, 7), u = new Date(y, m, 0); IVAC_.desde = v + '-01'; IVAC_.hasta = v + '-' + ('0' + u.getDate()).slice(-2); $id('ivac-d').value = IVAC_.desde; $id('ivac-h').value = IVAC_.hasta; ivacCargar(); }
+async function ivacCargar() {
+  var el = $id('ivac-body'); if (el) el.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Cargando…';
+  try { var r = await gsRun('gsIVAC_Libro', { DESDE: IVAC_.desde, HASTA: IVAC_.hasta }); if (!r || !r.ok) throw new Error((r && r.error) || 'No se pudo leer'); IVAC_.d = r; ivacPintar(); }
+  catch (e) { if (el) el.innerHTML = '<div class="al al-r">' + vEsc(e.message || e) + '</div>'; }
+}
+function ivacFilas() { var d = IVAC_.d; if (!d) return []; return d.ITEMS.filter(function(r) { return IVAC_.ver === 'TODOS' || r.ORIGEN === IVAC_.ver; }); }
+function ivacPintar() {
+  var el = $id('ivac-body'), d = IVAC_.d; if (!el || !d) return;
+  var fs = ivacFilas(), t = { NETO_21: 0, IVA_21: 0, NETO_105: 0, IVA_105: 0, NETO_27: 0, IVA_27: 0, NO_GRAVADO: 0, PERCEP: 0, TOTAL: 0 };
+  fs.forEach(function(r) { Object.keys(t).forEach(function(k) { t[k] = sivaR2(t[k] + (r[k] || 0)); }); });
+  var iva = sivaR2(t.IVA_21 + t.IVA_105 + t.IVA_27), c = function(v) { return '<td class="mono tr">' + (v ? fmt(v) : '<span class="tdim">—</span>') + '</td>'; };
+  el.innerHTML = '<div class="g3 mb3"><div class="stat"><div class="stat-label">IVA crédito fiscal</div><div class="stat-val">' + fmt(iva) + '</div></div>' +
+    '<div class="stat"><div class="stat-label">De eso, comprobantes «solo IVA»</div><div class="stat-val">' + fmt(d.SOLO_IVA.IVA) + '</div><div class="tdim" style="font-size:11px">' + d.SOLO_IVA.N + ' comprobante' + (d.SOLO_IVA.N === 1 ? '' : 's') + '</div></div>' +
+    '<div class="stat"><div class="stat-label">Comprobantes</div><div class="stat-val">' + fs.length + '</div></div></div>' +
+    '<div class="tw"><table style="font-size:11px"><thead><tr><th>Fecha</th><th>Tipo</th><th>Comprobante</th><th>Proveedor</th><th>CUIT</th><th class="tr">Neto 21%</th><th class="tr">IVA 21%</th><th class="tr">Neto 10,5%</th><th class="tr">IVA 10,5%</th><th class="tr">Neto 27%</th><th class="tr">IVA 27%</th><th class="tr">No grav.</th><th class="tr">Percep./otros</th><th class="tr">Total</th></tr></thead><tbody>' +
+    (fs.length ? fs.map(function(r) { return '<tr><td class="mono">' + fmtD(r.FECHA) + '</td><td>' + (r.ORIGEN === 'SOLO_IVA' ? '<span class="badge b-orange" style="font-size:9px">Solo IVA</span>' : (r.TIPO === 'COMPRA' ? 'Factura' : 'NC')) + '</td><td class="mono">' + vEsc(r.NRO) + '</td><td>' + vEsc(r.PROVEEDOR) + (r.CONCEPTO ? '<div class="tdim" style="font-size:10px">' + vEsc(r.CONCEPTO) + '</div>' : '') + '</td><td class="mono">' + vEsc(r.CUIT) + '</td>' +
+      c(r.NETO_21) + c(r.IVA_21) + c(r.NETO_105) + c(r.IVA_105) + c(r.NETO_27) + c(r.IVA_27) + c(r.NO_GRAVADO) + c(r.PERCEP) + '<td class="mono tr"><b>' + fmt(r.TOTAL) + '</b></td></tr>'; }).join('') : '<tr><td colspan="14" class="tc tdim" style="padding:14px">No hay comprobantes en esas fechas.</td></tr>') +
+    '</tbody><tfoot><tr style="font-weight:700"><td colspan="5">TOTAL</td>' + c(t.NETO_21) + c(t.IVA_21) + c(t.NETO_105) + c(t.IVA_105) + c(t.NETO_27) + c(t.IVA_27) + c(t.NO_GRAVADO) + c(t.PERCEP) + '<td class="mono tr">' + fmt(t.TOTAL) + '</td></tr></tfoot></table></div>' +
+    '<div class="tdim mt2" style="font-size:11px">Las notas de crédito restan. «Percep./otros» incluye percepciones y lo que el comprobante tiene por encima del neto + IVA (impuestos internos, sellados de seguros).</div>';
+}
+function ivacExcel() {
+  var fs = ivacFilas(); if (!fs.length) { toast('No hay comprobantes para exportar', 'w'); return; }
+  xlsxExport([{ name: 'IVA Compras', headers: ['Fecha', 'Tipo', 'Comprobante', 'Proveedor', 'CUIT', 'Concepto', 'Neto 21%', 'IVA 21%', 'Neto 10,5%', 'IVA 10,5%', 'Neto 27%', 'IVA 27%', 'No gravado', 'Percep./otros', 'Total'],
+    rows: fs.map(function(r) { return [fmtD(r.FECHA), r.ORIGEN === 'SOLO_IVA' ? 'Solo IVA ' + r.TIPO.replace('SOLO IVA ', '') : (r.TIPO === 'COMPRA' ? 'Factura' : 'Nota de crédito'), r.NRO, r.PROVEEDOR, r.CUIT, r.CONCEPTO || '', r.NETO_21, r.IVA_21, r.NETO_105, r.IVA_105, r.NETO_27, r.IVA_27, r.NO_GRAVADO, r.PERCEP, r.TOTAL]; }) }],
+    'Libro_IVA_Compras_' + IVAC_.desde + '_' + IVAC_.hasta + '.xlsx');
+}
+
 
 async function compNueva() {
   cartCompra = []; _compraImpuestos = [];
