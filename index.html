@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612151730';
+var EMA_BUILD = '202612151732';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -7747,7 +7747,7 @@ async function sivaGrabar() {
     o.FOTO_CPB = SIVA_.fotoId;
     var r = await gsRun('gsSIVA_Grabar', o);
     if (!r || !r.ok) throw new Error((r && r.error) || 'No se pudo grabar');
-    var m = document.querySelector('.mo'); if (m) m.removeAttribute('data-sucio'); closeModal();
+    var m = $id('siva-ok'); m = m && m.closest('.mo'); if (m) m.remove(); else closeModal();   // se cierra SU ventana (gsRun puede tener su propio aviso abierto)
     toast('Cargado solo para IVA: IVA ' + fmt(r.IVA) + ' · total ' + fmt(r.TOTAL), 'g');
   } catch (e) { toast(e.message || String(e), 'r2'); if (b) { b.disabled = false; b.innerHTML = '<i class="fas fa-check"></i> Grabar solo para IVA'; } }
 }
