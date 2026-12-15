@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612151354';
+var EMA_BUILD = '202612151434';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -10256,12 +10256,37 @@ function ccSeccionDebe_(key, id, p, fav, hoy) {
     otrosTxt + (f > 0.005 ? '<div style="margin-top:6px;font-size:12px">Pagos a cuenta sin aplicar a facturas: <b>' + fmt(f) + '</b></div>' : '') +
     '<div style="margin-top:6px;font-size:14px;font-weight:800">' + (neto > 0.005 ? (key === 'ctc' ? 'Saldo a cobrar: ' : 'Saldo a pagar: ') + fmt(neto) : (neto < -0.005 ? 'Saldo a favor: ' + fmt(-neto) : 'No debe nada')) + '</div>' };
 }
+// 15/12/2026 (Anibal): en el estado de cuenta de una estación de servicio con cuenta prepaga van los remitos de combustible:
+// resumen por factura (cuántos remitos, litros, importe) y el detalle de cada remito, con los que todavía no tienen factura.
+async function ctpRemitosHtml_(idProv) {
+  var r; try { r = await gsRun('gsPRE_Estado', idProv); } catch (e) { return ''; }
+  var c = ((r && r.CUENTAS) || []).filter(function(x) { return String(x.ID_PROVEEDOR) === String(idProv); })[0];
+  var rem = c ? (c.REMITOS || []).filter(function(x) { return x.ESTADO !== 'ANULADO'; }) : [];
+  if (!rem.length) return '';
+  var g = {}, orden = [];
+  rem.forEach(function(x) { var k = x.FACTURA || ''; if (!g[k]) { g[k] = []; orden.push(k); } g[k].push(x); });
+  orden.sort(function(a, b) { return a === '' ? 1 : b === '' ? -1 : (a < b ? -1 : 1); });
+  var nomF = function(k) { return k ? 'Factura ' + ccEsc(k) : 'Sin factura todavía'; };
+  var sum = function(a, f) { return a.reduce(function(t, x) { return t + (Number(x[f]) || 0); }, 0); };
+  var res = '<table><thead><tr><th>Remitos de</th><th class="n">Remitos</th><th class="n">Litros</th><th class="n">Importe</th></tr></thead><tbody>' +
+    orden.map(function(k) { return '<tr><td>' + nomF(k) + '</td><td class="n">' + g[k].length + '</td><td class="n">' + fmtN(Math.round(sum(g[k], 'LITROS') * 100) / 100) + '</td><td class="n">' + fmt(Math.round(sum(g[k], 'TOTAL') * 100) / 100) + '</td></tr>'; }).join('') +
+    '<tr class="tot"><td><b>Total</b></td><td class="n"><b>' + rem.length + '</b></td><td class="n"><b>' + fmtN(Math.round(sum(rem, 'LITROS') * 100) / 100) + '</b></td><td class="n"><b>' + fmt(Math.round(sum(rem, 'TOTAL') * 100) / 100) + '</b></td></tr></tbody></table>';
+  var det = orden.map(function(k) {
+    var lst = g[k].slice().sort(function(a, b) { return (a.FECHA || 0) - (b.FECHA || 0); });
+    return '<div style="font-size:12px;font-weight:800;margin:10px 0 4px">' + nomF(k) + (k ? '' : ' (es deuda hasta que llegue la factura)') + '</div>' +
+      '<table><thead><tr><th>Fecha</th><th>Remito</th><th>Patente</th><th>Chofer</th><th class="n">Litros</th><th class="n">Importe</th></tr></thead><tbody>' +
+      lst.map(function(x) { return '<tr><td>' + (x.FECHA ? fmtD(x.FECHA) : '') + (x.HORA ? ' ' + ccEsc(x.HORA) : '') + '</td><td>' + ccEsc(x.NRO || '') + '</td><td>' + ccEsc(x.PATENTE || '') + '</td><td>' + ccEsc(x.CHOFER || '') + '</td><td class="n">' + fmtN(x.LITROS || 0) + '</td><td class="n">' + fmt(x.TOTAL || 0) + '</td></tr>'; }).join('') +
+      '</tbody></table>';
+  }).join('');
+  return '<div style="page-break-inside:avoid;margin-top:18px;border-top:2px solid #333;padding-top:8px"><div style="font-size:14px;font-weight:800">Remitos de combustible</div>' +
+    '<div style="font-size:11px;color:#555;margin:2px 0 6px">Los remitos con factura ya están dentro del importe de esa factura: no se suman al saldo.</div>' + res + det + '</div>';
+}
 async function ctpLoQueDebe(idProv) {
   var S = CC_.ctp; if (!S) return;
   idProv = idProv || S.ent; if (!idProv) { toast('Elegí el proveedor arriba y después tocá «Lo que le debemos»', 'r2'); return; }
   var d; try { d = await ccPendientes_('ctp'); } catch (e) { toast(e.message, 'r2'); return; }
-  var hoy = Date.now(), s = ccSeccionDebe_('ctp', idProv, d.pend, d.fav, hoy);
-  pcImprimir('Lo que le debemos a ' + s.nom, pcEncImp('ESTADO DE CUENTA', s.nom, 'Lo que le debemos al ' + fmtD(hoy)) + s.html, false, 0, true);
+  var hoy = Date.now(), s = ccSeccionDebe_('ctp', idProv, d.pend, d.fav, hoy), rh = await ctpRemitosHtml_(idProv);
+  pcImprimir('Lo que le debemos a ' + s.nom, pcEncImp('ESTADO DE CUENTA', s.nom, 'Lo que le debemos al ' + fmtD(hoy)) + s.html + rh, false, 0, true);
 }
 async function ccLoQueDeben(key) {
   var C = CC_CFG[key], S = CC_[key]; if (!S) return;
