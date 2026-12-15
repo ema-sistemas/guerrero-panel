@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612151505';
+var EMA_BUILD = '202612151510';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -6781,12 +6781,41 @@ function cobPintarFormas(arr, p, cont, fQuitar, fRepintar, fTot, cajas) {
       h += '<div class="fg" style="flex:2"><label class="fl">Retención y N° de certificado *</label><input id="' + id('DETALLE') + '" class="fi" value="' + vEsc(f.DETALLE) + '" placeholder="Ej: IIBB Salta cert. 1234"></div>';
     } else {
       var esBco = f.FORMA !== 'EFECTIVO', cjs = (cajas || []).filter(function(c) { return esBco ? c.TIPO === 'BANCO' : c.TIPO !== 'BANCO'; });
-      h += '<div class="fg"><label class="fl">' + (esBco ? 'Entra en la cuenta del banco' : 'Entra en la caja') + '</label><select id="' + id('ID_CAJA') + '" class="fs"><option value="">' + (cjs.length ? '— Elegir —' : (esBco ? 'No hay cuenta de banco cargada' : 'No hay caja')) + '</option>' +
-        cjs.map(function(c) { return '<option value="' + c.ID_CAJA + '"' + (String(f.ID_CAJA) === String(c.ID_CAJA) ? ' selected' : '') + '>' + vEsc(c.CAJA_DESC) + '</option>'; }).join('') + '</select></div>' +
+      h += '<div class="fg"><label class="fl">' + (esBco ? 'Entra en la cuenta (banco o billetera)' : 'Entra en la caja') + '</label><div style="display:flex;gap:4px"><select id="' + id('ID_CAJA') + '" class="fs" style="flex:1"><option value="">' + (cjs.length ? '— Elegir —' : (esBco ? 'No hay cuenta cargada' : 'No hay caja')) + '</option>' +
+        cjs.map(function(c) { return '<option value="' + c.ID_CAJA + '"' + (String(f.ID_CAJA) === String(c.ID_CAJA) ? ' selected' : '') + '>' + vEsc(c.CAJA_DESC) + '</option>'; }).join('') + '</select>' +
+        (esBco ? '<button type="button" class="btn btn-xs btn-s" title="Agregar cuenta de banco o billetera virtual" onclick="cobNuevaCuenta(\'' + fRepintar + '\',\'' + id('ID_CAJA') + '\')">＋</button>' : '') + '</div></div>' +
         '<div class="fg"><label class="fl">' + (f.FORMA === 'EFECTIVO' ? 'Detalle' : (f.FORMA === 'TARJETA' ? 'N° de cupón o lote (obligatorio)' : 'N° de operación (obligatorio)')) + '</label><input id="' + id('DETALLE') + '" class="fi" value="' + vEsc(f.DETALLE) + '" placeholder="' + (f.FORMA === 'EFECTIVO' ? 'Opcional' : 'Sale en el comprobante del banco') + '"></div>';
     }
     return h + '</div><div style="text-align:right"><button class="btn btn-xs btn-s" onclick="' + fQuitar + '(' + i + ')"><i class="fas fa-times"></i> Quitar</button></div></div>';
   }).join('');
+}
+// Alta rápida de una cuenta de banco o billetera virtual (Mercado Pago, etc.) desde la forma de cobro (15/12/2026)
+function cobNuevaCuenta(fRepintar, selId) {
+  window._cobNC = { rep: fRepintar, sel: selId };
+  showModal('<div class="mh"><span class="mt">Cuenta nueva</span><button class="mc" onclick="cobNuevaCuentaCerrar()">×</button></div><div class="mb2">' +
+    '<div class="tdim mb2" style="font-size:12px">Queda como cuenta para cobrar y pagar por transferencia, y aparece en Caja con su saldo.</div>' +
+    '<div class="fg"><label class="fl">Tipo</label><select class="fs" id="cob-nc-tipo"><option value="BILLETERA">Billetera virtual</option><option value="BANCO">Banco</option></select></div>' +
+    '<div class="fg"><label class="fl">Nombre</label><input class="fi" id="cob-nc-nom" style="text-transform:uppercase" placeholder="Ej.: MERCADO PAGO, BANCO MACRO"/></div>' +
+    '<button class="btn btn-p mt3" id="cob-nc-ok" onclick="cobNuevaCuentaOk()"><i class="fas fa-save"></i> Agregar y usar</button></div>');
+  setTimeout(function() { var e = $id('cob-nc-nom'); if (e) e.focus(); }, 50);
+}
+function cobNuevaCuentaCerrar() { var e = $id('cob-nc-nom'), m = e && e.closest('.mo'); if (m) m.remove(); else closeModal(); }
+async function cobNuevaCuentaOk() {
+  var nom = String($v('cob-nc-nom') || '').trim().replace(/\s+/g, ' ').toUpperCase(), tipo = $v('cob-nc-tipo');
+  if (!nom) { toast('Escribí el nombre de la cuenta', 'r2'); return; }
+  var desc = nom + (tipo === 'BILLETERA' ? ' (billetera virtual)' : ' (cuenta)');
+  var todas = []; [window._COB, window._VTA, window._OP].forEach(function(o) { if (o && o.CAJAS) todas = todas.concat(o.CAJAS); });
+  var ya = todas.filter(function(c) { return c.TIPO === 'BANCO' && String(c.CAJA_DESC).toUpperCase().replace(/ \((BILLETERA VIRTUAL|CUENTA)\)$/, '') === nom; })[0];
+  var nc = window._cobNC || {}, b = $id('cob-nc-ok');
+  var usar = function(c) { var el = $id(nc.sel); cobNuevaCuentaCerrar(); if (nc.rep && window[nc.rep]) window[nc.rep](); var el2 = $id(nc.sel); if (el2) el2.value = c.ID_CAJA; };
+  if (ya) { toast('Ya existía: ' + ya.CAJA_DESC + ' ✓', 'g'); usar(ya); return; }
+  b.disabled = true;
+  try {
+    var rec = { ID_CAJA: 'cta' + Date.now().toString(36), CAJA_DESC: desc, SALDO_INICIAL: 0, ESTADO: 'ACTIVA', TIPO: 'BANCO', SUCURSAL: '' };
+    await ADB.put('cajas', rec);
+    [window._COB, window._VTA, window._OP].forEach(function(o) { if (o && o.CAJAS && o.CAJAS.indexOf(rec) === -1) o.CAJAS.push(rec); });
+    toast('Cuenta agregada: ' + desc + ' ✓', 'g'); usar(rec);
+  } catch (e) { toast(e.message, 'r2'); } finally { if (b) b.disabled = false; }
 }
 function cobFormasEnviar(arr) {
   return arr.filter(function(f) { return vNum(f.IMPORTE) > 0; }).map(function(f) {
@@ -12408,7 +12437,8 @@ function buildABMForm(page, d) {
       '<div class="fr"><div class="fg"><label class="fl">Saldo Inicial ($)</label>' +
       '<input id="abm-saldo" class="fi" type="number" min="0" step="0.01" value="' + v('SALDO_INICIAL', 0) + '"/></div>' +
       '<div class="fg"><label class="fl">Estado</label>' +
-      '<select id="abm-estado" class="fs">' + estOpts + '</select></div></div>';
+      '<select id="abm-estado" class="fs">' + estOpts + '</select></div></div>' +
+      '<div class="fg"><label class="fl">Tipo</label><select id="abm-tipo-caja" class="fs"><option value="CAJA"' + (v('TIPO') !== 'BANCO' ? ' selected' : '') + '>Caja (efectivo)</option><option value="BANCO"' + (v('TIPO') === 'BANCO' ? ' selected' : '') + '>Banco o billetera virtual</option></select></div>';
   }
   if (page === 'abm-localidades') {
     return '<div class="fg"><label class="fl">Localidad *</label>' +
@@ -12550,7 +12580,7 @@ async function saveABM() {
     else if (page === 'abm-cajas') {
       if (!$v('abm-nom').trim()) { toast('Ingresar descripción de caja','r2'); return; }
       var idCaja = d ? d.ID_CAJA : (await nextId('cajas','ID_CAJA'));
-      rec = {ID_CAJA:idCaja, CAJA_DESC:$v('abm-nom').trim().toUpperCase(), SALDO_INICIAL:$vf('abm-saldo'), ESTADO:$v('abm-estado')||'ACTIVA'};
+      rec = {ID_CAJA:idCaja, CAJA_DESC:$v('abm-nom').trim().toUpperCase(), SALDO_INICIAL:$vf('abm-saldo'), ESTADO:$v('abm-estado')||'ACTIVA', TIPO:$v('abm-tipo-caja')||(d && d.TIPO)||'CAJA', SUCURSAL:(d && d.SUCURSAL)||''};
       await ADB.put('cajas', rec);
     }
     else if (page === 'abm-localidades') {
