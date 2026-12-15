@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612141840';
+var EMA_BUILD = '202612150835';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -6723,15 +6723,20 @@ async function vtaImprimir(id) {
   try {
     var r = await gsRun('gsVTA_Detalle', id); if (!r || !r.ok) { toast((r && r.error) || 'No encontrado', 'r2'); return; }
     var v = r.VENTA, an = v.ESTADO === 'ANULADA', tit = (VTA_TIPO_TXT[v.TIPO_COMP] || v.TIPO_COMP).toUpperCase();
+    var sinIva = v.TIPO_COMP === 'PRESUPUESTO' || v.TIPO_COMP === 'NC_INTERNA'; // Venta X y NC interna: sin IVA a la vista (pedido de Gustavo 15/12)
     if (v.FE && v.FE.CAE) { await feImprimir(r); return; }
     var h = pcEncImp(tit + (v.TIPO_COMP === 'PRESUPUESTO' ? ' · NO VÁLIDO COMO FACTURA' : ''), v.NRO_COMP, fmtD(v.FECHA)) +
       (an ? '<div style="border:2px solid #b91c1c;color:#b91c1c;font-weight:800;padding:6px 10px;margin:6px 0;text-align:center">ANULADA · ' + vEsc(v.MOTIVO_ANULACION || '') + '</div>' : '') +
       '<div class="dat"><div><b>Cliente</b>' + vEsc(v.CLIENTE) + '</div><div><b>CUIT / DNI</b>' + vEsc(v.CUIT || '—') + '</div><div><b>Fecha</b>' + fmtD(v.FECHA) + '</div><div><b>Entrega</b>' + vEsc(v.TIPO_ENTREGA || '—') + '</div></div>' +
       (v.ORIGEN ? '<div class="nota">Sobre el comprobante ' + vEsc(v.ORIGEN) + '</div>' : '') +
-      '<table><thead><tr><th>Detalle</th><th class="n">Cant.</th><th class="n">P. unit. neto</th><th class="n">Desc.</th><th class="n">Neto</th><th class="n">IVA</th><th class="n">Subtotal</th></tr></thead><tbody>' +
+      (sinIva
+        ? '<table><thead><tr><th>Detalle</th><th class="n">Cant.</th><th class="n">Precio unit.</th><th class="n">Subtotal</th></tr></thead><tbody>' +
+          r.ITEMS.map(function(i) { var st = Number(i.SUB) || 0; return '<tr><td>' + vEsc(i.NOMBRE) + vMarcaImp(i) + '</td><td class="n">' + i.CANT + '</td><td class="n">' + fmt(i.CANT ? st / i.CANT : st) + '</td><td class="n">' + fmt(st) + '</td></tr>'; }).join('') +
+          '<tr class="tot"><td colspan="3"><b>TOTAL</b></td><td class="n"><b>' + fmt(v.TOTAL) + '</b></td></tr></tbody></table>'
+        : '<table><thead><tr><th>Detalle</th><th class="n">Cant.</th><th class="n">P. unit. neto</th><th class="n">Desc.</th><th class="n">Neto</th><th class="n">IVA</th><th class="n">Subtotal</th></tr></thead><tbody>' +
       r.ITEMS.map(function(i) { return '<tr><td>' + vEsc(i.NOMBRE) + vMarcaImp(i) + '</td><td class="n">' + i.CANT + '</td><td class="n">' + fmt(i.PRECIO_U !== undefined ? i.PRECIO_U : (i.CANT ? i.NETO / i.CANT : 0)) + '</td><td class="n">' + (i.DTO ? i.DTO + '%' : '') + '</td><td class="n">' + fmt(i.NETO) + '</td><td class="n">' + fmt(i.IVA) + ' (' + i.IVA_AL + '%)</td><td class="n">' + fmt(i.SUB) + '</td></tr>'; }).join('') +
       '<tr class="tot"><td colspan="6">Neto</td><td class="n">' + fmt(v.NETO) + '</td></tr><tr class="tot"><td colspan="6">IVA</td><td class="n">' + fmt(v.IVA) + '</td></tr>' +
-      '<tr class="tot"><td colspan="6"><b>TOTAL</b></td><td class="n"><b>' + fmt(v.TOTAL) + '</b></td></tr></tbody></table>' +
+      '<tr class="tot"><td colspan="6"><b>TOTAL</b></td><td class="n"><b>' + fmt(v.TOTAL) + '</b></td></tr></tbody></table>') +
       (v.OBS ? '<div class="nota">Observaciones: ' + vEsc(v.OBS) + '</div>' : '') +
       '<div class="firmas"><div>Vulcan Tread Neumáticos S.R.L.</div><div>Recibí conforme · ' + vEsc(v.CLIENTE) + '<br>Firma, aclaración y DNI</div></div>';
     pcImprimir(tit + ' ' + v.NRO_COMP, h, false);
@@ -14304,7 +14309,7 @@ function pcAyudaClave() {
 function pcCerrarVista() { var v = $id('pc-vista'); if (v) v.remove(); }
 function pcEncImp(titulo, nro, sub) {
   var logo = (window.EMA_CONFIG && EMA_CONFIG.logo_b64) || 'https://sistema.vulcantreadsrl.com.ar/logo_vulcan.jpg?v=4';
-  return '<div class="enc"><div style="display:flex;gap:12px;align-items:center"><img src="' + logo + '" crossorigin="anonymous" style="height:62px;border-radius:6px"/><div><h1>' + pcEsc(titulo) + '</h1><div class="emp">VULCAN TREAD NEUMÁTICOS S.R.L. · CUIT 30-71937385-9</div></div></div><div style="text-align:right"><div style="font-size:20px;font-weight:700">' + pcEsc(nro) + '</div>' + (sub ? '<div class="emp" style="font-weight:600">' + pcEsc(sub) + '</div>' : '') + '<div class="emp">Impreso ' + fmtD(Date.now()) + '</div></div></div>';
+  return '<div class="enc"><div style="display:flex;gap:12px;align-items:center"><img src="' + logo + '" crossorigin="anonymous" style="height:62px;border-radius:6px"/><div><h1>' + pcEsc(titulo) + '</h1><div class="emp">VULCAN TREAD NEUMÁTICOS S.R.L. · CUIT 30-71937385-9</div></div></div><div style="text-align:right;flex:0 0 auto;padding-left:10px"><div style="font-size:20px;font-weight:700;white-space:nowrap">' + pcEsc(nro) + '</div>' + (sub ? '<div class="emp" style="font-weight:600">' + pcEsc(sub) + '</div>' : '') + '<div class="emp">Impreso ' + fmtD(Date.now()) + '</div></div></div>';
 }
 // N° de la orden de trabajo: si se cargó con la boleta de papel, el número que conoce el cliente es el de la boleta
 function pcOTPrin(o) { return o && o.NRO_MANUAL ? 'Boleta N° ' + o.NRO_MANUAL : (o ? o.NRO : ''); }
