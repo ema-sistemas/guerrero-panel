@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612151434';
+var EMA_BUILD = '202612151443';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -14831,7 +14831,8 @@ function pcCasAgregar() {
   var e = PC_.ke; ['TIPO', 'MEDIDA', 'MARCA_FAB', 'DIBUJO', 'TRABAJO', 'DOT', 'OBSERVACIONES'].forEach(function(k) { var el = $id('pc-ke-' + k); if (el) e[k] = el.value; });
   if (!e.TIPO) { toast('Elegí el tipo', 'r2'); return; }
   if (!e.MEDIDA || !pcMedDeTipo(e.TIPO, e.MEDIDA)) { toast('Elegí la medida de la lista (si es nueva, agregala con el ＋)', 'r2'); return; }
-  if (e.TRABAJO && !pcRecetaDe(e.TIPO, e.MEDIDA, e.TRABAJO, '', e.MARCA_FAB)) { toast('Ese trabajo no tiene receta para esa medida: elegí uno de los de arriba de la lista o dejalo sin orden', 'r2'); return; }
+  // 15/12/2026 (Anibal): un trabajo sin receta para esa medida ya no frena la carga de la orden; el casco queda «en espera sin receta» y no entra a la línea hasta que la tenga
+  if (e.TRABAJO && !pcRecetaDe(e.TIPO, e.MEDIDA, e.TRABAJO, '', e.MARCA_FAB)) toast('Aviso: ' + e.TRABAJO + ' no tiene receta para ' + e.TIPO + ' ' + e.MEDIDA + '. El casco se carga igual; para entrar a la línea hace falta la receta', 'w');
   var dot = pcDotNorm(e.DOT);
   // El DOT se puede repetir (26/11/2026, Anibal): cubiertas de la misma fábrica y semana traen el mismo DOT; lo único de cada casco es la marca grabada
   var lin = { TIPO: e.TIPO, MEDIDA: e.MEDIDA, MARCA_FAB: String(e.MARCA_FAB || '').toUpperCase(), DIBUJO: e.DIBUJO || '', TRABAJO: e.TRABAJO || '', DOT: String(e.DOT || '').toUpperCase().trim(), OBSERVACIONES: e.OBSERVACIONES || '' };
