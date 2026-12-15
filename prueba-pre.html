@@ -8673,6 +8673,7 @@ function combPreAviso() {
   return '<div class="content" style="padding-bottom:0">' + l.map(function(q) { return '<div class="al al-r" style="margin-bottom:6px"><i class="fas fa-triangle-exclamation"></i> ' + pcEsc(combPreTxtAviso(q)) + '</div>'; }).join('') + '</div>';
 }
 function combPrepagas() {
+  var mv = $id('pre-prov'), mo0 = mv && mv.closest ? mv.closest('.mo') : null; if (mo0) mo0.remove();   // al volver a dibujar, no queda una ventana encima de otra
   var d = CMB_.pre; if (!d || !d.ok) { toast('No se pudieron leer las cuentas prepagas', 'r2'); return; }
   var vehN = {}; d.VEHICULOS.forEach(function(v) { vehN[v.ID] = v.T; });
   var cards = d.CUENTAS.map(function(q) {
@@ -8718,7 +8719,7 @@ async function combPreGuardar() {
   try { var r = await gsRun('gsPRE_Config', { ID_PROVEEDOR: id, PREPAGO: $id('pre-act').checked ? 1 : 0, VEHICULOS: vs, PCT: Number($v('pre-pct')) });
     if (!r || !r.ok) { toast((r && r.error) || 'No se pudo guardar', 'r2'); return; }
     toast('Cuenta prepaga de ' + r.CUENTA.PROVEEDOR + (r.CUENTA.PREPAGO ? ' guardada ✓' : ' desactivada'), 'g');
-    CMB_.pre = await gsRun('gsPRE_Estado'); closeModal(); combPrepagas();
+    CMB_.pre = await gsRun('gsPRE_Estado'); combPrepagas();
   } catch (e) { toast(e.message || e, 'r2'); }
 }
 function combPreSuma(idp) { var t = 0, n = 0; document.querySelectorAll('.pre-chk-' + idp).forEach(function(c) { if (c.checked) { t += Number(c.getAttribute('data-t')) || 0; n++; } }); var el = $id('pre-sum-' + idp); if (el) el.textContent = n ? n + ' remito' + (n === 1 ? ' marcado' : 's marcados') + ' · ' + fmt(t) : 'Marcá los remitos que cubre la factura'; }
@@ -8729,7 +8730,7 @@ async function combPreFactura(idp) {
     if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r2'); return; }
     toast('Factura ' + nro + ' anotada en ' + r.N + ' remito' + (r.N === 1 ? '' : 's') + ' · ' + fmt(r.TOTAL) + ' ✓', 'g');
     if (typeof _mcDel === 'function') _mcDel('carga_combustible');
-    CMB_.pre = await gsRun('gsPRE_Estado'); closeModal(); combPrepagas();
+    CMB_.pre = await gsRun('gsPRE_Estado'); combPrepagas();
   } catch (e) { toast(e.message || e, 'r2'); }
 }
 function combCajaTxt(id) { var c = (CMB_.d.cajas || []).filter(function(x) { return String(x.ID_CAJA) === String(id); })[0]; return c ? c.CAJA_DESC : (id || '—'); }
