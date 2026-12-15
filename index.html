@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612151538';
+var EMA_BUILD = '202612151542';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -31846,6 +31846,8 @@ function audClaveSet(v) {
     AUD_G_.modelos = null;
   });
 }
+// Pasa la clave guardada en este navegador a la configuración del sistema, sin volver a escribirla (15/12/2026)
+function audClaveSubir(btn) { var v = audClaveLocal() || AUD_G_.clave || ''; if (!v) { toast('No hay clave en este navegador', 'r2'); return; } if (btn) btn.disabled = true; audClaveSet(v).then(function() { toast('Clave guardada en el sistema ✓', 'g'); audClaveEstado(); }).catch(function(e) { toast(e.message || 'No se pudo guardar', 'r2'); if (btn) btn.disabled = false; }); }
 function audClaveEstado() {
   var w = document.getElementById('aud-clave-w'), e = document.getElementById('aud-clave-est'), sel = document.getElementById('aud-modelo');
   if (!w) return;
@@ -31853,7 +31855,7 @@ function audClaveEstado() {
   var k = audClave();
   var enSis = !!audClaveSis(), puede = audPuedeGuardarClave();
   e.innerHTML = enSis ? '✅ Clave guardada en el sistema (termina en …' + audEsc(k.slice(-4)) + '): sirve para todos los usuarios y en cualquier computadora.' + (puede ? ' Si querés cambiarla, pegá la nueva y guardá.' : '')
-    : k ? '⚠ Hay una clave solo en este navegador (termina en …' + audEsc(k.slice(-4)) + ').' + (puede ? ' Tocá «Guardar clave» con la clave pegada para dejarla en el sistema.' : ' Pedile a un administrador que la guarde en el sistema.')
+    : k ? '⚠ Hay una clave solo en este navegador (termina en …' + audEsc(k.slice(-4)) + ').' + (puede ? ' <button class="btn btn-xs btn-p" onclick="audClaveSubir(this)">Guardar esta clave en el sistema</button> (así la usan todos los usuarios y la lectura de facturas de compra).' : ' Pedile a un administrador que la guarde en el sistema.')
     : '⚠ Todavía no hay clave en el sistema.' + (puede ? '' : ' La pone un administrador (Sistema › Audios a texto).');
   var fila = document.getElementById('aud-clave'); if (fila) { var bx = fila.parentElement; if (bx) bx.style.display = puede ? '' : 'none'; }
 }
