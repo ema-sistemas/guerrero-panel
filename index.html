@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "pre151220263"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "imp151220261"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612151542';
+var EMA_BUILD = '202612151547';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -7784,6 +7784,8 @@ async function compNueva() {
   // Items cargados
   '<div class="card mb4"><div class="card-hd"><span class="card-title">Ítems</span><span class="badge b-red" id="comp-items-cnt">0</span></div>'+
   '<div id="comp-cart-body"><div class="tdim tc" style="padding:16px">Sin ítems.</div></div>'+
+  '<div id="comp-imp-wrap" style="padding:10px 14px;border-top:1px solid var(--border)"><div style="font-size:11px;font-weight:700;color:var(--dim);letter-spacing:.5px;margin-bottom:6px">PERCEPCIONES E IMPUESTOS QUE NO SON IVA (suman al total de la factura)</div>'+
+  '<div class="fr4">'+[['piva','Percepción IVA'],['piibb','Percepción IIBB'],['int','Impuestos internos'],['otros','Otros tributos']].map(function(x){return '<div class="fg"><label class="fl" style="font-size:11px">'+x[1]+'</label><input id="comp-imp-'+x[0]+'" class="fi" type="number" min="0" step="0.01" placeholder="0,00" oninput="renderCartCompra()"/></div>';}).join('')+'</div></div>'+
   '<div class="card-hd" style="border-top:1px solid var(--border)">'+
   '<span class="card-title">Total Comprobante</span>'+
   '<span class="mono" style="font-size:18px;font-weight:700;color:var(--danger)" id="compra-total">$ 0,00</span>'+
@@ -7908,13 +7910,14 @@ async function compLeerAplicar(d) {
     var n0 = cartCompra.length; await addItemCompra();
     if (cartCompra.length > n0 || cartCompra.some(function(c) { return String(c.ID_ARTICULO) === String(x.id); })) hecho.push({ r: r, x: x }); else falta.push(r);
   }
-  var tot = compLeerNum(d.total), carg = cartCompra.reduce(function(s, c) { return s + (c.SUBTOTAL_COMPRA || 0); }, 0);
-  var otros = compLeerNum(d.percepciones_iva) + compLeerNum(d.percepciones_iibb) + compLeerNum(d.impuestos_internos) + compLeerNum(d.otros_tributos);
-  var dif = Math.round((tot - carg) * 100) / 100;
+  [['piva', d.percepciones_iva], ['piibb', d.percepciones_iibb], ['int', d.impuestos_internos], ['otros', d.otros_tributos]].forEach(function(x) { var e = $id('comp-imp-' + x[0]), v = compLeerNum(x[1]); if (e) e.value = v > 0 ? Math.round(v * 100) / 100 : ''; });
+  renderCartCompra();
+  var tot = compLeerNum(d.total), otros = compImpuestosTot(), carg = cartCompra.reduce(function(s, c) { return s + (c.SUBTOTAL_COMPRA || 0); }, 0);
+  var dif = Math.round((tot - carg - otros) * 100) / 100;
   var h = '<div style="font-weight:700;margin-bottom:4px"><i class="fas fa-check-circle" style="color:var(--success)"></i> Leído: ' + vEsc(d.proveedor || '') + ' · ' + vEsc($v('ce-nro') || '') + ' · ' + vEsc(d.fecha || '') + ' · total de la factura <b>' + fmt(tot) + '</b>' + (d.cae ? ' · CAE ' + vEsc(d.cae) : '') + '</div>';
   h += '<div>Renglones cargados: <b>' + hecho.length + '</b> de ' + rs.length + (hecho.length ? ' (' + hecho.map(function(z) { return vEsc(z.x.nombre) + ' <span class="tdim">por ' + z.x.por + '</span>'; }).join(' · ') + ')' : '') + '</div>';
   if (falta.length) h += '<div style="color:var(--danger);margin-top:4px"><b>No los reconocí, cargalos a mano:</b><br>' + falta.map(function(r) { return '• ' + vEsc((r.codigo ? r.codigo + ' ' : '') + (r.descripcion || '')) + ' — cant. ' + vEsc(r.cantidad) + ' × ' + fmt(compLeerNum(r.precio_unitario_neto)) + ' neto'; }).join('<br>') + '</div>';
-  h += '<div style="margin-top:4px">Cargado c/IVA: <b>' + fmt(carg) + '</b>' + (otros ? ' · percepciones e impuestos de la factura: <b>' + fmt(otros) + '</b>' : '') + ' · diferencia con el total: <b style="color:' + (Math.abs(dif - otros) > 1 ? 'var(--danger)' : 'var(--success)') + '">' + fmt(dif) + '</b>' + (Math.abs(dif - otros) > 1 ? ' — revisá antes de grabar' : ' ✓') + '</div>';
+  h += '<div style="margin-top:4px">Renglones c/IVA: <b>' + fmt(carg) + '</b>' + (otros ? ' + percepciones e impuestos: <b>' + fmt(otros) + '</b>' : '') + ' = <b>' + fmt(carg + otros) + '</b> · total de la factura <b>' + fmt(tot) + '</b> · diferencia: <b style="color:' + (Math.abs(dif) > 1 ? 'var(--danger)' : 'var(--success)') + '">' + fmt(dif) + '</b>' + (Math.abs(dif) > 1 ? ' — revisá antes de grabar' : ' ✓ coincide') + '</div>';
   if (av.length) h += '<div style="color:var(--warn);margin-top:4px">' + av.join('<br>') + '</div>';
   if ((d.dudas || []).length) h += '<div class="tdim" style="margin-top:4px">Dudas de la lectura: ' + d.dudas.map(vEsc).join(' · ') + '</div>';
   h += '<div class="tdim" style="margin-top:4px">Revisá todo y tocá «Confirmar Compra». Nada se grabó todavía.</div>';
@@ -8183,7 +8186,7 @@ async function addItemCompra() {
 
 function renderCartCompra() {
   var cnt=$id('comp-items-cnt'); if(cnt) cnt.textContent=cartCompra.length;
-  var total=cartCompra.reduce(function(s,i){return s+i.SUBTOTAL_COMPRA;},0);
+  var total=cartCompra.reduce(function(s,i){return s+i.SUBTOTAL_COMPRA;},0)+compImpuestosTot();
   var totalDifNeto=cartCompra.reduce(function(s,i){return s+((i.DIF_NETO||0)*i.CANT_COMPRA);},0);
   var totalDifCiva=cartCompra.reduce(function(s,i){return s+((i.DIF_CIVA||0)*i.CANT_COMPRA);},0);
   var tot=$id('compra-total'); if(tot) tot.textContent=fmt(total);
@@ -8216,6 +8219,10 @@ function renderCartCompra() {
     '</div>';
 }
 
+// Percepciones e impuestos que no son IVA de la factura (15/12/2026)
+var COMP_IMP_ = [['piva', 'PERCEPCION_IVA'], ['piibb', 'PERCEPCION_IIBB'], ['int', 'IMPUESTOS_INTERNOS'], ['otros', 'OTROS_TRIBUTOS']];
+function compImpuestos() { return COMP_IMP_.map(function(x) { return { CONCEPTO: x[1], IMPORTE: Math.round((parseFloat($v('comp-imp-' + x[0])) || 0) * 100) / 100 }; }).filter(function(x) { return x.IMPORTE > 0; }); }
+function compImpuestosTot() { return compImpuestos().reduce(function(s, x) { return s + x.IMPORTE; }, 0); }
 var _compGrabando=false;
 async function confirmarCompra() {
   if(_compGrabando) return;
@@ -8230,7 +8237,7 @@ async function confirmarCompra() {
     TIPO_COMP:tipo, FECHA:$v('ce-fecha'), NRO:$v('ce-nro'), ID_PROVEEDOR:provId,
     ID_METODO_PAGO:$v('ce-metodo'), ID_CAJA:$v('ce-caja'), TIPO_RECEPCION:'REMITO',
     ID_COMP_ORIGEN:$v('comp-nc-origen')||'', NC_IMPORTE:$v('comp-nc-importe'), NC_CONCEPTO:$v('comp-nc-concepto'), NC_IVA:$v('comp-nc-iva'),
-    ITEMS: tipo==='NC_PROV_IMP'?[]:cartCompra.map(function(it){ return {TIPO:it.TIPO,ID:it.ID_ARTICULO,CANT:it.CANT_COMPRA,NETO:it.NETO,DTO:it.DTO,IVA:it.IVA_ALICUOTA,POR:it.POR,PRECIO_LISTA:it.PRECIO_LISTA,ID_ORDEN:it.ID_ORDEN||''}; })
+    IMPUESTOS: tipo==='COMPRA'?compImpuestos():[], ITEMS: tipo==='NC_PROV_IMP'?[]:cartCompra.map(function(it){ return {TIPO:it.TIPO,ID:it.ID_ARTICULO,CANT:it.CANT_COMPRA,NETO:it.NETO,DTO:it.DTO,IVA:it.IVA_ALICUOTA,POR:it.POR,PRECIO_LISTA:it.PRECIO_LISTA,ID_ORDEN:it.ID_ORDEN||''}; })
   };
   var btn=$id('comp-btn-ok'); _compGrabando=true; if(btn){btn.disabled=true;}
   try {
