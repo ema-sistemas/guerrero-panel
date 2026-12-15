@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612151454';
+var EMA_BUILD = '202612151505';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -16393,7 +16393,7 @@ async function pcImpRemito(i) {
   var ini = /^\d{4}-\d{2}-\d{2}/.test(em.INICIO_ACT || '') ? fmtD(em.INICIO_ACT) : (em.INICIO_ACT || '');
   var hora = ''; try { var dd = new Date(Number(x.FECHA)); hora = ('0' + dd.getHours()).slice(-2) + ':' + ('0' + dd.getMinutes()).slice(-2); } catch (eh) {}
   var filas = x.ITEMS.map(function(t) { return remFilaCub(t, nInt[String(t.ID_CUB)], pcParcheRemito(t.ID_CUB)); }).join('');
-  x._QR = qr; if (!x.NRO_OT) x.REF = 'Devolución sin trabajo';
+  x._QR = qr; if (!x.NRO_OT) { var otsT = []; x.ITEMS.forEach(function(t) { if (t.RESULTADO === 'TERMINADA' && t.OTRAB && otsT.indexOf(t.OTRAB) === -1) otsT.push(t.OTRAB); }); if (otsT.length) { x.REF_TIT = 'Orden de trabajo:'; x.REF = otsT.join(', ') + ' (sin línea)'; } else x.REF = 'Devolución sin trabajo'; }
   remVulcanImp(x, filas, x.ITEMS.length);
 }
 // Renglón de una cubierta en el remito (producción y venta usan este mismo): 2 líneas, marca grabada y DOT con su título
