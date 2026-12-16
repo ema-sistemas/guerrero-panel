@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612151732';
+var EMA_BUILD = '202612160837';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -14658,8 +14658,8 @@ function pcImprimir(titulo, cuerpo, apaisado, margen, interna) {
   var js = '<scr' + 'ipt>' +
     'var PDFB=null;' + '\n' +
     'function pdfCargar(fn){if(window.html2pdf){fn();return;}var s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";s.onload=fn;s.onerror=function(){alert("No se pudo cargar el generador de PDF (sin internet)");var bs=document.querySelectorAll(".barra button");for(var i=0;i<bs.length;i++)bs[i].disabled=false;};document.head.appendChild(s);}' + '\n' +
-    'function pdfOpc(){return {margin:' + mg + ',filename:"' + archivo + '",image:{type:"jpeg",quality:0.95},html2canvas:{scale:2,backgroundColor:"#ffffff"},pagebreak:{mode:["css","legacy"],avoid:["tr",".firmas",".enc"]},jsPDF:{unit:"mm",format:"a4",orientation:"' + (apaisado ? 'landscape' : 'portrait') + '"}};}' + '\n' +
-    'function pdfConAncho(fn){var el=document.getElementById("doc"),ant=el.style.cssText;el.style.cssText="width:' + (apaisado ? 1040 : 700) + 'px;max-width:none;margin:0;font-size:11px";return fn(el).then(function(r){el.style.cssText=ant;return r;},function(e){el.style.cssText=ant;throw e;});}' + '\n' +
+    'function pdfOpc(){return {margin:' + mg + ',filename:"' + archivo + '",image:{type:"jpeg",quality:0.95},html2canvas:{scale:2,backgroundColor:"#ffffff",scrollX:0,scrollY:0,x:0,y:0,windowWidth:' + (apaisado ? 1040 : 700) + '},pagebreak:{mode:["css","legacy"],avoid:["tr",".firmas",".enc"]},jsPDF:{unit:"mm",format:"a4",orientation:"' + (apaisado ? 'landscape' : 'portrait') + '"}};}' + '\n' +
+    'function pdfConAncho(fn){var el=document.getElementById("doc"),ant=el.style.cssText,sx=window.scrollX,sy=window.scrollY;window.scrollTo(0,0);el.style.cssText="width:' + (apaisado ? 1040 : 700) + 'px;max-width:none;margin:0;font-size:11px";var vol=function(){el.style.cssText=ant;window.scrollTo(sx,sy);};return fn(el).then(function(r){vol();return r;},function(e){vol();throw e;});}' + '\n' +
     'function guardarPDF(b){b.disabled=true;b.textContent="Armando el PDF...";var fin=function(){b.disabled=false;b.textContent="📄 Guardar PDF";};pdfCargar(function(){pdfConAncho(function(el){return html2pdf().set(pdfOpc()).from(el).save();}).then(fin,fin);});}' + '\n' +
     'function pdfMandar(b){var f=new File([PDFB],"' + archivo + '",{type:"application/pdf"});navigator.share({files:[f],title:"' + String(titulo || '').replace(/["\\]/g, '') + '"}).then(function(){PDFB=null;b.textContent="📤 Compartir";},function(e){if(e&&e.name==="AbortError"){PDFB=null;b.textContent="📤 Compartir";return;}b.textContent="📤 Tocá de nuevo para enviar";});}' + '\n' +
     'function compartirPDF(b){' + '\n' +
