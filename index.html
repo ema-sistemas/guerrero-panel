@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612161518';
+var EMA_BUILD = '202612161519';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -6465,6 +6465,7 @@ function vbGrilla() {
     else bt = '<button class="btn btn-xs btn-info" onclick="vtaVerDetalle(\'' + x.ID + '\')" title="Ver"><i class="fas fa-eye"></i></button> ' +
       '<button class="btn btn-xs btn-s" onclick="vtaImprimir(\'' + x.ID + '\')" title="Imprimir / PDF"><i class="fas fa-print"></i></button>' +
       (x.ESTADO !== 'ANULADA' && x.ENT === 'PENDIENTE' && x.TIPO !== 'NC' && x.TIPO !== 'ND' ? ' <button class="btn btn-xs btn-g" onclick="vbGenerarRemito(\'' + x.ID + '\')" title="Generar el remito: descuenta el stock"><i class="fas fa-truck"></i> Generar remito</button>' : '') +
+      (x.ESTADO !== 'ANULADA' && x.TIPO === 'PRESUPUESTO' ? ' <button class="btn btn-xs btn-w" onclick="vtxAbrir(\'' + x.ID + '\')" title="Editar la Venta X (pide PIN)"><i class="fas fa-pen"></i> Editar</button>' : '') + // 16/12/2026: solo Venta X
       (x.ESTADO !== 'ANULADA' && x.TIPO !== 'NC' && x.TIPO !== 'ND' ? ' <button class="btn btn-xs btn-s" onclick="vbNC(\'' + x.ID + '\')" title="Nota de crédito">NC</button>' : '') +
       (x.ESTADO !== 'ANULADA' ? ' <button class="btn btn-xs btn-s" onclick="vtaAnularPedir(\'' + x.ID + '\')" title="Anular"><i class="fas fa-ban"></i></button>' : '');
     return '<tr' + (x.ESTADO === 'ANULADA' ? ' style="opacity:.55"' : '') + '><td class="mono" style="font-size:12px">' + (x.FECHA ? fmtD(x.FECHA) : '') + '</td><td class="mono" style="font-size:11px">' + vEsc(x.NRO) + '</td>' +
