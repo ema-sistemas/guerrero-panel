@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "lvv161220261"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "mpl161220261"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612161337';
+var EMA_BUILD = '202612161358';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -9945,7 +9945,7 @@ async function renderCobranzas() {
   el.innerHTML =
     '<div class="page-hdr"><div><div class="page-title"><i class="fas fa-hand-holding-usd" style="color:var(--success)"></i> Cobranzas</div>' +
     '<div class="page-sub">COBROS A CLIENTES · FILTRÁ Y ELEGÍ LA ACCIÓN EN CADA RENGLÓN</div></div>' +
-    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-g" onclick="cobrNuevo()"><i class="fas fa-plus"></i> Nuevo cobro</button></div></div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-g" onclick="cobrNuevo()"><i class="fas fa-plus"></i> Nuevo cobro</button><button class="btn btn-p" onclick="mplAbrir()"><i class="fas fa-link"></i> Link de pago (Mercado Pago)</button><button class="btn btn-s" onclick="mplLista()"><i class="fas fa-list"></i> Links enviados</button></div></div>' +
     '<div class="content"><div class="card"><div class="fbar" style="gap:10px;flex-wrap:wrap;align-items:flex-end">' +
     '<div><div class="tdim" style="font-size:11px;margin-bottom:3px">Mostrar</div><select id="cobl-ver" class="fs" onchange="coblVer(this.value)">' +
       [['COBROS', 'Cobros hechos (recibos)'], ['PEND', 'Comprobantes por cobrar']].map(function(o) { return '<option value="' + o[0] + '"' + (F.ver === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
@@ -9959,7 +9959,112 @@ async function renderCobranzas() {
     '<div class="tw"><table><thead id="cobl-head"></thead><tbody id="cobl-body"><tr><td colspan="8" class="tc tdim" style="padding:16px">Cargando…</td></tr></tbody></table></div>' +
     '<div class="fbar" id="cobl-nav2" style="padding:6px 12px"></div></div></div>';
   coblTabla();
+  mplProcIniciar();
 }
+// 16/12/2026 · Link de pago de Mercado Pago desde Ventas/Cobranzas. Cuando el cliente paga, el sistema arma solo la cobranza
+// (caja MERCADO PAGO, forma según cómo pagó: tarjeta con sus cuotas o dinero en cuenta/transferencia). gsMP_Procesar corre al abrir Cobranzas y cada 3 minutos.
+var MPL_ = { planes: null };
+var MPL_FN_ = 'https://igxdgivroxmbuolsdagk.supabase.co/functions/v1/tienda-mp';
+async function mplPlanesCargar() { if (MPL_.planes) return MPL_.planes; try { var r = await gsRun('gsMP_Links', { ID_CLIENTE: '__ninguno__' }); MPL_.planes = (r && r.PLANES) || {}; } catch (e) { MPL_.planes = {}; } return MPL_.planes; }
+async function mplAbrir(idVenta, idCli) {
+  if (!_COB) { try { _COB = await gsRun('gsVTA_Datos'); } catch (e) { toast('No se pudieron cargar los clientes: ' + (e.message || e), 'r'); return; } }
+  var pl = await mplPlanesCargar();
+  var cl = (_COB.CLIENTES || []).slice().sort(function(a, b) { return String(a.NOMBRE).localeCompare(String(b.NOMBRE)); });
+  var cuo = '<option value="1">Contado (1 pago)</option>' + Object.keys(pl).sort(function(a, b) { return a - b; }).map(function(n) { return '<option value="' + n + '">' + n + ' cuotas (recargo ' + String(pl[n]).replace('.', ',') + '%)</option>'; }).join('');
+  showModal('<div class="mh"><span class="mt"><i class="fas fa-link"></i> Link de pago · Mercado Pago</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2">' +
+    '<div class="fg mb3"><label class="fl">Cliente *</label><select id="mpl-cli" class="fs" onchange="mplPend()"><option value="">— Elegir —</option>' +
+    cl.map(function(c) { return '<option value="' + c.ID_CLIENTE + '"' + (String(c.ID_CLIENTE) === String(idCli || '') ? ' selected' : '') + '>' + vEsc(c.NOMBRE) + '</option>'; }).join('') + '</select></div>' +
+    '<div class="fg mb3"><label class="fl">Qué paga</label><select id="mpl-vta" class="fs" onchange="mplVta()"><option value="">Pago a cuenta (sin comprobante)</option></select></div>' +
+    '<div class="fr mb3"><div class="fg"><label class="fl">Importe de contado *</label><input id="mpl-imp" class="fi" type="number" step="0.01" min="0" oninput="mplCalc()"/></div>' +
+    '<div class="fg"><label class="fl">Cuotas</label><select id="mpl-cuo" class="fs" onchange="mplCalc()">' + cuo + '</select></div></div>' +
+    '<div class="fg mb3"><label class="fl">Detalle (lo ve el cliente al pagar)</label><input id="mpl-conc" class="fi" maxlength="120" placeholder="Si lo dejás vacío va el comprobante o «Pago a cuenta»"/></div>' +
+    '<div id="mpl-tot" style="background:var(--bg2,#f3f4f6);padding:12px;border-radius:8px"></div>' +
+    '<div class="tdim mt2" style="font-size:12px;margin-top:8px">Cuando el cliente paga, el sistema graba solo la cobranza en la caja MERCADO PAGO con la forma en que pagó. Si paga en cuotas, se cobra el contado al comprobante y el recargo queda registrado en el detalle del cobro.</div></div>' +
+    '<div class="mf"><button class="btn btn-s" onclick="closeModal()">Cancelar</button><button class="btn btn-g btn-xl" id="mpl-ok" onclick="mplCrear()"><i class="fas fa-link"></i> Armar el link</button></div>', 'md');
+  mplPend(idVenta);
+}
+function mplPend(idVenta) {
+  var id = $v('mpl-cli'), sel = $id('mpl-vta'); if (!sel) return;
+  var p = !id ? [] : (_COB.VENTAS || []).filter(function(v) { return String(v.CLIENTE) === String(id) && cobPend(v); }).sort(function(a, b) { return a.FECHA - b.FECHA; });
+  sel.innerHTML = '<option value="">Pago a cuenta (sin comprobante)</option>' + p.map(function(v) { return '<option value="' + v.ID_VENTA + '" data-saldo="' + v.SALDO + '"' + (String(v.ID_VENTA) === String(idVenta || '') ? ' selected' : '') + '>' + vEsc((VTA_TIPO_TXT[v.TIPO_COMP] || v.TIPO_COMP) + ' ' + v.NRO_COMP + ' · ' + fmtD(v.FECHA) + ' · debe ' + fmt(v.SALDO)) + '</option>'; }).join('');
+  mplVta();
+}
+function mplVta() { var sel = $id('mpl-vta'), o = sel && sel.options[sel.selectedIndex]; if (o && o.value) $id('mpl-imp').value = o.dataset.saldo; mplCalc(); }
+function mplCalc() {
+  var box = $id('mpl-tot'); if (!box) return;
+  var c = vR2(vNum($v('mpl-imp'))), n = Number($v('mpl-cuo')) || 1, pl = MPL_.planes || {};
+  var t = n > 1 && pl[n] !== undefined ? Math.ceil(c * (1 + pl[n] / 100)) : c;
+  box.innerHTML = '<div class="flex jb"><span>Contado</span><b class="mono">' + fmt(c) + '</b></div>' +
+    (n > 1 ? '<div class="flex jb"><span>Recargo ' + n + ' cuotas</span><b class="mono">' + fmt(t - c) + '</b></div>' : '') +
+    '<div class="flex jb" style="font-size:16px;font-weight:700;margin-top:4px"><span>Paga el cliente</span><b class="mono">' + fmt(t) + (n > 1 ? ' <span class="tdim" style="font-size:12px">(' + n + ' de ' + fmt(Math.ceil(t / n * 100) / 100) + ')</span>' : '') + '</b></div>';
+}
+async function mplCrear() {
+  var btn = $id('mpl-ok'); if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Armando…'; }
+  var vuelve = function() { if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-link"></i> Armar el link'; } };
+  try {
+    var r = await gsRun('gsMP_LinkCrear', { ID_CLIENTE: $v('mpl-cli'), ID_VENTA: $v('mpl-vta'), CONTADO: vNum($v('mpl-imp')), CUOTAS: Number($v('mpl-cuo')) || 1, CONCEPTO: $v('mpl-conc') });
+    if (!r || !r.ok) { toast((r && r.error) || 'No se pudo armar el link', 'r'); vuelve(); return; }
+    var u = await mplPedirUrl(r.TOKEN);
+    if (!u.ok) { toast('El link quedó registrado (N° ' + r.ID_LINK + ') pero Mercado Pago no lo armó: ' + u.error + '. Probá de nuevo desde «Links enviados».', 'r'); closeModal(); return; }
+    closeModal(); mplMostrar({ CLIENTE: r.CLIENTE, CONCEPTO: r.CONCEPTO, TOTAL: r.TOTAL, CUOTAS: r.CUOTAS, URL: u.url, ID_LINK: r.ID_LINK });
+  } catch (e) { toast('Error: ' + (e.message || e), 'r'); vuelve(); }
+}
+async function mplPedirUrl(tok) {
+  try {
+    var r = await fetch(MPL_FN_, { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': window.EMA_SB.key }, body: JSON.stringify({ accion: 'crear_link', t: tok }) });
+    var j = await r.json(); return j && j.ok ? { ok: true, url: j.url } : { ok: false, error: (j && j.error) || ('error ' + r.status) };
+  } catch (e) { return { ok: false, error: 'sin conexión con Mercado Pago' }; }
+}
+function mplTexto(l) { return 'Hola, te paso el link para pagar a Vulcan Tread Neumáticos: ' + l.CONCEPTO + ' · ' + fmt(l.TOTAL) + (l.CUOTAS > 1 ? ' en ' + l.CUOTAS + ' cuotas' : '') + '\n' + l.URL; }
+function mplMostrar(l) {
+  window.__MPL_ACT = l;
+  showModal('<div class="mh"><span class="mt"><i class="fas fa-check-circle" style="color:var(--success)"></i> Link listo · N° ' + l.ID_LINK + '</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2">' +
+    '<div class="mb3"><b>' + vEsc(l.CLIENTE) + '</b> · ' + vEsc(l.CONCEPTO) + '<br>Paga <b>' + fmt(l.TOTAL) + '</b>' + (l.CUOTAS > 1 ? ' en ' + l.CUOTAS + ' cuotas' : ' en 1 pago') + '</div>' +
+    '<input class="fi mb3" readonly value="' + vEsc(l.URL) + '" onclick="this.select()" style="width:100%"/>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-g" onclick="mplCompartir()"><i class="fas fa-share-alt"></i> Compartir</button>' +
+    '<button class="btn btn-p" onclick="mplWhatsapp()"><i class="fab fa-whatsapp"></i> WhatsApp</button><button class="btn btn-s" onclick="mplCopiar()"><i class="fas fa-copy"></i> Copiar</button></div></div>' +
+    '<div class="mf"><button class="btn btn-s" onclick="closeModal()">Cerrar</button></div>', 'md');
+}
+function mplCompartir() { var l = window.__MPL_ACT; if (navigator.share) navigator.share({ title: 'Link de pago', text: mplTexto(l) }).catch(function() {}); else mplWhatsapp(); }
+function mplWhatsapp() { window.open('https://wa.me/?text=' + encodeURIComponent(mplTexto(window.__MPL_ACT)), '_blank'); }
+function mplCopiar() { var t = mplTexto(window.__MPL_ACT); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function() { toast('Copiado', 'g'); }).catch(function() { toast('No se pudo copiar: seleccioná el link y copialo', 'r'); }); }
+var MPL_EST_ = { PENDIENTE: ['Esperando pago', 'var(--warn)'], PAGADO: ['Pagado · armando cobro', 'var(--info,#2563eb)'], COBRADO: ['Cobrado', 'var(--success)'], REVISAR: ['Revisar (monto distinto)', 'var(--danger)'], ANULADO: ['Anulado', 'var(--text3,#888)'] };
+async function mplLista() {
+  showModal('<div class="mh"><span class="mt"><i class="fas fa-list"></i> Links de pago enviados</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2" id="mpl-lst"><div class="tdim tc" style="padding:20px">Cargando…</div></div><div class="mf"><button class="btn btn-s" onclick="closeModal()">Cerrar</button></div>', 'md-lg');
+  try { await gsRun('gsMP_Procesar'); } catch (e) {}
+  var r; try { r = await gsRun('gsMP_Links', {}); } catch (e) { r = { ok: false, error: e.message || e }; }
+  var box = $id('mpl-lst'); if (!box) return;
+  if (!r || !r.ok) { box.innerHTML = '<div class="al al-r">' + vEsc((r && r.error) || 'Error') + '</div>'; return; }
+  window.__MPL_L = r.LINKS || [];
+  box.innerHTML = !window.__MPL_L.length ? '<div class="tdim tc" style="padding:20px">Todavía no se mandó ningún link</div>' : '<div class="tw"><table><thead><tr><th>N°</th><th>Fecha</th><th>Cliente</th><th>Qué paga</th><th class="tr">Total</th><th>Estado</th><th></th></tr></thead><tbody>' +
+    window.__MPL_L.map(function(l, i) {
+      var e = MPL_EST_[l.ESTADO] || [l.ESTADO, ''];
+      var como = l.PAGO_TIPO ? '<div class="tdim" style="font-size:11px">' + vEsc(l.PAGO_MEDIO + ' · ' + l.PAGO_TIPO + (l.PAGO_CUOTAS > 1 ? ' · ' + l.PAGO_CUOTAS + ' cuotas' : '')) + '</div>' : '';
+      return '<tr><td>' + l.ID_LINK + '</td><td>' + fmtD(l.FECHA) + '</td><td>' + vEsc(l.CLIENTE) + '</td><td>' + vEsc(l.CONCEPTO) + '</td><td class="tr mono">' + fmt(l.TOTAL) + (l.CUOTAS > 1 ? '<div class="tdim" style="font-size:11px">' + l.CUOTAS + ' cuotas</div>' : '') + '</td>' +
+        '<td><b style="color:' + e[1] + '">' + e[0] + '</b>' + (l.NRO_COBRO ? '<div style="font-size:11px">Recibo ' + vEsc(l.NRO_COBRO) + '</div>' : '') + como + '</td><td style="white-space:nowrap">' +
+        (l.ESTADO === 'PENDIENTE' ? '<button class="btn btn-s btn-xs" onclick="mplReenviar(' + i + ')"><i class="fas fa-share-alt"></i> Enviar</button> <button class="btn btn-d btn-xs" onclick="mplAnular(' + l.ID_LINK + ')"><i class="fas fa-ban"></i></button>' : '') + '</td></tr>';
+    }).join('') + '</tbody></table></div>';
+}
+async function mplReenviar(i) {
+  var l = window.__MPL_L[i]; if (!l) return;
+  var url = l.URL;
+  if (!url) { var u = await mplPedirUrl(l.TOKEN); if (!u.ok) { toast('Mercado Pago no armó el link: ' + u.error, 'r'); return; } url = u.url; }
+  mplMostrar({ CLIENTE: l.CLIENTE, CONCEPTO: l.CONCEPTO, TOTAL: l.TOTAL, CUOTAS: l.CUOTAS, URL: url, ID_LINK: l.ID_LINK });
+}
+async function mplAnular(id) {
+  var m = prompt('¿Por qué se anula el link N° ' + id + '?'); if (m === null) return;
+  try { var r = await gsRun('gsMP_LinkAnular', id, m); if (!r || !r.ok) { toast((r && r.error) || 'No se pudo anular', 'r'); return; } toast('Link anulado', 'g'); mplLista(); } catch (e) { toast('Error: ' + (e.message || e), 'r'); }
+}
+// Arma solas las cobranzas de lo pagado por Mercado Pago (links de Ventas y pedidos de la tienda)
+var MPL_PROC_ = { t: null, corriendo: false };
+async function mplProcesar() {
+  if (MPL_PROC_.corriendo || typeof SES === 'undefined' || !SES || !SES.token) return;
+  if (!puedeVerPagina('cobranzas')) return;
+  MPL_PROC_.corriendo = true;
+  try { var r = await gsRun('gsMP_Procesar'); if (r && r.ok && r.N > 0) { toast('Mercado Pago: se grabaron ' + r.N + ' cobranza(s) de pagos recibidos', 'g'); if ($id('page-cobranzas') && $id('page-cobranzas').offsetParent) renderCobranzas(); } } catch (e) {}
+  MPL_PROC_.corriendo = false;
+}
+function mplProcIniciar() { if (MPL_PROC_.t) return; mplProcesar(); MPL_PROC_.t = setInterval(mplProcesar, 180000); }
 function coblVer(v) { COBL_.f.ver = v; COBL_.f.est = 'TODOS'; COBL_.pag = 0; renderCobranzas(); }
 function coblSet(k, v) { COBL_.f[k] = v; COBL_.pag = 0; coblTabla(); }
 function coblLimpiar() { COBL_.f = { ver: COBL_.f.ver, desde: '', hasta: '', q: '', est: 'TODOS' }; COBL_.pag = 0; renderCobranzas(); }
