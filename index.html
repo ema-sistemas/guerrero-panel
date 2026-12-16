@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "mpl161220261"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "vtx161220261"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612161358';
+var EMA_BUILD = '202612161513';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -6603,7 +6603,7 @@ function vbDetalleHtml() {
     '<datalist id="vb-arts">' + (_VTA.ARTICULOS || []).slice(0, 3000).map(function(a) { return '<option value="' + vEsc((a.CODIGO || a.ID) + ' — ' + a.NOMBRE) + '">'; }).join('') + '</datalist></div>' +
     '<div class="fg" style="flex:3;min-width:240px;display:none" id="vb-l-serv-w"><label class="fl">Servicio</label><input id="vb-l-serv" class="fi" placeholder="Ej: Armado y balanceo"/></div>' +
     '<div class="fg" style="max-width:90px"><label class="fl">Cantidad</label><input id="vb-l-cant" type="number" min="1" step="1" class="fi" value="1"/></div>' +
-    '<div class="fg" style="max-width:150px"><label class="fl">Precio neto s/IVA</label><input id="vb-l-neto" type="number" step="0.01" class="fi"/></div>' +
+    '<div class="fg" style="max-width:150px"><label class="fl">' + (b.TIPO_COMP === 'PRESUPUESTO' ? 'Precio final (10,5 % incluido)' : 'Precio neto s/IVA') + '</label><input id="vb-l-neto" type="number" step="0.01" class="fi"/></div>' +
     '<div class="fg" style="max-width:90px"><label class="fl">Desc. %</label><input id="vb-l-dto" type="number" step="0.01" min="0" class="fi" value="0"/></div>' +
     '<div class="fg" style="max-width:90px"><label class="fl">IVA %</label><select id="vb-l-iva" class="fs">' + ['21', '10.5', '27', '0'].map(function(x) { return '<option>' + x + '</option>'; }).join('') + '</select></div>' +
     '</div><div class="fr" style="align-items:center;flex-wrap:wrap">' +
@@ -6638,6 +6638,17 @@ function vbPintarLineas() {
       '<td style="white-space:nowrap"><button class="btn btn-xs btn-s" onclick="vbLEditar(' + l.ID_BD + ')" title="Modificar"><i class="fas fa-pen"></i></button> <button class="btn btn-xs btn-s" onclick="vbLQuitar(' + l.ID_BD + ')" title="Quitar"><i class="fas fa-times"></i></button></td></tr>';
   }).join('');
 }
+function vbEsX() { return !!(VB_.bor && VB_.bor.TIPO_COMP === 'PRESUPUESTO'); }
+// Precio final por unidad → neto por unidad, de modo que neto + IVA (redondeados como el motor) den exactamente el final
+function vbFinalANeto(F, iva, dto) {
+  F = vR2(F); var k = 1 + iva / 100, f = 1 - (dto || 0) / 100;
+  if (!(F > 0)) return F;
+  if (f !== 1) return Math.round(F / k / f * 10000) / 10000;
+  var n0 = vR2(F / k);
+  var d = [0, -0.01, 0.01, -0.02, 0.02, -0.03, 0.03];
+  for (var i = 0; i < d.length; i++) { var n = vR2(n0 + d[i]); if (vR2(n + vR2(n * iva / 100)) === F) return n; }
+  return n0;
+}
 function vbFoco() { var e = $id('vb-l-art'); if (e) { e.focus(); e.onkeydown = function(ev) { if (ev.key === 'Enter') { vbLArt(); $id('vb-l-cant').focus(); } }; } ['vb-l-cant', 'vb-l-neto', 'vb-l-dto'].forEach(function(k) { var x = $id(k); if (x) x.onkeydown = function(ev) { if (ev.key === 'Enter') vbGrabarLinea(); }; }); }
 function vbLTipo() { var s = $v('vb-l-tipo') === 'SERVICIO'; $id('vb-l-art-w').style.display = s ? 'none' : ''; $id('vb-l-serv-w').style.display = s ? '' : 'none'; $id('vb-l-info').textContent = ''; }
 function vbLSc() { var on = $id('vb-l-sc').checked; $id('vb-l-scm').style.display = on ? '' : 'none'; $id('vb-l-neto').disabled = on; $id('vb-l-dto').disabled = on; }
@@ -6646,7 +6657,7 @@ function vbLArt() {
   if (!a) { var nq = vtaArtCuantos($v('vb-l-art')); inf.textContent = !$v('vb-l-art') ? '' : (nq > 1 ? 'Hay ' + nq + ' productos con ese nombre: elegí uno de la lista' : 'No encontré ese código ni ese nombre'); return; }
   $id('vb-l-art').value = (a.CODIGO || a.ID) + ' — ' + a.NOMBRE;
   if (VB_.bor && VB_.bor.TIPO_COMP === 'NC') { if (!VB_.editBd) $id('vb-l-neto').value = ''; inf.textContent = 'Nota de crédito: si dejás el precio vacío se toma el de la factura ' + (VB_.bor.ORIGEN_NRO || '') + ' (con su descuento y su IVA)'; return; }
-  if (!$v('vb-l-neto') || !VB_.editBd) $id('vb-l-neto').value = a.PRECIO_SIN ? vR2(a.PRECIO_SIN) : '';
+  if (!$v('vb-l-neto') || !VB_.editBd) $id('vb-l-neto').value = a.PRECIO_SIN ? (vbEsX() ? vR2(a.PRECIO_SIN * 1.105) : vR2(a.PRECIO_SIN)) : ''; // 16/12/2026: en Venta X se escribe el precio FINAL
   $id('vb-l-iva').value = (VB_.bor && VB_.bor.TIPO_COMP === 'PRESUPUESTO') ? '10.5' : String(a.IVA); // 14/12/2026: Venta X = neto + 10,5 %
   inf.textContent = (a.PRECIO ? 'Lista: ' + fmt(a.PRECIO) + ' con IVA' : 'Sin precio en la lista vigente') + (['SERVICIO', 'RECAPADO'].indexOf(a.TIPO) !== -1 ? ' · no lleva stock' : ' · stock ' + a.STOCK);
 }
@@ -6658,7 +6669,7 @@ function vbLEditar(idBd) {
   var l = VB_.bor.LINEAS.filter(function(x) { return String(x.ID_BD) === String(idBd); })[0]; if (!l) return;
   VB_.editBd = l.ID_BD; $id('vb-l-tipo').value = l.TIPO; vbLTipo();
   if (l.TIPO === 'ARTICULO') { var a = vtaArt(l.ID_ARTICULO); $id('vb-l-art').value = a ? (a.CODIGO || a.ID) + ' — ' + a.NOMBRE : l.ID_ARTICULO; } else $id('vb-l-serv').value = l.NOMBRE;
-  $id('vb-l-cant').value = l.CANT; $id('vb-l-neto').value = l.NETO || ''; $id('vb-l-dto').value = l.DTO; $id('vb-l-iva').value = String(l.IVA);
+  $id('vb-l-cant').value = l.CANT; $id('vb-l-neto').value = l.NETO ? (vbEsX() ? (Number(l.DTO) ? vR2(l.NETO * (1 + l.IVA / 100)) : vR2(l.NETO_U + vR2(l.NETO_U * l.IVA / 100))) : l.NETO) : ''; $id('vb-l-dto').value = l.DTO; $id('vb-l-iva').value = String(l.IVA);
   $id('vb-l-dib').checked = !!l.DIBUJO; $id('vb-l-sc').checked = !!l.SIN_CARGO; vbLSc(); if (l.SIN_CARGO) $id('vb-l-scm').value = l.MOTIVO_SC;
   $id('vb-l-oktxt').textContent = 'Guardar cambio del renglón'; $id('vb-l-cancel').style.display = ''; vbPintarLineas();
 }
@@ -6666,6 +6677,8 @@ async function vbGrabarLinea() {
   var tipo = $v('vb-l-tipo'), l = { ID_BD: VB_.editBd || '', TIPO: tipo, CANT: $v('vb-l-cant'), NETO: $v('vb-l-neto'), DTO: $v('vb-l-dto'), IVA: $v('vb-l-iva'), SIN_CARGO: $id('vb-l-sc').checked ? 1 : 0, MOTIVO_SC: $v('vb-l-scm'), DIBUJO: $id('vb-l-dib').checked ? 1 : 0 };
   if (tipo === 'ARTICULO') { var a = vtaArtCod($v('vb-l-art')); if (!a) { toast('Escribí o elegí el código del producto', 'r2'); return; } l.ID_ARTICULO = a.ID; }
   else l.NOMBRE = $v('vb-l-serv');
+  // 16/12/2026 (Anibal): en la Venta X el precio que se escribe es el FINAL con el 10,5 % incluido; el sistema saca el neto
+  if (vbEsX() && String(l.NETO).trim() !== '') { l.IVA = '10.5'; l.NETO = vbFinalANeto(vNum(l.NETO), 10.5, vNum(l.DTO)); }
   var bt = $id('vb-l-ok'); bt.disabled = true;
   try {
     var r = await gsRun('gsVTB_Linea', VB_.bor.ID_BOR, l);
@@ -6843,8 +6856,49 @@ async function vtaVerDetalle(id) {
       (r.COBROS.length ? '<div class="sec-div mt2">COBROS</div>' + r.COBROS.map(function(c) { return '<div class="flex jb" style="font-size:12px' + (c.ESTADO === 'ANULADO' ? ';opacity:.5' : '') + '"><span>' + vEsc(c.NRO) + ' · ' + fmtD(c.FECHA) + (c.ESTADO === 'ANULADO' ? ' (anulado)' : '') + '</span><span class="mono">' + fmt(c.IMPORTE) + '</span></div>'; }).join('') : '') +
       (r.NCS.length ? '<div class="sec-div mt2">NOTAS DE CRÉDITO</div>' + r.NCS.map(function(n) { return '<div class="flex jb" style="font-size:12px' + (n.ESTADO === 'ANULADA' ? ';opacity:.5' : '') + '"><span>' + (VTA_TIPO_TXT[n.TIPO] || n.TIPO) + ' ' + vEsc(n.NRO) + (n.ESTADO === 'ANULADA' ? ' (anulada)' : '') + '</span><span class="mono">' + fmt(n.TOTAL) + '</span></div>'; }).join('') : '') +
       (v.ESTADO === 'ANULADA' ? '<div class="al al-r mt2">Anulada: ' + vEsc(v.MOTIVO_ANULACION) + '</div>' : '') + (v.OBS ? '<div class="tdim mt2" style="font-size:12px">' + vEsc(v.OBS) + '</div>' : '') +
-      '</div><div class="mf"><button class="btn btn-s" onclick="vtaImprimir(\'' + v.ID_VENTA + '\')"><i class="fas fa-print"></i> Imprimir / PDF</button><button class="btn btn-s" onclick="closeModal()">Cerrar</button></div>', 'md-lg');
+      '</div><div class="mf"><button class="btn btn-s" onclick="vtaImprimir(\'' + v.ID_VENTA + '\')"><i class="fas fa-print"></i> Imprimir / PDF</button>' + (v.TIPO_COMP === 'PRESUPUESTO' && v.ESTADO !== 'ANULADA' ? '<button class="btn btn-w" onclick="vtxAbrir(\'' + v.ID_VENTA + '\')"><i class="fas fa-pen"></i> Corregir (PIN)</button>' : '') + '<button class="btn btn-s" onclick="closeModal()">Cerrar</button></div>', 'md-lg');
   } catch (e) { toast('Error: ' + (e.message || e), 'r2'); }
+}
+// 16/12/2026 (Anibal): corregir una Venta X ya emitida con PIN: detalle y precio FINAL (10,5 % incluido) de cada renglón.
+// La cantidad no se cambia (el stock ya lo movió el remito); se recalculan neto, 10,5 %, total, saldo y la cuenta corriente.
+var VTX_ = {};
+async function vtxAbrir(id) {
+  var r; try { r = await gsRun('gsVTA_XDatos', id); } catch (e) { toast('Error: ' + (e.message || e), 'r2'); return; }
+  if (!r || !r.ok) { toast((r && r.error) || 'No se pudo abrir', 'r2'); return; }
+  VTX_ = r;
+  showModal('<div class="mh"><span class="mt"><i class="fas fa-pen"></i> Corregir Venta X ' + vEsc(r.NRO) + '</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2">' +
+    '<div class="mb3"><b>' + vEsc(r.CLIENTE) + '</b> · total actual <b>' + fmt(r.TOTAL) + '</b>' + (r.COBRADO > 0.005 ? ' · ya cobrado ' + fmt(r.COBRADO) : '') + '</div>' +
+    '<div class="al al-w mb3" style="font-size:12px">El precio es el <b>FINAL por unidad, con el 10,5 % incluido</b> (lo que paga el cliente). La cantidad no se cambia: el stock ya lo movió el remito.</div>' +
+    '<div class="tw"><table style="font-size:13px"><thead><tr><th>Detalle</th><th class="tr">Cant.</th><th class="tr">Precio final u.</th><th class="tr">Subtotal</th></tr></thead><tbody>' +
+    r.RENGLONES.map(function(l, i) { return '<tr><td><input class="fi vtx-nom" data-i="' + i + '" value="' + vEsc(l.NOMBRE) + '" style="width:100%"/></td><td class="mono tr">' + l.CANT + '</td>' +
+      '<td class="tr">' + (l.SIN_CARGO ? '<span class="tdim">sin cargo</span>' : '<input class="fi vtx-pre tr" data-i="' + i + '" type="number" step="0.01" min="0" value="' + l.FINAL_U + '" style="width:140px" oninput="vtxCalc()"/>') + '</td><td class="mono tr" id="vtx-sub-' + i + '">' + fmt(l.SUB) + '</td></tr>'; }).join('') +
+    '</tbody></table></div><div id="vtx-tot" class="mt2" style="background:var(--bg2,#f3f4f6);padding:10px;border-radius:8px"></div>' +
+    '<div class="fr mt3"><div class="fg"><label class="fl">Motivo de la corrección *</label><input id="vtx-mot" class="fi" placeholder="Ej: el precio cargado era el final"/></div>' +
+    '<div class="fg" style="max-width:140px"><label class="fl">PIN *</label><input id="vtx-pin" class="fi" type="password" inputmode="numeric" autocomplete="off"/></div></div></div>' +
+    '<div class="mf"><button class="btn btn-s" onclick="closeModal()">Cancelar</button><button class="btn btn-g" id="vtx-ok" onclick="vtxGuardar()"><i class="fas fa-check"></i> Guardar corrección</button></div>', 'md-lg');
+  vtxCalc();
+}
+function vtxCalc() {
+  var t = 0;
+  (VTX_.RENGLONES || []).forEach(function(l, i) {
+    var inp = document.querySelector('.vtx-pre[data-i="' + i + '"]'), fu = l.SIN_CARGO ? 0 : vR2(vNum(inp && inp.value)), sub = vR2(fu * l.CANT);
+    var c = $id('vtx-sub-' + i); if (c) c.textContent = fmt(sub); t = vR2(t + sub);
+  });
+  var neto = vR2(t / 1.105), box = $id('vtx-tot'); if (!box) return;
+  box.innerHTML = '<div class="flex jb"><span>Neto</span><b class="mono">' + fmt(neto) + '</b></div><div class="flex jb"><span>10,5 %</span><b class="mono">' + fmt(vR2(t - neto)) + '</b></div>' +
+    '<div class="flex jb" style="font-size:15px;font-weight:700"><span>TOTAL</span><b class="mono">' + fmt(t) + '</b></div>' + (Math.abs(t - VTX_.TOTAL) > 0.005 ? '<div class="tdim" style="font-size:12px">Antes: ' + fmt(VTX_.TOTAL) + '</div>' : '');
+}
+async function vtxGuardar() {
+  var ren = (VTX_.RENGLONES || []).map(function(l, i) { var p = document.querySelector('.vtx-pre[data-i="' + i + '"]'), n = document.querySelector('.vtx-nom[data-i="' + i + '"]'); return { ID_DET: l.ID_DET, NOMBRE: n ? n.value.trim() : l.NOMBRE, FINAL_U: p ? p.value : '' }; });
+  var b = $id('vtx-ok'); if (b) b.disabled = true;
+  try {
+    var r = await gsRun('gsVTA_XEditar', { ID_VENTA: VTX_.ID_VENTA, PIN: $v('vtx-pin'), MOTIVO: $v('vtx-mot'), RENGLONES: ren });
+    if ($id('vtx-pin')) $id('vtx-pin').value = '';
+    if (!r || !r.ok) { toast((r && r.error) || 'No se pudo guardar', 'r2'); if (b) b.disabled = false; return; }
+    toast('Venta X ' + r.NRO + ' corregida: total ' + fmt(r.TOTAL_ANTES) + ' → ' + fmt(r.TOTAL) + ' ✓', 'g');
+    if (typeof _mcDel === 'function') ['ventas_enc', 'ventas_det', 'cta_cte_clientes'].forEach(function(x) { _mcDel(x); });
+    closeModal(); if (typeof renderVentas === 'function' && $id('page-ventas') && $id('page-ventas').offsetParent) renderVentas();
+  } catch (e) { toast('Error: ' + (e.message || e), 'r2'); if (b) b.disabled = false; }
 }
 function vtaAnularPedir(id) {
   var v = (_VTA.VENTAS || []).filter(function(x) { return String(x.ID_VENTA) === String(id); })[0];
