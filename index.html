@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "vtx161220262"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "vtx161220263"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612161519';
+var EMA_BUILD = '202612161523';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -6863,10 +6863,19 @@ async function vtaVerDetalle(id) {
 // 16/12/2026 (Anibal): corregir una Venta X ya emitida con PIN: detalle y precio FINAL (10,5 % incluido) de cada renglón.
 // La cantidad no se cambia (el stock ya lo movió el remito); se recalculan neto, 10,5 %, total, saldo y la cuenta corriente.
 var VTX_ = {};
-async function vtxAbrir(id) {
-  var r; try { r = await gsRun('gsVTA_XDatos', id); } catch (e) { toast('Error: ' + (e.message || e), 'r2'); return; }
-  if (!r || !r.ok) { toast((r && r.error) || 'No se pudo abrir', 'r2'); return; }
-  VTX_ = r;
+// Primero el PIN: sin PIN correcto no se abre la edición
+function vtxAbrir(id) {
+  showModal('<div class="mh"><span class="mt"><i class="fas fa-lock"></i> Editar Venta X</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2">' +
+    '<div class="fg"><label class="fl">PIN para editar *</label><input id="vtx-pin0" class="fi" type="password" inputmode="numeric" autocomplete="off" style="max-width:180px"/></div></div>' +
+    '<div class="mf"><button class="btn btn-s" onclick="closeModal()">Cancelar</button><button class="btn btn-p" id="vtx-pin-ok" onclick="vtxAbrirConPin(\'' + id + '\')"><i class="fas fa-unlock"></i> Entrar</button></div>');
+  var i = $id('vtx-pin0'); if (i) { i.focus(); i.onkeydown = function(ev) { if (ev.key === 'Enter') vtxAbrirConPin(id); }; }
+}
+async function vtxAbrirConPin(id) {
+  var pin = $v('vtx-pin0'); if (!pin) { toast('Escribí el PIN', 'r2'); return; }
+  var bt = $id('vtx-pin-ok'); if (bt) bt.disabled = true;
+  var r; try { r = await gsRun('gsVTA_XDatos', id, pin); } catch (e) { toast('Error: ' + (e.message || e), 'r2'); if (bt) bt.disabled = false; return; }
+  if (!r || !r.ok) { toast((r && r.error) || 'No se pudo abrir', 'r2'); if (bt) bt.disabled = false; if ($id('vtx-pin0')) { $id('vtx-pin0').value = ''; $id('vtx-pin0').focus(); } return; }
+  VTX_ = r; VTX_.PIN = pin;
   showModal('<div class="mh"><span class="mt"><i class="fas fa-pen"></i> Corregir Venta X ' + vEsc(r.NRO) + '</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2">' +
     '<div class="mb3"><b>' + vEsc(r.CLIENTE) + '</b> · total actual <b>' + fmt(r.TOTAL) + '</b>' + (r.COBRADO > 0.005 ? ' · ya cobrado ' + fmt(r.COBRADO) : '') + '</div>' +
     '<div class="al al-w mb3" style="font-size:12px">El precio es el <b>FINAL por unidad, con el 10,5 % incluido</b> (lo que paga el cliente). La cantidad no se cambia: el stock ya lo movió el remito.</div>' +
@@ -6874,8 +6883,7 @@ async function vtxAbrir(id) {
     r.RENGLONES.map(function(l, i) { return '<tr><td><input class="fi vtx-nom" data-i="' + i + '" value="' + vEsc(l.NOMBRE) + '" style="width:100%"/></td><td class="mono tr">' + l.CANT + '</td>' +
       '<td class="tr">' + (l.SIN_CARGO ? '<span class="tdim">sin cargo</span>' : '<input class="fi vtx-pre tr" data-i="' + i + '" type="number" step="0.01" min="0" value="' + l.FINAL_U + '" style="width:140px" oninput="vtxCalc()"/>') + '</td><td class="mono tr" id="vtx-sub-' + i + '">' + fmt(l.SUB) + '</td></tr>'; }).join('') +
     '</tbody></table></div><div id="vtx-tot" class="mt2" style="background:var(--bg2,#f3f4f6);padding:10px;border-radius:8px"></div>' +
-    '<div class="fr mt3"><div class="fg"><label class="fl">Motivo de la corrección *</label><input id="vtx-mot" class="fi" placeholder="Ej: el precio cargado era el final"/></div>' +
-    '<div class="fg" style="max-width:140px"><label class="fl">PIN *</label><input id="vtx-pin" class="fi" type="password" inputmode="numeric" autocomplete="off"/></div></div></div>' +
+    '<div class="fr mt3"><div class="fg"><label class="fl">Motivo de la corrección *</label><input id="vtx-mot" class="fi" placeholder="Ej: el precio cargado era el final"/></div></div></div>' +
     '<div class="mf"><button class="btn btn-s" onclick="closeModal()">Cancelar</button><button class="btn btn-g" id="vtx-ok" onclick="vtxGuardar()"><i class="fas fa-check"></i> Guardar corrección</button></div>', 'md-lg');
   vtxCalc();
 }
@@ -6893,12 +6901,11 @@ async function vtxGuardar() {
   var ren = (VTX_.RENGLONES || []).map(function(l, i) { var p = document.querySelector('.vtx-pre[data-i="' + i + '"]'), n = document.querySelector('.vtx-nom[data-i="' + i + '"]'); return { ID_DET: l.ID_DET, NOMBRE: n ? n.value.trim() : l.NOMBRE, FINAL_U: p ? p.value : '' }; });
   var b = $id('vtx-ok'); if (b) b.disabled = true;
   try {
-    var r = await gsRun('gsVTA_XEditar', { ID_VENTA: VTX_.ID_VENTA, PIN: $v('vtx-pin'), MOTIVO: $v('vtx-mot'), RENGLONES: ren });
-    if ($id('vtx-pin')) $id('vtx-pin').value = '';
+    var r = await gsRun('gsVTA_XEditar', { ID_VENTA: VTX_.ID_VENTA, PIN: VTX_.PIN, MOTIVO: $v('vtx-mot'), RENGLONES: ren });
     if (!r || !r.ok) { toast((r && r.error) || 'No se pudo guardar', 'r2'); if (b) b.disabled = false; return; }
     toast('Venta X ' + r.NRO + ' corregida: total ' + fmt(r.TOTAL_ANTES) + ' → ' + fmt(r.TOTAL) + ' ✓', 'g');
     if (typeof _mcDel === 'function') ['ventas_enc', 'ventas_det', 'cta_cte_clientes'].forEach(function(x) { _mcDel(x); });
-    closeModal(); if (typeof renderVentas === 'function' && $id('page-ventas') && $id('page-ventas').offsetParent) renderVentas();
+    VTX_ = {}; closeModal(); if (typeof renderVentas === 'function' && $id('page-ventas') && $id('page-ventas').offsetParent) renderVentas();
   } catch (e) { toast('Error: ' + (e.message || e), 'r2'); if (b) b.disabled = false; }
 }
 function vtaAnularPedir(id) {
