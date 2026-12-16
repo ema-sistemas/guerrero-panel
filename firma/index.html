@@ -31,7 +31,9 @@ img.pv { width: 100%; border-radius: 10px; margin-top: 12px; border: 1px solid #
 #cam .bar button { flex: 1; font-size: 20px; font-weight: 700; padding: 18px; border: 0; border-radius: 12px; }
 #cam .tomar { background: #1d4ed8; color: #fff; }
 .w.ancho { max-width: 900px; padding: 8px; }
+.big.wa { background: #15803d; }
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
 <div class="w">
@@ -58,11 +60,79 @@ function comprimir(img, maxLado, calidad) {
   if (d.length > 1450000 && calidad > 0.4) return comprimir(img, maxLado * 0.85, calidad - 0.08);
   return d;
 }
+// ── Compartir el remito cargado (PDF con la foto firmada) por WhatsApp u otra app ──
+var COMP = null;
+function dosD(n) { return ('0' + n).slice(-2); }
+function ahoraTxt() { var d = new Date(); return dosD(d.getDate()) + '/' + dosD(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + dosD(d.getHours()) + ':' + dosD(d.getMinutes()); }
+function textoCompartir(r, cuando, conFoto) {
+  return 'Remito ' + r.nro + ' · ' + r.cliente + ' · ' + r.n + (r.cubs ? (r.n == 1 ? ' cubierta' : ' cubiertas') : (r.n == 1 ? ' artículo' : ' artículos')) +
+    (conFoto ? '\nEntregado y cargado con la foto firmada el ' + cuando + '.' : '\nFigura como entregado con la foto firmada (consultado el ' + cuando + ').');
+}
+function armarPdf(r, foto, cuando, listo) {
+  if (!(window.jspdf && window.jspdf.jsPDF)) { listo(null); return; }
+  var doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' }), y = 18, L = 15, W = 180;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text('VULCAN TREAD NEUMÁTICOS', L, y); y += 9;
+  doc.setFontSize(13); doc.text('Remito ' + r.nro, L, y); y += 7;
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(11);
+  doc.text('Cliente: ' + r.cliente, L, y); y += 6;
+  doc.text(foto ? 'Entregado y cargado con la foto firmada: ' + cuando : 'Figura como entregado con la foto firmada (consultado ' + cuando + ')', L, y); y += 8;
+  doc.setDrawColor(200); doc.line(L, y, L + W, y); y += 6;
+  (r.items || []).forEach(function(x) {
+    if (y > 270) { doc.addPage(); y = 18; }
+    var t = x.art ? (x.marca + '  × ' + x.cant) : ('Marca grabada ' + x.marca + '  ·  DOT ' + (x.dot || 'sin DOT') + '  ·  ' + (x.medida || '') + (x.resultado && x.resultado !== 'TERMINADA' ? '  ·  se devuelve sin trabajo' : '  ·  terminada'));
+    doc.text(doc.splitTextToSize(t, W), L, y); y += 6;
+  });
+  var fin = function() {
+    var nom = 'Remito_' + String(r.nro).replace(/[^A-Za-z0-9-]/g, '') + '_' + String(r.cliente).replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') + '.pdf';
+    listo({ blob: doc.output('blob'), nombre: nom, texto: textoCompartir(r, cuando, !!foto) });
+  };
+  if (!foto) { fin(); return; }
+  var im = new Image();
+  im.onload = function() {
+    var maxW = W, maxH = 280 - (y + 4), k = Math.min(maxW / im.naturalWidth, maxH / im.naturalHeight);
+    if (maxH < 120) { doc.addPage(); y = 15; maxH = 267; k = Math.min(maxW / im.naturalWidth, maxH / im.naturalHeight); }
+    var w = im.naturalWidth * k, h = im.naturalHeight * k;
+    doc.setFontSize(10); doc.text('Foto del remito firmado:', L, y + 2);
+    doc.addImage(foto, 'JPEG', L + (maxW - w) / 2, y + 4, w, h);
+    fin();
+  };
+  im.onerror = fin;
+  im.src = foto;
+}
+function botonCompartir(r, foto) {
+  var cuando = ahoraTxt();
+  COMP = null;
+  // Se arma después de pintar el botón (sin foto el PDF sale al instante y el botón todavía no existe)
+  setTimeout(function() {
+    armarPdf(r, foto, cuando, function(c) {
+      COMP = c; var b = $('b-wa'); if (!b) return;
+      if (c) { b.disabled = false; b.textContent = '📤 Enviar al grupo (WhatsApp)'; }
+      else { b.textContent = 'No se pudo armar el PDF'; $('msg-wa').innerHTML = '<div class="err">No cargó el generador de PDF. Recargá la página.</div>'; }
+    });
+  }, 0);
+  return '<button class="big wa" id="b-wa" disabled onclick="compartirRemito()">Preparando el PDF…</button><div class="dim" style="text-align:center;margin-top:6px">Se abre WhatsApp: elegís el grupo o el número y lo mandás.</div><div id="msg-wa"></div>';
+}
+function compartirRemito() {
+  if (!COMP) return;
+  var file = null;
+  try { file = new File([COMP.blob], COMP.nombre, { type: 'application/pdf' }); } catch (e) {}
+  if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+    navigator.share({ files: [file], title: COMP.nombre, text: COMP.texto }).catch(function(e) {
+      if (e && e.name === 'AbortError') return;
+      $('msg-wa').innerHTML = '<div class="err">No se pudo compartir: ' + esc(e && e.message || e) + '</div>';
+    });
+    return;
+  }
+  // Computadora o navegador sin compartir archivos: baja el PDF y abre WhatsApp con el texto para adjuntarlo
+  var a = document.createElement('a'); a.href = URL.createObjectURL(COMP.blob); a.download = COMP.nombre; document.body.appendChild(a); a.click(); a.remove();
+  window.open('https://wa.me/?text=' + encodeURIComponent(COMP.texto + '\n(adjunto el PDF ' + COMP.nombre + ')'), '_blank');
+  $('msg-wa').innerHTML = '<div class="dim" style="text-align:center;margin-top:6px">Se bajó el PDF. En WhatsApp elegí el grupo y adjuntalo.</div>';
+}
 function pintar(r) {
   if (!r || !r.ok) { $('caja').innerHTML = '<h1>No se encontró el remito</h1><div class="err">' + esc((r && r.error) || 'El código no es válido.') + '</div>'; return; }
   var lis = (r.items || []).map(function(x) { if (x.art) return '<div class="cub"><b>' + esc(x.marca) + '</b> <span class="dim">× ' + esc(x.cant) + '</span></div>'; return '<div class="cub"><span class="lb">Marca grabada</span> <b>' + esc(x.marca) + '</b> · <span class="lb">DOT</span> <b>' + (x.dot ? esc(x.dot) : 'sin DOT') + '</b><br><span class="dim">' + esc(x.medida) + (x.resultado && x.resultado !== 'TERMINADA' ? ' · se devuelve sin trabajo' : ' · terminada') + '</span></div>'; }).join('');
   var cab = '<h1>Remito ' + esc(r.nro) + '</h1><div class="dat"><b>' + esc(r.cliente) + '</b><br>' + esc(r.n) + (r.cubs ? (r.n == 1 ? ' cubierta' : ' cubiertas') : (r.n == 1 ? ' artículo' : ' artículos')) + '</div>' + (lis ? '<div class="lst">' + lis + '</div>' : '');
-  if (r.entregado) { $('caja').innerHTML = cab + '<div class="ok">✓ Ya está entregado</div><div class="dim" style="text-align:center">La foto del remito firmado ya se cargó.</div>'; return; }
+  if (r.entregado) { $('caja').innerHTML = cab + '<div class="ok">✓ Ya está entregado</div><div class="dim" style="text-align:center">La foto del remito firmado ya se cargó.</div>' + botonCompartir(r, ''); return; }
   $('caja').innerHTML = cab +
     '<div class="dim">Sacale una foto al remito <b>firmado por el cliente</b>, que se lea bien la firma.</div>' +
     '<input type="file" id="f" accept="image/*" capture="environment" style="display:none">' +
@@ -93,7 +163,7 @@ function pintar(r) {
     if (!FOTO) return;
     var b = this; b.disabled = true; b.textContent = 'Enviando…';
     rpc('vt_rem_firma', { tokr: TOK, data: FOTO }).then(function(x) {
-      if (x && x.ok) { $('caja').innerHTML = cab + '<div class="ok">✓ Listo, quedó cargado</div><div class="dim" style="text-align:center">El remito ' + esc(r.nro) + ' figura como entregado.</div>'; return; }
+      if (x && x.ok) { var ft = FOTO; $('caja').innerHTML = cab + '<div class="ok">✓ Listo, quedó cargado</div><div class="dim" style="text-align:center">El remito ' + esc(r.nro) + ' figura como entregado.</div>' + botonCompartir(r, ft); document.querySelector('.w').classList.remove('ancho'); return; }
       b.disabled = false; b.textContent = '✓ Enviar'; $('msg').innerHTML = '<div class="err">' + esc((x && (x.error || x.message)) || 'No se pudo enviar') + '</div>';
     }, function() { b.disabled = false; b.textContent = '✓ Enviar'; $('msg').innerHTML = '<div class="err">Sin conexión. Probá de nuevo.</div>'; });
   };
