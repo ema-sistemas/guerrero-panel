@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612161550';
+var EMA_BUILD = '202612161604';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -10755,7 +10755,20 @@ function ccSeccionDebe_(key, id, p, fav, hoy) {
     filas += '<tr><td>' + ccEsc(v.TIPO) + '</td><td>' + ccEsc(v.NRO) + '</td><td>' + fmtD(v.FECHA) + '</td><td class="n">' + fmt(v.TOTAL) + '</td><td class="n">' + fmt(Math.round((v.TOTAL - v.SALDO) * 100) / 100) + '</td><td class="n"><b>' + fmt(v.SALDO) + '</b></td><td class="n">' + fmt(acum) + '</td><td class="n">' + dias + '</td></tr>'; });
   var f = fav[String(id)] || 0, prom = acum > 0 ? Math.round(pond / acum) : 0;
   // Lo que la cuenta corriente tiene además de las facturas (cheques rechazados, ajustes): el saldo final siempre es el de la cuenta corriente
-  var sal = Math.round((S.sal[String(id)] || 0) * 100) / 100, otros = Math.round((sal - (acum - f)) * 100) / 100, otrosTxt = '';
+  var sal = Math.round((S.sal[String(id)] || 0) * 100) / 100, otrosTxt = '';
+  // 16/12/2026 (Anibal): los remitos de combustible que el proveedor todavía no facturó no son «ajustes» ni entran en el saldo
+  // del estado de cuenta (el proveedor solo lista facturas); se muestran aparte y pasan a la deuda cuando llega la factura.
+  var remSF = 0, remTxt = '';
+  if (key === 'ctp') {
+    var rmv = S.movs.filter(function(m) { return String(m[C.idEnt]) === String(id) && (String(m.TIPO_COMP || '') === 'REMITO_COMB' || String(m.TIPO_COMP || '') === 'ANULACION_REMITO_COMB'); });
+    var anu = {}; rmv.forEach(function(m) { if (String(m.TIPO_COMP) === 'ANULACION_REMITO_COMB') anu[String(m.ID_COMPROBANTE)] = 1; });
+    var sinF = rmv.filter(function(m) { return String(m.TIPO_COMP) === 'REMITO_COMB' && !anu[String(m.ID_COMPROBANTE)]; });
+    remSF = Math.round(sinF.reduce(function(t, m) { return t + (Number(m.IMPORTE) || 0); }, 0) * 100) / 100;
+    if (remSF > 0.005) remTxt = '<div style="margin-top:6px;font-size:12px">Remitos de combustible todavía sin factura del proveedor (no entran en este saldo; pasan a la deuda cuando llegue la factura): ' +
+      ccEsc(sinF.map(function(m) { return (m.NRO_COMP || '') + ' (' + fmt(m.IMPORTE) + ')'; }).join(', ')) + ' = <b>' + fmt(remSF) + '</b></div>';
+    sal = Math.round((sal - remSF) * 100) / 100;
+  }
+  var otros = Math.round((sal - (acum - f)) * 100) / 100;
   if (Math.abs(otros) > 0.005) {
     var chq = S.movs.filter(function(m) { return String(m[C.idEnt]) === String(id) && String(m.TIPO_COMP || '').indexOf('CHEQUE_RECHAZADO') === 0; }).map(function(m) { return 'cheque rechazado ' + (m.NRO_COMP || '') + ' (' + fmt(m.IMPORTE) + ')'; });
     otrosTxt = '<div style="margin-top:6px;font-size:12px">' + (otros > 0 ? 'Otros débitos de la cuenta' : 'Otros créditos de la cuenta') + (chq.length ? ' — ' + ccEsc(chq.join(', ')) : ' (ajustes)') + ': <b>' + fmt(Math.abs(otros)) + '</b></div>';
@@ -10766,7 +10779,7 @@ function ccSeccionDebe_(key, id, p, fav, hoy) {
     '<table><thead><tr><th>Comprobante</th><th>Número</th><th>Fecha</th><th class="n">Importe</th><th class="n">Pagado</th><th class="n">Saldo factura</th><th class="n">Saldo cuenta</th><th class="n">Días</th></tr></thead><tbody>' +
     (filas || '<tr><td colspan="8">No tiene facturas pendientes.</td></tr>') +
     '<tr class="tot"><td colspan="5"><b>Total facturas pendientes</b></td><td class="n"><b>' + fmt(acum) + '</b></td><td colspan="2"></td></tr></tbody></table>' +
-    otrosTxt + (f > 0.005 ? '<div style="margin-top:6px;font-size:12px">Pagos a cuenta sin aplicar a facturas: <b>' + fmt(f) + '</b></div>' : '') +
+    otrosTxt + remTxt + (f > 0.005 ? '<div style="margin-top:6px;font-size:12px">Pagos a cuenta sin aplicar a facturas: <b>' + fmt(f) + '</b></div>' : '') +
     '<div style="margin-top:6px;font-size:14px;font-weight:800">' + (neto > 0.005 ? (key === 'ctc' ? 'Saldo a cobrar: ' : 'Saldo a pagar: ') + fmt(neto) : (neto < -0.005 ? 'Saldo a favor: ' + fmt(-neto) : 'No debe nada')) + '</div>' };
 }
 // 15/12/2026 (Anibal): en el estado de cuenta de una estación de servicio con cuenta prepaga van los remitos de combustible:
