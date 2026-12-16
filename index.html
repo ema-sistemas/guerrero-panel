@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612161604';
+var EMA_BUILD = '202612161606';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -10801,7 +10801,7 @@ async function ctpRemitosHtml_(idProv) {
     var lst = g[k].slice().sort(function(a, b) { return (a.FECHA || 0) - (b.FECHA || 0); });
     return '<div style="font-size:12px;font-weight:800;margin:10px 0 4px">' + nomF(k) + (k ? '' : ' (es deuda hasta que llegue la factura)') + '</div>' +
       '<table><thead><tr><th>Fecha</th><th>Remito</th><th>Patente</th><th>Chofer</th><th class="n">Litros</th><th class="n">Importe</th></tr></thead><tbody>' +
-      lst.map(function(x) { return '<tr><td>' + (x.FECHA ? fmtD(x.FECHA) : '') + (x.HORA ? ' ' + ccEsc(x.HORA) : '') + '</td><td>' + ccEsc(x.NRO || '') + '</td><td>' + ccEsc(x.PATENTE || '') + '</td><td>' + ccEsc(x.CHOFER || '') + '</td><td class="n">' + fmtN(x.LITROS || 0) + '</td><td class="n">' + fmt(x.TOTAL || 0) + '</td></tr>'; }).join('') +
+      lst.map(function(x) { return '<tr><td>' + (x.FECHA ? fmtD(x.FECHA) : '') + (/^\d{1,2}:\d{2}/.test(String(x.HORA || '')) ? ' ' + ccEsc(String(x.HORA).slice(0, 5)) : '') + '</td><td>' + ccEsc(x.NRO || '') + '</td><td>' + ccEsc(x.PATENTE || '') + '</td><td>' + ccEsc(x.CHOFER || '') + '</td><td class="n">' + fmtN(x.LITROS || 0) + '</td><td class="n">' + fmt(x.TOTAL || 0) + '</td></tr>'; }).join('') +
       '</tbody></table>';
   }).join('');
   return '<div style="page-break-inside:avoid;margin-top:18px;border-top:2px solid #333;padding-top:8px"><div style="font-size:14px;font-weight:800">Remitos de combustible</div>' +
