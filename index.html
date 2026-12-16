@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpa161220261"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpa161220262"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612161547';
+var EMA_BUILD = '202612161550';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -6558,6 +6558,7 @@ async function vbGenerarRemito(id) {
     '<div class="sec-div">REMITOS YA ASOCIADOS</div>' +
     (r.REMITOS.length ? r.REMITOS.map(function(x) { return '<div class="flex jb" style="font-size:13px"><span><b>' + vEsc(x.NRO) + '</b> · ' + fmtD(x.FECHA) + ' · ' + (x.ORIGEN === 'PC_REMITO' ? 'producción' : 'mercadería') + ' · ' + vEsc(x.ESTADO.toLowerCase()) + '</span><span>' + x.UNIDADES + ' u.</span></div>'; }).join('') : '<div class="al al-w" style="font-size:13px">Esta factura todavía <b>no tiene ningún remito</b>.</div>') +
     (lotes ? '<div class="sec-div mt2">RECAPADOS FACTURADOS A CUENTA</div><div style="font-size:13px">Facturadas <b>' + lotes.CANTIDAD + '</b> · entregadas antes (sistema viejo) <b>' + lotes.PREVIAS + '</b>' + (lotes.PREVIAS_ESTADO === 'A_CONFIRMAR' ? ' <span class="badge b-warn">a confirmar</span>' : '') + ' · con remitos del sistema <b>' + lotes.ENTREGADAS + '</b> · <b>quedan ' + lotes.QUEDAN + '</b></div><div class="tdim" style="font-size:12px">Las cubiertas recapadas se entregan con el remito de producción (Producción → Entregas), que queda a cuenta de esta factura.</div>' : '') +
+    ((r.LIBRES || []).length ? '<div class="sec-div mt2">REMITOS DE ' + vEsc(r.CLIENTE) + ' SIN FACTURA ASOCIADA</div>' + r.LIBRES.map(function(x) { return '<div class="flex jb" style="font-size:13px;align-items:center;gap:8px;padding:2px 0"><span><b>' + vEsc(x.NRO) + '</b> · ' + fmtD(x.FECHA) + ' · ' + (x.ORIGEN === 'PRODUCCION' ? 'producción' : 'mercadería') + ' · ' + x.UNIDADES + ' u. · ' + vEsc(x.ESTADO.toLowerCase()) + '</span><button class="btn btn-xs btn-p" onclick="vrpAsociar(' + x.ID_REMITO + ', \'' + vEsc(x.NRO) + '\')"><i class="fas fa-link"></i> Asociar a esta factura</button></div>'; }).join('') : '') +
     '<div class="sec-div mt2">MERCADERÍA DE LA FACTURA</div>' +
     (r.ITEMS.length ? '<div class="tw"><table style="font-size:13px"><thead><tr><th>Artículo</th><th class="tr">Facturado</th><th class="tr">Entregado</th><th class="tr">Falta</th><th class="tr">Entregar ahora</th></tr></thead><tbody>' +
       r.ITEMS.map(function(i, k) { return '<tr><td>' + vEsc(i.NOMBRE) + '</td><td class="mono tr">' + i.FACT + '</td><td class="mono tr">' + i.ENTR + '</td><td class="mono tr" style="font-weight:700;color:' + (i.PEND > 0 ? 'var(--warn)' : 'var(--success)') + '">' + i.PEND + '</td>' +
@@ -6566,6 +6567,15 @@ async function vbGenerarRemito(id) {
     (hayPend ? '<div class="fr mt3"><div class="fg" style="max-width:170px"><label class="fl">Fecha de entrega</label><input id="vrp-fecha" class="fi" type="date" value="' + fechaISO(new Date()) + '"/></div><div class="fg"><label class="fl">Observación</label><input id="vrp-obs" class="fi" placeholder="Opcional"/></div></div>' +
       '<div class="tdim" style="font-size:12px">Para una entrega parcial, bajá las cantidades a lo que se lleva ahora. Lo que falte queda pendiente para otro remito.</div>' : '') +
     '</div><div class="mf"><button class="btn btn-s" onclick="closeModal()">Cerrar</button>' + (hayPend ? '<button class="btn btn-g" id="vrp-ok" onclick="vrpGenerar()"><i class="fas fa-truck"></i> Generar remito</button>' : '') + '</div>', 'md-lg');
+}
+async function vrpAsociar(idRem, nro) {
+  if (!(await uiConfirmar('Asociar el remito ' + nro + ' a ' + VRP_.NRO + ': cuenta como entregado de esta factura (el stock no se mueve de nuevo).'))) return;
+  try {
+    var r = await gsRun('gsVTA_RemitoAsociar', { ID_VENTA: VRP_.ID_VENTA, ID_REMITO: idRem });
+    if (!r || !r.ok) { toast((r && r.error) || 'No se pudo asociar', 'r2'); return; }
+    toast('Remito ' + r.NRO_REMITO + ' asociado a ' + r.COMPROBANTE + ' ✓', 'g');
+    closeModal(); vbGenerarRemito(VRP_.ID_VENTA);
+  } catch (e) { toast(e.message || e, 'r2'); }
 }
 async function vrpGenerar() {
   var items = [];
