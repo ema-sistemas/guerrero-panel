@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612170930';
+var EMA_BUILD = '202612170937';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -9110,23 +9110,33 @@ function combPreAviso() {
   return '<div class="content" style="padding-bottom:0">' + l.map(function(q) { return '<div class="al al-r" style="margin-bottom:6px"><i class="fas fa-triangle-exclamation"></i> ' + pcEsc(combPreTxtAviso(q)) + '</div>'; }).join('') + '</div>';
 }
 // 17/12/2026 (Anibal): PDF de la cuenta prepaga de una estación: último pago a cuenta, lo usado, y los remitos agrupados por factura
-function combPrePdf(idProv) {
+function combHora(h) { h = String(h || ''); return /^\d{1,2}:\d{2}/.test(h) ? h.slice(0, 5) : ''; }
+async function combPrePdf(idProv) {
   var d = CMB_.pre; if (!d || !d.ok) return;
   var q = d.CUENTAS.filter(function(x) { return String(x.ID_PROVEEDOR) === String(idProv); })[0]; if (!q) return;
+  var b = {}; try { b = await gsRun('gsBatchLoad', ['cta_cte_proveedores', 'compras_enc']); } catch (e) { b = {}; }
+  var ops = (b.cta_cte_proveedores || []).filter(function(m) { return String(m.ID_PROVEEDOR) === String(idProv) && String(m.TIPO_COMP || '') === 'ORDEN_PAGO'; }).sort(function(a, c) { return (+a.FECHA || 0) - (+c.FECHA || 0); });
+  var facs = (b.compras_enc || []).filter(function(c) { return String(c.ID_PROVEEDOR) === String(idProv) && String(c.ESTADO_COMPRA || '') !== 'ANULADA'; }).sort(function(a, c) { return (+a.FECHA_COMPRA || 0) - (+c.FECHA_COMPRA || 0); });
   var rem = q.REMITOS.filter(function(r) { return r.ESTADO !== 'ANULADO'; }), g = {}, orden = [];
   rem.forEach(function(r) { var k = r.FACTURA || ''; if (!g[k]) { g[k] = []; orden.push(k); } g[k].push(r); });
-  orden.sort(function(a, b) { return a === '' ? -1 : (b === '' ? 1 : 0); });
-  var tot = function(l, k) { return l.reduce(function(s, r) { return s + (+r[k] || 0); }, 0); };
-  var res = '<table><thead><tr><th>Último pago a cuenta</th><th class="n">Importe</th><th class="n">Usado desde ese pago</th><th class="n">Disponible</th><th class="n">Remitos sin factura</th></tr></thead><tbody><tr>' +
-    '<td>' + (q.ULTIMO_PAGO ? pcEsc(q.NRO_OP) + ' · ' + fmtD(q.FECHA_PAGO) : 'todavía no hay') + '</td><td class="n">' + fmt(q.ULTIMO_PAGO || 0) + '</td><td class="n">' + fmt(q.USADO) + ' (' + fmtN(q.LITROS) + ' L)</td><td class="n"><b>' + fmt(q.DISPONIBLE) + '</b></td><td class="n">' + fmt(q.SIN_FACTURA) + '</td></tr></tbody></table>';
+  orden.sort(function(a, c) { return a === '' ? -1 : (c === '' ? 1 : 0); });
+  var tot = function(l, k) { return l.reduce(function(s2, r) { return s2 + (+r[k] || 0); }, 0); };
+  var pend = facs.filter(function(c) { return (+c.SALDO_PAGO || 0) > 0.005; });
+  var res = '<table><thead><tr><th class="n">Facturas sin pagar</th><th class="n">Saldo de facturas</th><th class="n">Remitos sin factura</th>' + (q.ULTIMO_PAGO ? '<th>Último pago a cuenta</th><th class="n">Disponible</th>' : '') + '</tr></thead><tbody><tr>' +
+    '<td class="n">' + pend.length + '</td><td class="n"><b>' + fmt(tot(pend, 'SALDO_PAGO')) + '</b></td><td class="n">' + fmt(q.SIN_FACTURA) + '</td>' +
+    (q.ULTIMO_PAGO ? '<td>' + pcEsc(q.NRO_OP) + ' · ' + fmtD(q.FECHA_PAGO) + ' · ' + fmt(q.ULTIMO_PAGO) + '</td><td class="n">' + fmt(q.DISPONIBLE) + '</td>' : '') + '</tr></tbody></table>';
+  var hOps = '<h2>Órdenes de pago</h2>' + (ops.length ? '<table><thead><tr><th>Fecha</th><th>Orden de pago</th><th>Qué pagó</th><th class="n">Importe</th></tr></thead><tbody>' +
+    ops.map(function(m) { return '<tr><td>' + fmtD(m.FECHA) + '</td><td>' + pcEsc(m.NRO_COMP) + '</td><td style="font-size:10px">' + pcEsc(String(m.CONCEPTO || '').replace(/^Pago\s+\S+\s*/, '')) + '</td><td class="n">' + fmt(m.IMPORTE) + '</td></tr>'; }).join('') + '</tbody></table>' : '<p>No hay órdenes de pago.</p>');
+  var hFac = '<h2>Facturas</h2>' + (facs.length ? '<table><thead><tr><th>Fecha</th><th>Factura</th><th class="n">Total</th><th class="n">Pagado</th><th class="n">Saldo</th><th class="n">Remitos</th></tr></thead><tbody>' +
+    facs.map(function(c) { var nr = (g[c.NRO_FACTURA] || []).length; return '<tr><td>' + fmtD(c.FECHA_COMPRA) + '</td><td>' + pcEsc(c.NRO_FACTURA) + '</td><td class="n">' + fmt(c.TOTAL_COMPRA) + '</td><td class="n">' + fmt((+c.TOTAL_COMPRA || 0) - (+c.SALDO_PAGO || 0)) + '</td><td class="n">' + ((+c.SALDO_PAGO || 0) > 0.005 ? '<b>' + fmt(c.SALDO_PAGO) + '</b>' : 'pagada') + '</td><td class="n">' + (nr || '') + '</td></tr>'; }).join('') + '</tbody></table>' : '<p>No hay facturas.</p>');
   var det = orden.map(function(k) {
     var l = g[k];
-    return '<h2>' + (k ? 'Factura ' + pcEsc(k) : 'Sin factura todavía') + ' · ' + l.length + ' remito' + (l.length === 1 ? '' : 's') + ' · ' + fmtN(tot(l, 'LITROS')) + ' L · ' + fmt(tot(l, 'TOTAL')) + '</h2>' +
+    return '<h2>Remitos ' + (k ? 'de la factura ' + pcEsc(k) : 'sin factura todavía') + ' · ' + l.length + ' · ' + fmtN(tot(l, 'LITROS')) + ' L · ' + fmt(tot(l, 'TOTAL')) + '</h2>' +
       '<table><thead><tr><th>Fecha</th><th>Remito</th><th>Vehículo</th><th>Chofer</th><th class="n">Litros</th><th class="n">Total</th></tr></thead><tbody>' +
-      l.map(function(r) { return '<tr><td>' + fmtD(r.FECHA) + ' ' + pcEsc(String(r.HORA || '').slice(0, 5)) + '</td><td>' + pcEsc(r.NRO) + '</td><td>' + pcEsc(r.PATENTE) + '</td><td>' + pcEsc(r.CHOFER) + '</td><td class="n">' + fmtN(r.LITROS) + '</td><td class="n">' + fmt(r.TOTAL) + '</td></tr>'; }).join('') +
+      l.map(function(r) { return '<tr><td>' + fmtD(r.FECHA) + ' ' + combHora(r.HORA) + '</td><td>' + pcEsc(r.NRO) + '</td><td>' + pcEsc(r.PATENTE) + '</td><td>' + pcEsc(r.CHOFER) + '</td><td class="n">' + fmtN(r.LITROS) + '</td><td class="n">' + fmt(r.TOTAL) + '</td></tr>'; }).join('') +
       '<tr class="tot"><td colspan="4"><b>Total</b></td><td class="n"><b>' + fmtN(tot(l, 'LITROS')) + '</b></td><td class="n"><b>' + fmt(tot(l, 'TOTAL')) + '</b></td></tr></tbody></table>';
   }).join('');
-  pcImprimir('Cuenta ' + q.PROVEEDOR, pcEncImp('CUENTA PREPAGA DE COMBUSTIBLE', q.PROVEEDOR, 'Al ' + fmtD(Date.now())) + res + (det || '<p>Todavía no hay remitos.</p>'), false, 0, true);
+  pcImprimir('Cuenta ' + q.PROVEEDOR, pcEncImp('CUENTA DE COMBUSTIBLE', q.PROVEEDOR, 'Al ' + fmtD(Date.now())) + res + hOps + hFac + (det || '<p>Todavía no hay remitos.</p>'), false, 0, true);
 }
 function combPrepagas() {
   var mv = $id('pre-prov'), mo0 = mv && mv.closest ? mv.closest('.mo') : null; if (mo0) mo0.remove();   // al volver a dibujar, no queda una ventana encima de otra
@@ -9143,7 +9153,7 @@ function combPrepagas() {
       '<div class="tdim" style="font-size:12px">Autorizados: ' + (q.VEHICULOS.map(function(v) { return pcEsc(vehN[v] || v); }).join(' · ') || 'todos') + '</div>' +
       '<div style="font-size:12px;margin-top:4px">Remitos sin factura: <b>' + fmt(q.SIN_FACTURA) + '</b></div>' +
       (rem.length ? '<div class="tw" style="max-height:260px;overflow:auto;margin-top:6px"><table style="font-size:12px"><thead><tr><th></th><th>Fecha</th><th>Remito</th><th>Vehículo</th><th>Chofer</th><th class="tr">Litros</th><th class="tr">Total</th><th>Factura</th></tr></thead><tbody>' +
-        rem.map(function(r) { return '<tr><td>' + (r.FACTURA ? '' : '<input type="checkbox" class="pre-chk-' + q.ID_PROVEEDOR + '" value="' + r.ID + '" data-t="' + r.TOTAL + '" onchange="combPreSuma(' + q.ID_PROVEEDOR + ')">') + '</td><td class="mono">' + fmtD(r.FECHA) + ' ' + pcEsc(String(r.HORA || '').slice(0, 5)) + '</td><td>' + pcEsc(r.NRO) + '</td><td>' + pcEsc(r.PATENTE) + '</td><td>' + pcEsc(r.CHOFER) + '</td><td class="mono tr">' + fmtN(r.LITROS) + '</td><td class="mono tr">' + fmt(r.TOTAL) + '</td><td>' + pcEsc(r.FACTURA || '—') + '</td></tr>'; }).join('') +
+        rem.map(function(r) { return '<tr><td>' + (r.FACTURA ? '' : '<input type="checkbox" class="pre-chk-' + q.ID_PROVEEDOR + '" value="' + r.ID + '" data-t="' + r.TOTAL + '" onchange="combPreSuma(' + q.ID_PROVEEDOR + ')">') + '</td><td class="mono">' + fmtD(r.FECHA) + ' ' + combHora(r.HORA) + '</td><td>' + pcEsc(r.NRO) + '</td><td>' + pcEsc(r.PATENTE) + '</td><td>' + pcEsc(r.CHOFER) + '</td><td class="mono tr">' + fmtN(r.LITROS) + '</td><td class="mono tr">' + fmt(r.TOTAL) + '</td><td>' + pcEsc(r.FACTURA || '—') + '</td></tr>'; }).join('') +
         '</tbody></table></div>' +
         '<div class="fr" style="align-items:flex-end;flex-wrap:wrap;margin-top:6px"><div class="fg"><label class="fl">N° de la factura de la estación</label><input class="fi" id="pre-fac-' + q.ID_PROVEEDOR + '" placeholder="A-0001-00012345"></div>' +
         '<div class="fg"><span class="tdim" id="pre-sum-' + q.ID_PROVEEDOR + '" style="font-size:12px">Marcá los remitos que cubre la factura</span><br><button class="btn btn-p btn-sm" onclick="combPreFactura(' + q.ID_PROVEEDOR + ')">Anotar la factura en los remitos marcados</button></div></div>' +
