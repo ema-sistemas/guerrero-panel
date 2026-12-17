@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "fca171220261"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "fcc171220261"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612171005';
+var EMA_BUILD = '202612171045';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -7320,9 +7320,9 @@ async function vrlLotes() {
     var r = await gsRun('gsFP_Lotes'); if (!r || !r.ok || !(r.LOTES || []).length) { el.innerHTML = ''; return; }
     window.VRL_LOTES = r.LOTES;
     el.innerHTML = '<div class="card" style="margin-bottom:12px"><div class="fbar" style="padding:10px 12px"><b><i class="fas fa-boxes"></i> Facturas a cuenta (se entregan por remitos)</b></div><div class="tw"><table><thead><tr><th>Cliente</th><th>Factura</th><th class="tr">Facturadas</th><th class="tr">Entregadas antes del sistema</th><th class="tr">Entregadas en el sistema</th><th class="tr">Quedan</th><th>Remitos</th><th></th></tr></thead><tbody>' +
-      r.LOTES.map(function(l) {
-        var conf = l.PREVIAS_ESTADO === 'CONFIRMADO';
-        var q = '<b>' + vEsc(l.QUEDAN) + '</b>' + (conf ? '' : ' <span class="badge b-yellow" title="' + vEsc(l.PREVIAS_OBS) + '">a confirmar</span>') +
+      r.LOTES.slice().sort(function(a, c) { return (a.ESTADO === 'CERRADO' ? 1 : 0) - (c.ESTADO === 'CERRADO' ? 1 : 0); }).map(function(l) {
+        var cer = l.ESTADO === 'CERRADO', conf = cer || l.PREVIAS_ESTADO === 'CONFIRMADO';
+        var q = cer ? '<span class="badge b-gray" title="Cerrada: los remitos nuevos ya no se descuentan de esta factura">cerrada</span>' : '<b>' + vEsc(l.QUEDAN) + '</b>' + (conf ? '' : ' <span class="badge b-yellow" title="' + vEsc(l.PREVIAS_OBS) + '">a confirmar</span>') +
           (l.ALERTA === 'EXCEDIDO' ? ' <span class="badge b-red">se entregó de más</span>' : (l.ALERTA === 'POCAS' ? ' <span class="badge b-red">quedan pocas: facturar el lote siguiente</span>' : ''));
         var rem = (l.REMITOS || []).map(function(x) { return vEsc(x.NRO) + ' (' + vEsc(x.N) + ')'; }).join(', ') || '—';
         return '<tr><td>' + vEsc(l.CLIENTE) + '</td><td>' + vEsc(l.FACTURA) + '<div class="tdim" style="font-size:11px">' + (l.FECHA ? new Date(l.FECHA).toLocaleDateString('es-AR') : '') + '</div></td><td class="tr">' + vEsc(l.CANTIDAD) + '</td>' +
