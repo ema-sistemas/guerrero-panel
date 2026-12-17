@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "fcf171220261"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "fcg171220261"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612171445';
+var EMA_BUILD = '202612171530';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -16357,15 +16357,15 @@ function pcMatPintar(r, sinMover) {
     '<div class="tw"><table style="font-size:12px"><thead><tr><th>Material</th><th class="tr">Hace falta</th><th class="tr">Stock en sistema</th><th>¿Hay en la planta?</th></tr></thead><tbody>' +
     r.LINEAS.map(function(x) {
       var c = '', u = porDe[x.ID_INSUMO];
-      if (x.TIPO === 'HERRAMENTAL') c = x.FALTA ? '<span style="color:#b91c1c">Faltan piezas: dalas de alta en Herramental o sacá cubiertas de la carga</span>' : '<span class="tdim">piezas disponibles</span>';
+      if (x.TIPO === 'HERRAMENTAL') { var okH = PC_.matDec[x.ID_INSUMO] === 'HAY'; c = x.AVISO ? '<div class="flex gap2" style="align-items:center;flex-wrap:wrap"><button class="btn btn-xs ' + (okH ? 'btn-g' : 'btn-s') + '" onclick="PC_.matDec[\'' + pcEsc(x.ID_INSUMO) + '\']=' + (okH ? "''" : "'HAY'") + ';pcMatPintar(PC_.matRes)">✓ Hay</button><span style="color:#b45309;font-size:11px">' + pcEsc(x.AVISO) + '</span></div>' : '<span class="tdim">piezas disponibles</span>'; }
       else if (x.TIPO === 'RECETA') c = '<span style="color:#b91c1c">Corregir la receta</span>';
       else if (u) c = '<span class="badge b-blue">↺ en lugar de ' + pcEsc(u.DE_NOMBRE) + '</span>' + (PC_.altsMot[u.DE] ? ' <span class="tdim">' + pcEsc(PC_.altsMot[u.DE]) + '</span>' : '') + ' <a href="#" onclick="delete PC_.alts[\'' + pcEsc(u.DE) + '\'];delete PC_.altsMot[\'' + pcEsc(u.DE) + '\'];pcMateriales();return false">quitar</a>';
       else {
         var ok = PC_.matDec[x.ID_INSUMO] === 'HAY' && !x.FALTA;
         c = '<div class="flex gap2" style="align-items:center;flex-wrap:wrap">' + (x.FALTA ? '' : '<button class="btn btn-xs ' + (ok ? 'btn-g' : 'btn-s') + '" onclick="PC_.matDec[\'' + pcEsc(x.ID_INSUMO) + '\']=' + (ok ? "''" : "'HAY'") + ';pcMatPintar(PC_.matRes)">✓ Hay</button>') +
-          ((x.ALTERNATIVAS || []).length ? '<select class="fi pc-alt" data-de="' + pcEsc(x.ID_INSUMO) + '" style="min-width:200px;max-width:260px"><option value="">↺ Reemplazar en todas por…</option>' + x.ALTERNATIVAS.map(function(a) { return '<option value="' + pcEsc(a.ID_INSUMO) + '">' + pcEsc(a.NOMBRE) + ' · stock ' + f(a.HAY) + ' ' + pcEsc(a.UNIDAD) + '</option>'; }).join('') + '</select>' : (x.FALTA ? '<span style="color:#b91c1c">Sin reemplazo posible: hay que comprarlo</span>' : '')) + '</div>';
+          ((x.ALTERNATIVAS || []).length ? '<select class="fi pc-alt" data-de="' + pcEsc(x.ID_INSUMO) + '" style="min-width:200px;max-width:260px"><option value="">↺ Reemplazar en todas por…</option>' + x.ALTERNATIVAS.map(function(a) { return '<option value="' + pcEsc(a.ID_INSUMO) + '">' + pcEsc(a.NOMBRE) + ' · stock ' + f(a.HAY) + ' ' + pcEsc(a.UNIDAD) + '</option>'; }).join('') + '</select>' : (x.FALTA ? '<span style="color:#b91c1c">Sin reemplazo posible: hay que comprarlo</span>' : '')) + (x.AVISO ? '<span style="color:#b45309;font-size:11px">' + pcEsc(x.AVISO) + '</span>' : '') + '</div>';
       }
-      var hecho = x.TIPO === 'INSUMO' && (u || (PC_.matDec[x.ID_INSUMO] === 'HAY' && !x.FALTA));
+      var hecho = (x.TIPO === 'INSUMO' || (x.TIPO === 'HERRAMENTAL' && x.AVISO)) && (u || (PC_.matDec[x.ID_INSUMO] === 'HAY' && !x.FALTA));
       return '<tr' + (x.FALTA ? ' style="background:#fee2e2"' : hecho ? ' style="background:#f0fdf4"' : '') + '><td>' + pcEsc(x.NOMBRE) + (x.TIPO === 'HERRAMENTAL' ? ' <span class="tdim">(piezas)</span>' : '') + '</td><td class="tr">' + f(x.NECESITA) + ' ' + pcEsc(x.UNIDAD) + '</td><td class="tr">' + f(x.HAY) + (x.FALTA ? ' <b style="color:#b91c1c">(faltan ' + f(x.FALTA) + ')</b>' : '') + '</td><td>' + c + '</td></tr>'; }).join('') + '</tbody></table></div>';
   el.querySelectorAll('.pc-alt').forEach(function(sel) { sel.onchange = function() { var v = this.value; if (v) pcMtTodas(this.dataset.de, v, this); }; });
   pcMtRefrescar();
@@ -16439,7 +16439,7 @@ async function pcMtTodas(id, por, sel) {
 function pcMatPend(r) {
   if (!r) return 1;
   var por = {}; (r.USADAS || []).forEach(function(u) { por[u.POR] = 1; });
-  return r.LINEAS.filter(function(x) { return x.TIPO === 'INSUMO' && !por[x.ID_INSUMO] && !(PC_.matDec && PC_.matDec[x.ID_INSUMO] === 'HAY' && !x.FALTA); }).length;
+  return r.LINEAS.filter(function(x) { return (x.TIPO === 'INSUMO' || (x.TIPO === 'HERRAMENTAL' && x.AVISO)) && !por[x.ID_INSUMO] && !(PC_.matDec && PC_.matDec[x.ID_INSUMO] === 'HAY' && !x.FALTA); }).length;
 }
 // ── Preparación de la carga: por estación, lo que la receta prevé (con las alternativas de la carga). Lo que se pesa, con cuánto retirar. ──
 async function pcPrep(id) {
