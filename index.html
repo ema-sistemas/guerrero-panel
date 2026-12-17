@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612171045';
+var EMA_BUILD = '202612171050';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -7334,9 +7334,9 @@ async function vrlLotes() {
 // 17/12/2026 (Anibal): PDF de una factura a cuenta con todos sus remitos y las cubiertas de cada uno
 function vrlLotePdf(idFc) {
   var l = (window.VRL_LOTES || []).filter(function(x) { return String(x.ID_FC) === String(idFc); })[0]; if (!l) return;
-  var lista = VRL_.lista || window.VR_LISTA || [], conf = l.PREVIAS_ESTADO === 'CONFIRMADO';
-  var res = '<table><thead><tr><th class="n">Facturadas</th><th class="n">Entregadas antes del sistema</th><th class="n">Entregadas con remitos</th><th class="n">Quedan por entregar</th></tr></thead><tbody><tr>' +
-    '<td class="n">' + l.CANTIDAD + '</td><td class="n">' + l.PREVIAS + (conf ? '' : ' (a confirmar)') + '</td><td class="n">' + l.ENTREGADAS + '</td><td class="n"><b>' + l.QUEDAN + '</b></td></tr></tbody></table>';
+  var lista = VRL_.lista || window.VR_LISTA || [], conf = l.PREVIAS_ESTADO === 'CONFIRMADO', cer = l.ESTADO === 'CERRADO';
+  var res = '<table><thead><tr><th class="n">Facturadas</th><th class="n">Entregadas antes del sistema</th><th class="n">Entregadas con remitos</th><th class="n">' + (cer ? 'Estado' : 'Quedan por entregar') + '</th></tr></thead><tbody><tr>' +
+    '<td class="n">' + l.CANTIDAD + '</td><td class="n">' + l.PREVIAS + (conf ? '' : (cer ? ' (sin comprobante)' : ' (a confirmar)')) + '</td><td class="n">' + l.ENTREGADAS + '</td><td class="n"><b>' + (cer ? 'CERRADA: no recibe más remitos' : l.QUEDAN) + '</b></td></tr></tbody></table>';
   var rems = (l.REMITOS || []).map(function(r) {
     var x = lista.filter(function(y) { return y.NRO === r.NRO; })[0] || {}, cubs = (x.CUBS || []).filter(function(t) { return t.RESULTADO === 'TERMINADA' || !t.RESULTADO; });
     return '<h2>Remito ' + vEsc(r.NRO) + ' · ' + fmtD(r.FECHA) + ' · ' + r.N + ' cubierta' + (r.N === 1 ? '' : 's') + (x.ESTADO ? ' · ' + vEsc(String(x.ESTADO).toLowerCase()) : '') + '</h2>' +
