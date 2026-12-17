@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpa161220262"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "dbo171220261"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612161606';
+var EMA_BUILD = '202612170907';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -9612,7 +9612,7 @@ function chBotones(c) {
   var b = [], id = chEsc(c.ID_CHEQUE);
   function btn(cls, fn, ic, tit) { b.push('<button class="btn btn-xs ' + cls + '" onclick="' + fn + '(\'' + id + '\')" title="' + tit + '"><i class="fas fa-' + ic + '"></i></button>'); }
   btn('btn-info', 'chVerDetalle', 'eye', 'Ver');
-  if (c.TIPO_ORIGEN === 'TERCERO' && c.ESTADO === 'EN_CARTERA') { btn('btn-w', 'chModalDepositar', 'university', 'Depositar'); btn('btn-g', 'chModalVentanilla', 'money-bill', 'Cobrado por ventanilla'); btn('btn-purple', 'dcAbrir', 'percent', 'Descontar en financiera (liquidación)'); }
+  if (c.TIPO_ORIGEN === 'TERCERO' && c.ESTADO === 'EN_CARTERA') { btn('btn-w', 'chModalDepositar', 'university', 'Depositar'); btn('btn-g', 'chModalVentanilla', 'money-bill', 'Cobrado por ventanilla'); btn('btn-purple', 'dcAbrir', 'percent', 'Descontar en financiera (liquidación)'); btn('btn-p', 'dbAbrir', 'file-invoice-dollar', 'Descontar en Inviu / banco (con boleto)'); }
   if (c.TIPO_ORIGEN === 'TERCERO' && c.ESTADO === 'DEPOSITADO') { btn('btn-g', 'chModalAcreditar', 'check', 'Acreditado'); btn('btn-d', 'chModalRechazar', 'times', 'Rechazado'); }
   if (c.TIPO_ORIGEN === 'TERCERO' && c.ESTADO === 'ENDOSADO') btn('btn-d', 'chModalRechazar', 'times', 'Rechazado por el proveedor');
   if (c.TIPO_ORIGEN === 'TERCERO' && c.ESTADO === 'DESCONTADO') btn('btn-d', 'chModalRechazar', 'times', 'Rechazado (pagar ahora o queda como deuda con la financiera)');
@@ -9703,6 +9703,45 @@ async function chEjecutar(id, accion) {
     var r = await gsRun('gsCHQ_Accion', id, accion, d);
     if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r2'); if (b) b.disabled = false; return; }
     toast('Cheque ' + r.NRO_CHEQUE + ': ' + r.DETALLE + ' ✓', 'g');
+    chLimpiarCache(); closeModal(); renderCheques();
+  } catch (e) { toast('Error: ' + (e.message || e), 'r2'); if (b) b.disabled = false; }
+}
+
+// ── 17/12/2026: descuento en Inviu o banco con boleto (vía 1). Se copian los números del boleto, en el mismo orden ──
+var DB_CAMPOS = [['INTERES', 'Interés'], ['ARANCEL', 'Arancel'], ['DERECHOS', 'Impuestos / Derechos de mercado'], ['IVA_ARANCEL', 'IVA s/Arancel'], ['IVA_DERECHOS', 'IVA s/D. Mercado'], ['PERCEP_IIBB', 'Percepciones IIBB'], ['PERCEP_IVA', 'Percepciones RG 1603']];
+function dbNum(v) { var s = String(v == null ? '' : v).replace(/\$|ARS|\s/gi, ''); if (s.indexOf(',') !== -1) s = s.replace(/\./g, '').replace(',', '.'); var n = parseFloat(s); return isNaN(n) ? 0 : Math.round(n * 100) / 100; }
+function dbAbrir(id) {
+  var c = chBuscar(id); if (!c) return;
+  var sel = ''; _CHQ.CAJAS.forEach(function(k) { if (!sel && /INVIU/i.test(k.CAJA_DESC)) sel = k.ID_CAJA; });
+  var inp = function(k, l, ph) { return '<div class="fg"><label class="fl">' + l + '</label><input id="db-' + k + '" class="fi" inputmode="decimal" placeholder="' + (ph || '0,00') + '" oninput="dbCalc(' + chNum(c.IMPORTE) + ')"></div>'; };
+  showModal('<div class="mh"><span class="mt">Descontar en Inviu / banco (con boleto)</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2">' + chResumen(c) +
+    '<div class="al al-b mb3" style="font-size:12px">Copiá los números del boleto, en el mismo orden. Los que vienen en 0 dejalos vacíos. El sistema controla que dé el neto del boleto.</div>' +
+    '<div class="g2">' + chCampoCaja('Cuenta donde entra la plata', sel) + '<div class="fg mb3"><label class="fl">N° de boleto *</label><input id="db-BOLETO" class="fi" placeholder="Ej: 4380946"></div></div>' +
+    '<div class="fg mb3"><label class="fl">Fecha de liquidación *</label><input id="db-FECHA" class="fi" type="date" value="' + chHoyISO() + '"></div>' +
+    '<div class="g2">' + DB_CAMPOS.map(function(x) { return inp(x[0], x[1]); }).join('') + '</div>' +
+    '<div class="fg mt2"><label class="fl">Neto a cobrar (lo que dice el boleto) *</label><input id="db-NETO" class="fi" inputmode="decimal" oninput="dbCalc(' + chNum(c.IMPORTE) + ')"></div>' +
+    '<div id="db-res" class="mt2"></div></div>' +
+    '<div class="mf"><button class="btn btn-s" onclick="closeModal()">Cancelar</button><button class="btn btn-p" id="db-btn" onclick="dbGuardar(\'' + chEsc(c.ID_CHEQUE) + '\',' + chNum(c.IMPORTE) + ')" disabled><i class="fas fa-check"></i> Descontar</button></div>');
+}
+function dbCalc(imp) {
+  var costo = 0; DB_CAMPOS.forEach(function(x) { costo += dbNum($v('db-' + x[0])); }); costo = Math.round(costo * 100) / 100;
+  var calc = Math.round((imp - costo) * 100) / 100, neto = dbNum($v('db-NETO')), e = $id('db-res'), b = $id('db-btn'), ok = neto > 0 && Math.abs(calc - neto) <= 0.05;
+  var iva = Math.round((dbNum($v('db-IVA_ARANCEL')) + dbNum($v('db-IVA_DERECHOS'))) * 100) / 100;
+  if (e) e.innerHTML = '<div class="al ' + (ok ? 'al-g' : (neto > 0 ? 'al-r' : 'al-w')) + '" style="font-size:13px">Cheque ' + fmt(imp) + ' − costo ' + fmt(costo) + ' = <b>' + fmt(calc) + '</b>' +
+    (neto > 0 ? (ok ? ' ✓ coincide con el boleto' : ' · el boleto dice ' + fmt(neto) + ': revisá los números') : '') +
+    (ok ? '<div style="font-size:12px;margin-top:4px">Entra ' + fmt(neto) + ' a la cuenta · gasto financiero ' + fmt(costo) + (iva > 0 ? ' · IVA crédito fiscal ' + fmt(iva) + ' al libro de IVA compras' : '') + '</div>' : '') + '</div>';
+  if (b) b.disabled = !ok;
+}
+async function dbGuardar(id, imp) {
+  var d = { ID_CAJA: $v('ch-ac-caja'), BOLETO: ($v('db-BOLETO') || '').trim(), FECHA: $v('db-FECHA'), NETO: dbNum($v('db-NETO')) };
+  DB_CAMPOS.forEach(function(x) { d[x[0]] = dbNum($v('db-' + x[0])); });
+  if (!d.ID_CAJA) { toast('Elegí la cuenta', 'r2'); return; }
+  if (!d.BOLETO) { toast('Poné el número de boleto', 'r2'); return; }
+  var b = $id('db-btn'); if (b) b.disabled = true;
+  try {
+    var r = await gsRun('gsCHQ_DescBoleto', id, d);
+    if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r2'); if (b) b.disabled = false; return; }
+    toast('Cheque ' + r.NRO_CHEQUE + ' descontado: entraron ' + fmt(r.NETO) + (r.IVA > 0 ? ' · IVA ' + fmt(r.IVA) + ' al libro' : '') + ' ✓', 'g');
     chLimpiarCache(); closeModal(); renderCheques();
   } catch (e) { toast('Error: ' + (e.message || e), 'r2'); if (b) b.disabled = false; }
 }
