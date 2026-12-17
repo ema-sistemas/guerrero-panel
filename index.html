@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612170915';
+var EMA_BUILD = '202612170930';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -7327,9 +7327,24 @@ async function vrlLotes() {
         var rem = (l.REMITOS || []).map(function(x) { return vEsc(x.NRO) + ' (' + vEsc(x.N) + ')'; }).join(', ') || '—';
         return '<tr><td>' + vEsc(l.CLIENTE) + '</td><td>' + vEsc(l.FACTURA) + '<div class="tdim" style="font-size:11px">' + (l.FECHA ? new Date(l.FECHA).toLocaleDateString('es-AR') : '') + '</div></td><td class="tr">' + vEsc(l.CANTIDAD) + '</td>' +
           '<td class="tr">' + vEsc(l.PREVIAS) + (conf ? '' : ' <span class="badge b-yellow">a confirmar</span>') + '</td><td class="tr">' + vEsc(l.ENTREGADAS) + '</td><td class="tr">' + q + '</td><td style="font-size:12px">' + rem + '</td>' +
-          '<td>' + (conf ? '' : '<button class="btn btn-s" onclick="vrlLotePrevias(' + l.ID_FC + ')"><i class="fas fa-check"></i> Confirmar entregas anteriores</button>') + '</td></tr>';
+          '<td style="white-space:nowrap"><button class="btn btn-p btn-xs" onclick="vrlLotePdf(' + l.ID_FC + ')"><i class="fas fa-file-pdf"></i> PDF</button> ' + (conf ? '' : '<button class="btn btn-s btn-xs" onclick="vrlLotePrevias(' + l.ID_FC + ')"><i class="fas fa-check"></i> Confirmar entregas anteriores</button>') + '</td></tr>';
       }).join('') + '</tbody></table></div></div>';
   } catch (e) { el.innerHTML = ''; }
+}
+// 17/12/2026 (Anibal): PDF de una factura a cuenta con todos sus remitos y las cubiertas de cada uno
+function vrlLotePdf(idFc) {
+  var l = (window.VRL_LOTES || []).filter(function(x) { return String(x.ID_FC) === String(idFc); })[0]; if (!l) return;
+  var lista = VRL_.lista || window.VR_LISTA || [], conf = l.PREVIAS_ESTADO === 'CONFIRMADO';
+  var res = '<table><thead><tr><th class="n">Facturadas</th><th class="n">Entregadas antes del sistema</th><th class="n">Entregadas con remitos</th><th class="n">Quedan por entregar</th></tr></thead><tbody><tr>' +
+    '<td class="n">' + l.CANTIDAD + '</td><td class="n">' + l.PREVIAS + (conf ? '' : ' (a confirmar)') + '</td><td class="n">' + l.ENTREGADAS + '</td><td class="n"><b>' + l.QUEDAN + '</b></td></tr></tbody></table>';
+  var rems = (l.REMITOS || []).map(function(r) {
+    var x = lista.filter(function(y) { return y.NRO === r.NRO; })[0] || {}, cubs = (x.CUBS || []).filter(function(t) { return t.RESULTADO === 'TERMINADA' || !t.RESULTADO; });
+    return '<h2>Remito ' + vEsc(r.NRO) + ' · ' + fmtD(r.FECHA) + ' · ' + r.N + ' cubierta' + (r.N === 1 ? '' : 's') + (x.ESTADO ? ' · ' + vEsc(String(x.ESTADO).toLowerCase()) : '') + '</h2>' +
+      (cubs.length ? '<table><thead><tr><th>#</th><th>Marca grabada</th><th>DOT</th><th>Fabricante</th><th>Medida</th><th>Trabajo</th></tr></thead><tbody>' +
+        cubs.map(function(t, i) { return '<tr><td>' + (i + 1) + '</td><td>' + vEsc(t.MARCA || '—') + '</td><td>' + vEsc(t.DOT || 'NO INFORMADO') + '</td><td>' + vEsc(t.FABRICANTE || '') + '</td><td>' + vEsc(t.MEDIDA || '') + '</td><td>' + vEsc(t.TRABAJO || '') + '</td></tr>'; }).join('') + '</tbody></table>' : '');
+  }).join('');
+  pcImprimir('Factura a cuenta ' + l.FACTURA + ' ' + l.CLIENTE, pcEncImp('FACTURA A CUENTA', l.CLIENTE, 'Factura ' + l.FACTURA + (l.FECHA ? ' del ' + fmtD(l.FECHA) : '') + ' · al ' + fmtD(Date.now())) + res +
+    (rems || '<p>Todavía no hay remitos asociados a esta factura.</p>') + (conf ? '' : '<p class="nota">Entregadas antes del sistema: ' + vEsc(l.PREVIAS_OBS || '') + '</p>'), false, 0, true);
 }
 async function vrlLotePrevias(idFc) {
   var l = (window.VRL_LOTES || []).filter(function(x) { return String(x.ID_FC) === String(idFc); })[0]; if (!l) return;
@@ -9094,6 +9109,25 @@ function combPreAviso() {
   var l = combPreCuentas().filter(function(q) { return q.AVISO; }); if (!l.length) return '';
   return '<div class="content" style="padding-bottom:0">' + l.map(function(q) { return '<div class="al al-r" style="margin-bottom:6px"><i class="fas fa-triangle-exclamation"></i> ' + pcEsc(combPreTxtAviso(q)) + '</div>'; }).join('') + '</div>';
 }
+// 17/12/2026 (Anibal): PDF de la cuenta prepaga de una estación: último pago a cuenta, lo usado, y los remitos agrupados por factura
+function combPrePdf(idProv) {
+  var d = CMB_.pre; if (!d || !d.ok) return;
+  var q = d.CUENTAS.filter(function(x) { return String(x.ID_PROVEEDOR) === String(idProv); })[0]; if (!q) return;
+  var rem = q.REMITOS.filter(function(r) { return r.ESTADO !== 'ANULADO'; }), g = {}, orden = [];
+  rem.forEach(function(r) { var k = r.FACTURA || ''; if (!g[k]) { g[k] = []; orden.push(k); } g[k].push(r); });
+  orden.sort(function(a, b) { return a === '' ? -1 : (b === '' ? 1 : 0); });
+  var tot = function(l, k) { return l.reduce(function(s, r) { return s + (+r[k] || 0); }, 0); };
+  var res = '<table><thead><tr><th>Último pago a cuenta</th><th class="n">Importe</th><th class="n">Usado desde ese pago</th><th class="n">Disponible</th><th class="n">Remitos sin factura</th></tr></thead><tbody><tr>' +
+    '<td>' + (q.ULTIMO_PAGO ? pcEsc(q.NRO_OP) + ' · ' + fmtD(q.FECHA_PAGO) : 'todavía no hay') + '</td><td class="n">' + fmt(q.ULTIMO_PAGO || 0) + '</td><td class="n">' + fmt(q.USADO) + ' (' + fmtN(q.LITROS) + ' L)</td><td class="n"><b>' + fmt(q.DISPONIBLE) + '</b></td><td class="n">' + fmt(q.SIN_FACTURA) + '</td></tr></tbody></table>';
+  var det = orden.map(function(k) {
+    var l = g[k];
+    return '<h2>' + (k ? 'Factura ' + pcEsc(k) : 'Sin factura todavía') + ' · ' + l.length + ' remito' + (l.length === 1 ? '' : 's') + ' · ' + fmtN(tot(l, 'LITROS')) + ' L · ' + fmt(tot(l, 'TOTAL')) + '</h2>' +
+      '<table><thead><tr><th>Fecha</th><th>Remito</th><th>Vehículo</th><th>Chofer</th><th class="n">Litros</th><th class="n">Total</th></tr></thead><tbody>' +
+      l.map(function(r) { return '<tr><td>' + fmtD(r.FECHA) + ' ' + pcEsc(String(r.HORA || '').slice(0, 5)) + '</td><td>' + pcEsc(r.NRO) + '</td><td>' + pcEsc(r.PATENTE) + '</td><td>' + pcEsc(r.CHOFER) + '</td><td class="n">' + fmtN(r.LITROS) + '</td><td class="n">' + fmt(r.TOTAL) + '</td></tr>'; }).join('') +
+      '<tr class="tot"><td colspan="4"><b>Total</b></td><td class="n"><b>' + fmtN(tot(l, 'LITROS')) + '</b></td><td class="n"><b>' + fmt(tot(l, 'TOTAL')) + '</b></td></tr></tbody></table>';
+  }).join('');
+  pcImprimir('Cuenta ' + q.PROVEEDOR, pcEncImp('CUENTA PREPAGA DE COMBUSTIBLE', q.PROVEEDOR, 'Al ' + fmtD(Date.now())) + res + (det || '<p>Todavía no hay remitos.</p>'), false, 0, true);
+}
 function combPrepagas() {
   var mv = $id('pre-prov'), mo0 = mv && mv.closest ? mv.closest('.mo') : null; if (mo0) mo0.remove();   // al volver a dibujar, no queda una ventana encima de otra
   var d = CMB_.pre; if (!d || !d.ok) { toast('No se pudieron leer las cuentas prepagas', 'r2'); return; }
@@ -9113,7 +9147,7 @@ function combPrepagas() {
         '</tbody></table></div>' +
         '<div class="fr" style="align-items:flex-end;flex-wrap:wrap;margin-top:6px"><div class="fg"><label class="fl">N° de la factura de la estación</label><input class="fi" id="pre-fac-' + q.ID_PROVEEDOR + '" placeholder="A-0001-00012345"></div>' +
         '<div class="fg"><span class="tdim" id="pre-sum-' + q.ID_PROVEEDOR + '" style="font-size:12px">Marcá los remitos que cubre la factura</span><br><button class="btn btn-p btn-sm" onclick="combPreFactura(' + q.ID_PROVEEDOR + ')">Anotar la factura en los remitos marcados</button></div></div>' +
-        '<div class="tdim" style="font-size:11px">La factura de la estación no se carga en Compras: ya está en la cuenta por sus remitos (si no, se contaría dos veces).</div>'
+        '<div class="tdim" style="font-size:11px">La factura de la estación no se carga en Compras: ya está en la cuenta por sus remitos (si no, se contaría dos veces).</div>' + '<div class="mt2"><button class="btn btn-p btn-sm" onclick="combPrePdf(' + q.ID_PROVEEDOR + ')"><i class="fas fa-file-pdf"></i> PDF de la cuenta (pagos, facturas y remitos)</button></div>'
         : '<div class="tdim" style="font-size:12px;margin-top:6px">Todavía no hay remitos a cuenta.</div>') +
       '</div></div>';
   }).join('');
