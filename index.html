@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612191010';
+var EMA_BUILD = '202612191030';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -28121,14 +28121,6 @@ async function guardarObjetivo() {
 }
 
 async function renderAnalisisClientes() {
-  var _stores=['ventas_enc','clientes'];
-  var _b;
-  if(isGsMode()){
-    _b=await gsRun('gsBatchLoad',_stores);
-  } else {
-    var _pa=await Promise.all(_stores.map(function(s){return ADB.getAll(s);}));
-    _b={}; _stores.forEach(function(s,i){_b[s]=_pa[i];});
-  }
 
   var el = $id('page-clientes-analisis');
   if (!el) return;
@@ -28145,13 +28137,15 @@ async function renderAnalisisClientes() {
     var ventas = _bAC['ventas_enc']||[];
     var clientes = _bAC['clientes']||[];
     var cm = {};
-    clientes.forEach(function(c) { cm[c.ID_CLIENTE] = { nombre: (c.APELLIDO || '') + ' ' + (c.NOMBRE || ''), tel: c.TELEFONO || '' }; });
+    var cmN = {}; clientes.forEach(function(c) { cmN[String(c.ID_CLIENTE)] = c; });
+    clientes.forEach(function(c) { cm[c.ID_CLIENTE] = { nombre: rptNomCli(cmN, c.ID_CLIENTE), tel: c.TELEFONO || '' }; });
     var porCli = {};
-    ventas.forEach(function(v) {
+    // 19/12/2026: sin anuladas ni deudas de la conciliación; facturas sin IVA, venta en negro por lo cobrado, NC restan
+    ventas.filter(rptEsVenta).forEach(function(v) {
       var k = v.CLIENTE || 'sin-cliente';
       if (!porCli[k]) porCli[k] = { total: 0, cant: 0, fechas: [] };
-      porCli[k].total += v.TOTAL_VENTA || 0;
-      porCli[k].cant++;
+      porCli[k].total += rptNetoVenta(v);
+      if (String(v.TIPO_COMP || '').indexOf('NC') !== 0) porCli[k].cant++;
       porCli[k].fechas.push(v.FECHA || 0);
     });
     var arr = Object.entries(porCli).map(function(e) {
