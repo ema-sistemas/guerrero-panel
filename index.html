@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612191135';
+var EMA_BUILD = '202612191145';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -9689,7 +9689,7 @@ function renderChequesUI() {
     '<input id="ch-fil-imp" class="fi tr" style="width:130px" placeholder="Importe exacto" oninput="_chPage=1;chAplicarFiltros()"/>' +
     '<input id="ch-fil-nro" class="fi" style="width:130px" placeholder="N° de cheque" oninput="_chPage=1;chAplicarFiltros()"/>' +
     '<input id="ch-fil-cli" class="fi" style="width:190px" list="ch-dl-cli" placeholder="Cliente / proveedor" oninput="_chPage=1;chAplicarFiltros()"/><datalist id="ch-dl-cli">' + (function() { var u = {}; _CHQ.CHEQUES.forEach(function(c) { [c.CLIENTE, c.PROVEEDOR, c.TITULAR].forEach(function(x) { if (x) u[String(x)] = 1; }); }); return Object.keys(u).sort().map(function(x) { return '<option value="' + chEsc(x) + '">'; }).join(''); })() + '</datalist>' +
-    '<select id="ch-fil-banco" class="fs" style="width:150px" onchange="_chPage=1;chAplicarFiltros()"><option value="">Todos los bancos</option>' + (function() { var u = {}; _CHQ.CHEQUES.forEach(function(c) { var b = String(c.NOMBRE_BANCO || '').trim().toUpperCase(); if (b) u[b] = 1; }); return Object.keys(u).sort().map(function(x) { return '<option value="' + chEsc(x) + '">' + chEsc(x) + '</option>'; }).join(''); })() + '</select>' +
+    '<select id="ch-fil-banco" class="fs" style="width:150px" onchange="_chPage=1;chAplicarFiltros()"><option value="">Todos los bancos</option>' + (function() { var u = {}; _CHQ.CHEQUES.forEach(function(c) { var b = chBancoKey(c.NOMBRE_BANCO); if (b) u[b] = 1; }); return Object.keys(u).sort().map(function(x) { return '<option value="' + chEsc(x) + '">' + chEsc(x) + '</option>'; }).join(''); })() + '</select>' +
     '<select id="ch-fil-tipo" class="fs" style="width:130px" onchange="_chPage=1;chAplicarFiltros()"><option value="">Papel y e-cheq</option><option value="IMPRESO">Papel</option><option value="ECHEQ">e-cheq</option></select>' +
     '<select id="ch-fil-estado" class="fs" style="width:160px" onchange="_chPage=1;chAplicarFiltros()"><option value="">Vigentes</option><option value="*">Todos</option>' +
     Object.keys(CHQ_EST_TXT).map(function(k) { return '<option value="' + k + '">' + CHQ_EST_TXT[k] + '</option>'; }).join('') + '</select>' +
@@ -9702,6 +9702,13 @@ function renderChequesUI() {
   chAplicarFiltros();
 }
 // 19/12/2026 (Anibal): buscador de cheques por cualquier dato: N°, banco, librador, CUIT, cliente, proveedor, importe (con o sin puntos), fecha (dd/mm/aaaa), observaciones
+// 19/12/2026: el mismo banco está escrito de varias formas (MACRO, BANCO MACRO S.A., CREDICCOP…): el filtro los junta
+function chBancoKey(b) {
+  var t = String(b || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  var m = [['CREDIC', 'CREDICOOP'], ['MACRO', 'MACRO'], ['GALICIA', 'GALICIA'], ['NACION', 'NACION'], ['SANTANDER', 'SANTANDER'], ['SUPERV', 'SUPERVIELLE'], ['MASVENTAS', 'MASVENTAS'], ['BBVA', 'BBVA'], ['SAN JUAN', 'SAN JUAN'], ['PATAGONIA', 'PATAGONIA'], ['CHINA', 'ICBC'], ['ICBC', 'ICBC']];
+  for (var i = 0; i < m.length; i++) if (t.indexOf(m[i][0]) !== -1) return m[i][1];
+  return t.trim();
+}
 function chHay(c, q) {
   q = String(q || '').toLowerCase().trim(); if (!q) return true;
   var imp = parseFloat(c.IMPORTE) || 0, txt = [], dig = '';
@@ -9722,7 +9729,7 @@ function chFiltrados() {
     var fn = String($v('ch-fil-nro') || '').replace(/\D/g, ''), fc = String($v('ch-fil-cli') || '').toLowerCase().trim(), fb = $v('ch-fil-banco') || '', ft = $v('ch-fil-tipo') || '';
     if (fn && String(c.NRO_CHEQUE || '').replace(/\D/g, '').indexOf(fn) === -1) return false;
     if (fc && [c.CLIENTE, c.PROVEEDOR, c.TITULAR, c.NOMBRE_EMISOR].join(' ').toLowerCase().indexOf(fc) === -1) return false;
-    if (fb && String(c.NOMBRE_BANCO || '').trim().toUpperCase() !== fb) return false;
+    if (fb && chBancoKey(c.NOMBRE_BANCO) !== fb) return false;
     if (ft && c.TIPO_CHEQUE !== ft) return false;
     var fd = $v('ch-fil-desde'), fh = $v('ch-fil-hasta'), fi = parseFloat(String($v('ch-fil-imp') || '').replace(/\./g, '').replace(',', '.'));
     if (fd && !(c.FECHA_ACREDITACION && c.FECHA_ACREDITACION >= new Date(fd + 'T00:00:00').getTime())) return false;
