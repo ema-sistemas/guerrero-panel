@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612191240';
+var EMA_BUILD = '202612191241';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -10892,7 +10892,7 @@ async function ctpPrepagaHtml(idProv) {
     return '<h2>' + (k ? 'Factura ' + opcEsc(k) : 'Remitos sin factura todavía') + '</h2><table><thead><tr><th>Fecha</th><th>Remito</th><th>Patente</th><th>Chofer</th><th class="n">Litros</th><th class="n">Total</th></tr></thead><tbody>' + fil +
       '<tr class="tot"><td colspan="4"><b>TOTAL ' + (k ? 'factura ' + opcEsc(k) : 'sin factura') + ' (' + g[k].length + ' remitos)</b></td><td class="n"><b>' + fmtN(Math.round(sl * 100) / 100) + '</b></td><td class="n"><b>' + fmt(Math.round(st * 100) / 100) + '</b></td></tr></tbody></table>'; }).join('');
   return '<h2 style="margin-top:16px">Cuenta prepaga de combustible (remitos a cuenta)</h2>' +
-    '<div class="dat"><div><b>Pagado a cuenta (última orden de pago)</b>' + fmt(q.ULTIMO_PAGO) + (q.NRO_OP ? ' · ' + opcEsc(q.NRO_OP) : '') + '</div><div><b>Usado en remitos</b>' + fmt(q.USADO) + '</div><div><b>Litros</b>' + fmtN(q.LITROS) + '</div><div><b>Disponible</b>' + fmt(q.DISPONIBLE) + '</div></div>' +
+    '<div class="dat"><div><b>Remitos a cuenta</b>' + rs.length + '</div><div><b>Litros</b>' + fmtN(Math.round(tL * 100) / 100) + '</div><div><b>Total de los remitos</b>' + fmt(Math.round(tT * 100) / 100) + '</div><div><b>Sin factura todavía</b>' + fmt(Math.round(((g[''] || []).reduce(function(t, x) { return t + (Number(x.TOTAL) || 0); }, 0)) * 100) / 100) + '</div></div>' +
     (h || '<p>No hay remitos a cuenta.</p>');
 }
 // Estado de cuenta del cliente (todos los movimientos o el período elegido), igual que el de proveedores
