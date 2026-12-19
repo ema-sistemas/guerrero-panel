@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "fch181220264"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpt191220261"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612181450';
+var EMA_BUILD = '202612190745';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -4397,6 +4397,25 @@ var GRID_T_ = null;
 
 <script>
 var _dsPeriodo = 'mes';
+// ── Reglas comunes de los informes (19/12/2026, Anibal: todos los informes con el mismo criterio) ──
+// Venta del período: no anulada y no deuda cargada por la conciliación. Las ventas en negro (PRESUPUESTO con remito) SÍ cuentan (Anibal 19/12).
+// Importe: factura sin IVA; venta en negro por lo cobrado (no lleva IVA); las NC restan.
+function rptEsVenta(v) { return v.ESTADO !== 'ANULADA' && v.TIPO_ENTREGA !== 'CONCILIACION'; }
+function rptEsNegro(v) { return String(v.TIPO_COMP || '') === 'PRESUPUESTO'; }
+function rptNetoVenta(v) { var imp = rptEsNegro(v) ? (parseFloat(v.TOTAL_VENTA) || 0) : ((v.NETO_VENTA !== undefined && v.NETO_VENTA !== null && v.NETO_VENTA !== '') ? (parseFloat(v.NETO_VENTA) || 0) : (parseFloat(v.TOTAL_VENTA) || 0)); return String(v.TIPO_COMP || '').indexOf('NC') === 0 ? -imp : imp; }
+// Facturas de estación de servicio: las que tienen remitos de combustible a cuenta atados (NRO_FACTURA_PROV)
+function rptEstaciones(combs) { var m = {}; (combs || []).forEach(function(k) { if (k.ESTADO_COMB !== 'ANULADO' && String(k.FORMA_PAGO || '') === 'A_CUENTA' && k.NRO_FACTURA_PROV) m[String(k.ID_PROVEEDOR) + '|' + String(k.NRO_FACTURA_PROV).toUpperCase()] = true; }); return m; }
+// Costo de una compra: sin IVA si el IVA es crédito fiscal. La factura de estación es combustible: neto + impuestos al combustible (total − IVA).
+function rptEsEstacion(c, est) { return !!(est && est[String(c.ID_PROVEEDOR) + '|' + String(c.NRO_FACTURA || '').toUpperCase()]); }
+function rptCompraCosto(c, est) {
+  var t = String(c.TIPO_COMP || 'COMPRA'), sg = (t === 'NC_PROV_DEV' || t === 'NC_PROV_IMP') ? -1 : 1, ivaOk = String(c.IVA_COMPUTABLE) !== '0';
+  var imp = rptEsEstacion(c, est) ? (parseFloat(c.TOTAL_COMPRA) || 0) - (ivaOk ? (parseFloat(c.IVA_COMPRA) || 0) : 0) : ((ivaOk && parseFloat(c.NETO_COMPRA) > 0) ? parseFloat(c.NETO_COMPRA) : (parseFloat(c.TOTAL_COMPRA) || 0));
+  return sg * imp;
+}
+// Combustible: el remito a cuenta ya facturado no se cuenta (su costo está en la factura de la estación, sin IVA)
+function rptCombCuenta(k) { return k.ESTADO_COMB !== 'ANULADO' && !(String(k.FORMA_PAGO || '') === 'A_CUENTA' && k.NRO_FACTURA_PROV); }
+function rptNomCli(cm, id) { var c = cm[String(id)]; if (!c) return 'Cliente ' + id; return String(c.NOMBRE_FANTASIA || ((c.APELLIDO || '') + ' ' + (c.NOMBRE || '')).trim() || ('Cliente ' + id)); }
+
 async function renderDashboard() {
   var el = $id('page-dashboard');
   var _selPrev = $id('ds-periodo');
@@ -4450,7 +4469,7 @@ async function renderDashboard() {
   // Filtrar por período y excluir anulados
   var ventas=(_b['ventas_enc']||[]).filter(function(v){
     // 14/12/2026: las deudas cargadas por la conciliación de cuenta corriente no son ventas del período
-    return v.ESTADO!=='ANULADA' && v.TIPO_ENTREGA!=='CONCILIACION' && (v.FECHA||0)>=dt && (v.FECHA||0)<=ht;
+    return rptEsVenta(v) && (v.FECHA||0)>=dt && (v.FECHA||0)<=ht; // 19/12: las ventas en negro cuentan por lo cobrado
   });
   var comprasActivas=(_b['compras_enc']||[]).filter(function(c){
     return c.ESTADO_COMPRA!=='ANULADA' && c.ACTIVO!==0 &&
@@ -4469,21 +4488,12 @@ async function renderDashboard() {
   var detsProd=_b['produccion_detalle_serv']||[];
 
   // Totales — NC restan
-  var totalVentas = ventas.reduce(function(s,v){
-    var tc=v.TIPO_COMP||'';
-    var esNC=tc.indexOf('NC')===0;
-    var imp=(v.NETO_VENTA!==undefined&&v.NETO_VENTA!==null&&v.NETO_VENTA!=='')?(parseFloat(v.NETO_VENTA)||0):(v.TOTAL_VENTA||0); // 01/11/2026: sin IVA, igual que el estado de resultados
-    return s+(esNC?-imp:imp);
-  },0);
-  var totalCompras = comprasActivas.reduce(function(s,c){
-    var tc=c.TIPO_COMP||'COMPRA';
-    var esNC=tc==='NC_PROV_DEV'||tc==='NC_PROV_IMP';
-    var imp=(String(c.IVA_COMPUTABLE)!=='0'&&parseFloat(c.NETO_COMPRA)>0)?parseFloat(c.NETO_COMPRA):(c.TOTAL_COMPRA||0); // sin IVA si es crédito fiscal
-    return s+(esNC?-imp:imp);
-  },0);
+  var totalVentas = ventas.reduce(function(s,v){ return s + rptNetoVenta(v); },0); // 19/12: facturas sin IVA + ventas en negro por lo cobrado
+  var _estD = rptEstaciones(_b['carga_combustible']); // 19/12: la factura de estación con remitos atados cuenta una sola vez
+  var totalCompras = comprasActivas.reduce(function(s,c){ return s + rptCompraCosto(c, _estD); },0);
   var nCompras = comprasActivas.filter(function(c){return !c.TIPO_COMP||c.TIPO_COMP==='COMPRA';}).length;
   var nNC      = comprasActivas.filter(function(c){return c.TIPO_COMP==='NC_PROV_DEV'||c.TIPO_COMP==='NC_PROV_IMP';}).length;
-  var totalComb    = combs.filter(function(c){return c.ESTADO_COMB!=='ANULADO';}).reduce(function(s,c){return s+(c.TOTAL||0);},0);
+  var totalComb    = combs.filter(rptCombCuenta).reduce(function(s,c){return s+(parseFloat(c.TOTAL)||0);},0); // 19/12: sin los remitos ya facturados (están en compras)
   // Solo los insumos de las órdenes de producción del período
   var _prodIds = {}; prods.forEach(function(p){ _prodIds[String(p.ID_PROD)] = true; });
   var _lineasPer = {}; detsProd.forEach(function(d){ if(_prodIds[String(d.ID_PROD)]) _lineasPer[String(d.ID_LINEA_SERV)] = true; });
@@ -4586,8 +4596,8 @@ function dbPintar(X) {
   // período anterior del mismo largo (para comparar ventas)
   var largo = Math.min(ht, Date.now()) - dt, pdt = dt - largo - 1, pht = dt - 1;
   if (X.periodo === 'mes') { var a = new Date(dt); pdt = new Date(a.getFullYear(), a.getMonth() - 1, 1).getTime(); pht = pdt + largo; }
-  function netoV(v) { var imp = (v.NETO_VENTA !== undefined && v.NETO_VENTA !== null && v.NETO_VENTA !== '') ? (parseFloat(v.NETO_VENTA) || 0) : (v.TOTAL_VENTA || 0); return String(v.TIPO_COMP || '').indexOf('NC') === 0 ? -imp : imp; }
-  var ventasPrev = (b.ventas_enc || []).filter(function(v) { return v.ESTADO !== 'ANULADA' && v.TIPO_ENTREGA !== 'CONCILIACION' && (v.FECHA || 0) >= pdt && (v.FECHA || 0) <= pht; }).reduce(function(s, v) { return s + netoV(v); }, 0);
+  function netoV(v) { return rptNetoVenta(v); } // 19/12: facturas sin IVA, ventas en negro por lo cobrado
+  var ventasPrev = (b.ventas_enc || []).filter(function(v) { return rptEsVenta(v) && (v.FECHA || 0) >= pdt && (v.FECHA || 0) <= pht; }).reduce(function(s, v) { return s + netoV(v); }, 0);
   var varV = X.periodo !== 'todo' && ventasPrev > 0 ? (X.totalVentas - ventasPrev) / ventasPrev : null;
   var cobros = (b.cobros_enc || []).filter(function(c) { return String(c.ESTADO) !== 'ANULADO' && String(c.ESTADO) !== 'AJUSTE' && (c.FECHA || 0) >= dt && (c.FECHA || 0) <= ht; });
   var cobrado = cobros.reduce(function(s, c) { return s + (parseFloat(c.TOTAL_COBRO) || 0); }, 0);
@@ -4604,10 +4614,11 @@ function dbPintar(X) {
   for (var d = ini; d <= fin; d = dbDia(d + 864e5 + 36e5)) dias[d] = { v: 0, e: 0, p: 0 };
   function sumar(f, campo, imp) { var k = dbDia(f); if (dias[k]) dias[k][campo] += imp; }
   X.ventas.forEach(function(v) { sumar(v.FECHA, 'v', netoV(v)); });
+  var _estP = rptEstaciones(b.carga_combustible);
   (b.compras_enc || []).forEach(function(c) { if (c.ESTADO_COMPRA === 'ANULADA' || c.ACTIVO === 0) return; var f = c.FECHA_COMPRA || 0; if (f < dt || f > ht) return;
-    var imp = (String(c.IVA_COMPUTABLE) !== '0' && parseFloat(c.NETO_COMPRA) > 0) ? parseFloat(c.NETO_COMPRA) : (c.TOTAL_COMPRA || 0); var tc = c.TIPO_COMP || 'COMPRA'; sumar(f, 'e', (tc === 'NC_PROV_DEV' || tc === 'NC_PROV_IMP') ? -imp : imp); });
+    sumar(f, 'e', rptCompraCosto(c, _estP)); });
   X.gastos.forEach(function(g) { sumar(g.FECHA_GASTO, 'e', parseFloat(g.IMPORTE_GASTO) || 0); });
-  X.combs.forEach(function(c) { sumar(c.FECHA, 'e', c.TOTAL || 0); });
+  X.combs.filter(rptCombCuenta).forEach(function(c) { sumar(c.FECHA, 'e', parseFloat(c.TOTAL) || 0); });
   ['carga_sueldos', 'carga_transporte', 'carga_impositivo'].forEach(function(t) { (b[t] || []).forEach(function(x) { if (x.ESTADO === 'ANULADO' || x.FECHA < dt || x.FECHA > ht) return; sumar(x.FECHA, 'e', t === 'carga_sueldos' ? (x.NETO || 0) : (x.IMPORTE || 0)); }); });
   Object.keys(porDiaP).forEach(function(k) { if (dias[k]) dias[k].p = porDiaP[k]; });
   var claves = Object.keys(dias).map(Number).sort(function(a, c) { return a - c; });
@@ -26080,58 +26091,28 @@ async function fprAbrirFactura(idBor) {
 </script>
 
 <script>
+// 19/12/2026 (Anibal): Producción del mes con la producción nueva (antes leía tablas del sistema viejo que ya no existen y salía vacío)
 async function renderRptProduccion() {
-  var el = $id('page-rpt-produccion');
-  var hoy = new Date();
-  var primerDia = fechaISO(new Date(hoy.getFullYear(), hoy.getMonth(), 1));
-  var hoyStr = fechaISO(hoy);
-
-  el.innerHTML = '<div class="page-hdr">' +
-    '<div><div class="page-title">[R] Reporte Produccion / Insumos</div>' +
-    '<div class="page-sub">DETALLE DE TRABAJOS Y COSTO DE INSUMOS</div></div>' +
-    '<div class="flex gap2 no-print">' +
-    '<button class="btn btn-excel" id="btn-rp-xls">v Excel</button>' +
-    '<button class="btn btn-csv" id="btn-rp-csv">v CSV</button>' +
-    '</div></div>' +
-    '<div class="content">' +
-    '<div class="card mb4 no-print"><div class="card-hd"><span class="card-title">Filtros</span></div><div class="card-body">' +
-    '<div class="fr4" style="align-items:end">' +
-    '<div class="fg" style="margin-bottom:0"><label class="fl">Desde</label><input id="rp-d" class="fi" type="date" value="' + primerDia + '"/></div>' +
-    '<div class="fg" style="margin-bottom:0"><label class="fl">Hasta</label><input id="rp-h" class="fi" type="date" value="' + hoyStr + '"/></div>' +
-    '<div class="fg" style="margin-bottom:0"><label class="fl">L\u00ednea</label><select id="rp-linea" class="fs"><option value="">Todas</option><option value="CAMIONES">Camiones</option><option value="AGRICOLA">Agr\u00edcola</option></select></div>' +
-    '<div class="fg" style="margin-bottom:0"><label class="fl">Servicio</label><select id="rp-serv" class="fs"><option value="">Todos</option></select></div>' +
-    '</div>' +
-    '<div class="flex gap2 mt3 fw">' +
-    '<button class="btn btn-p" id="btn-rp-aplicar">Aplicar</button>' +
-    '<button class="btn btn-s" id="btn-rp-mes">Este Mes</button>' +
-    '<button class="btn btn-s" id="btn-rp-trim">Trimestre</button>' +
-    '<button class="btn btn-s" id="btn-rp-anio">Ano</button>' +
-    '</div></div></div>' +
-    '<div class="flex gap2 mt3 no-print" style="border-bottom:2px solid var(--border)">' +
-    '<button class="btn-tab-prod active" data-tab="resumen" onclick="switchTabProd(this)">Resumen por Linea</button>' +
-    '<button class="btn-tab-prod" data-tab="clientes" onclick="switchTabProd(this)">Por Cliente</button>' +
-    '<button class="btn-tab-prod" data-tab="cubiertas" onclick="switchTabProd(this)">Por Cubierta</button>' +
-    '<button class="btn-tab-prod" data-tab="insumos" onclick="switchTabProd(this)">Consumo Insumos</button>' +
-    '</div>' +
-    '<div id="rp-res"><div class="tdim tc" style="padding:40px;font-size:16px">^ Aplicar filtros para ver el reporte</div></div>' +
-    '</div>';
-
-  $id('btn-rp-aplicar').addEventListener('click', aplicarRptProd);
-  $id('btn-rp-mes').addEventListener('click', function() { setRangoRP('mes'); });
-  $id('btn-rp-trim').addEventListener('click', function() { setRangoRP('trim'); });
-  $id('btn-rp-anio').addEventListener('click', function() { setRangoRP('anio'); });
-  $id('btn-rp-xls').addEventListener('click', expProdExcel);
-  $id('btn-rp-csv').addEventListener('click', expProdCsv);
-
-  var servicios = await ADB.getAll('m_servicios');
-  var sel = $id('rp-serv');
-  servicios.forEach(function(s) {
-    var o = document.createElement('option');
-    o.value = s.ID_SERV;
-    o.textContent = s.NOMBRE_SERVICIO;
-    sel.appendChild(o);
-  });
-  await aplicarRptProd();
+  var el = $id('page-rpt-produccion'); if (!el) return;
+  var mes = (window.RPR2_MES || fechaISO(new Date()).slice(0, 7));
+  el.innerHTML = '<div class="page-hdr"><div><div class="page-title"><i class="fas fa-industry"></i> Producción / insumos</div><div class="page-sub">CUBIERTAS TERMINADAS EN EL MES · POR CLIENTE Y POR TRABAJO · COSTO DE MATERIALES</div></div></div>' +
+    '<div class="content"><div class="card mb4"><div class="card-body"><div class="fr" style="align-items:end"><div class="fg" style="margin-bottom:0"><label class="fl">Mes</label><input id="rpr2-mes" class="fi" type="month" value="' + mes + '" style="width:170px"/></div></div></div></div><div id="rpr2-res"><div class="tdim">Cargando…</div></div></div>';
+  $id('rpr2-mes').addEventListener('change', function() { window.RPR2_MES = this.value; renderRptProduccion(); });
+  var r;
+  try { r = await gsRun('gsPC_Costos', mes); } catch (e) { $id('rpr2-res').innerHTML = '<div class="al al-r">' + pcEsc(e.message) + '</div>'; return; }
+  if (!r || !r.ok) { $id('rpr2-res').innerHTML = '<div class="al al-r">' + pcEsc((r && r.error) || 'No se pudo traer la producción') + '</div>'; return; }
+  var porCli = {}, porTr = {}, t = { n: 0, mat: 0, herr: 0, tot: 0 };
+  function acum(m, k, f) { if (!m[k]) m[k] = { n: 0, mat: 0, herr: 0, tot: 0 }; m[k].n++; m[k].mat += f.MATERIALES; m[k].herr += f.HERRAMENTAL; m[k].tot += f.TOTAL; }
+  r.filas.forEach(function(f) { acum(porCli, f.CLIENTE || '(sin cliente)', f); acum(porTr, ((f.TIPO || '') + ' · ' + (f.TRABAJO || '')).trim(), f); t.n++; t.mat += f.MATERIALES; t.herr += f.HERRAMENTAL; t.tot += f.TOTAL; });
+  function tabla(tit, m) {
+    var ks = Object.keys(m).sort(function(a, b) { return m[b].n - m[a].n; });
+    return '<div class="card mb4"><div class="card-hd"><span class="card-title">' + tit + '</span></div><div class="tw"><table style="font-size:12px"><thead><tr><th></th><th class="tr">Cubiertas</th><th class="tr">Materiales</th><th class="tr">Herramental</th><th class="tr">Costo total</th><th class="tr">Promedio por cubierta</th></tr></thead><tbody>' +
+      ks.map(function(k) { var x = m[k]; return '<tr><td>' + pcEsc(k) + '</td><td class="tr mono">' + x.n + '</td><td class="tr mono">' + fmt(x.mat) + '</td><td class="tr mono">' + fmt(x.herr) + '</td><td class="tr mono">' + fmt(x.tot) + '</td><td class="tr mono">' + fmt(x.tot / x.n) + '</td></tr>'; }).join('') +
+      '</tbody></table></div></div>';
+  }
+  $id('rpr2-res').innerHTML = (t.n ? '<div class="g4 mb4"><div class="stat"><div class="stat-label">Cubiertas terminadas</div><div class="stat-val">' + t.n + '</div></div><div class="stat"><div class="stat-label">Materiales usados</div><div class="stat-val">' + fmt(t.mat) + '</div></div><div class="stat"><div class="stat-label">Herramental</div><div class="stat-val">' + fmt(t.herr) + '</div></div><div class="stat"><div class="stat-label">Costo total</div><div class="stat-val">' + fmt(t.tot) + '</div></div></div>' +
+    tabla('Por cliente', porCli) + tabla('Por tipo de trabajo', porTr) + '<div class="tdim" style="font-size:11px">El detalle de cada cubierta, con los insumos por estación, está en Informes › Costo por cubierta (botón Ver).</div>'
+    : '<div class="tdim">No hay cubiertas terminadas en ' + mes + '.</div>');
 }
 
 function switchTabProd(btn) {
@@ -27869,7 +27850,7 @@ async function renderPanelGerencial() {
     var diaDelMes = hoy.getDate();
     var diasMes = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0).getDate();
 
-    var _stoPG=['ventas_enc','compras_enc','carga_gastos','carga_combustible','produccion_encabezado','produccion_detalle_serv','consumo_insumos','config','carga_sueldos','carga_transporte','carga_impositivo','gasto_det_financiero'];
+    var _stoPG=['ventas_enc','compras_enc','carga_gastos','carga_combustible','config','carga_sueldos','carga_transporte','carga_impositivo','gasto_det_financiero','clientes'];
     var _bPG;
     if(isGsMode()){
       _bPG=await gsRun('gsBatchLoad',_stoPG);
@@ -27881,9 +27862,7 @@ async function renderPanelGerencial() {
     var compras = _bPG['compras_enc']||[];
     var gastos = _bPG['carga_gastos']||[];
     var comb = _bPG['carga_combustible']||[];
-    var prods = _bPG['produccion_encabezado']||[];
-    var detProd = _bPG['produccion_detalle_serv']||[];
-    var consumos = _bPG['consumo_insumos']||[];
+    var cmPG = {}; (_bPG['clientes']||[]).forEach(function(c){ cmPG[String(c.ID_CLIENTE)] = c; });
     var cfgRows   = _bPG['config']||[];
     var sueldosPG = _bPG['carga_sueldos']||[];
     var transpPG  = _bPG['carga_transporte']||[];
@@ -27894,16 +27873,9 @@ async function renderPanelGerencial() {
     cfgRows.forEach(function(r) { if (r.parametro) cfg[r.parametro] = r.valor; });
     var objMes = parseFloat(cfg.objetivo_mensual_pesos) || 0;
 
-    function getIns(dt, ht) {
-      var ids = new Set();
-      prods.filter(function(p) { return p.FECHA >= dt && p.FECHA <= ht; }).forEach(function(p) {
-        detProd.filter(function(d) { return String(d.ID_PROD) === String(p.ID_PROD); }).forEach(function(d) { ids.add(String(d.ID_LINEA_SERV)); });
-      });
-      return consumos.filter(function(c) { return ids.has(String(c.ID_LINEA_SERV)); }).reduce(function(s, c) { return s + (parseFloat(c.CANT_USADA) || 0) * (parseFloat(c.COSTO_UNITARIO) || 0); }, 0);
-    }
-
-    var tv = ventas.filter(function(v) { return v.FECHA >= inicioMes && v.FECHA <= finHoy && v.ESTADO!=='ANULADA'; }).reduce(function(s, v) { var tc=v.TIPO_COMP||''; var esNC=tc.indexOf('NC')===0; return s+(esNC?-(v.TOTAL_VENTA||0):(v.TOTAL_VENTA||0)); }, 0);
-    var tvA = ventas.filter(function(v) { return v.FECHA >= inicioAnt && v.FECHA <= finAnt && v.ESTADO!=='ANULADA'; }).reduce(function(s, v) { var tc=v.TIPO_COMP||''; var esNC=tc.indexOf('NC')===0; return s+(esNC?-(v.TOTAL_VENTA||0):(v.TOTAL_VENTA||0)); }, 0);
+    // 19/12/2026: facturas sin IVA + ventas en negro por lo cobrado; sin anuladas ni deudas de la conciliación (mismo criterio que Cómo va la empresa)
+    var tv = ventas.filter(function(v) { return v.FECHA >= inicioMes && v.FECHA <= finHoy && rptEsVenta(v); }).reduce(function(s, v) { return s + rptNetoVenta(v); }, 0);
+    var tvA = ventas.filter(function(v) { return v.FECHA >= inicioAnt && v.FECHA <= finAnt && rptEsVenta(v); }).reduce(function(s, v) { return s + rptNetoVenta(v); }, 0);
     var _gFiltPG = gastos.filter(function(g){ return g.FECHA_GASTO>=inicioMes && g.FECHA_GASTO<=finHoy && g.ESTADO_GASTO!=='ANULADO'; });
     var _tgFin=0, _tgGral=0, _tgViatic=0, _tgService=0, _tgTransp=0, _tgImpos=0;
     _gFiltPG.forEach(function(g){
@@ -27920,9 +27892,10 @@ async function renderPanelGerencial() {
     var _tgImposM  = imposPG.filter(function(i){return i.FECHA>=inicioMes&&i.FECHA<=finHoy&&i.ESTADO!=='ANULADO';}).reduce(function(s,i){return s+(i.IMPORTE||0);},0);
     _tgTransp += _tgTranspM; _tgImpos += _tgImposM; _tgSueldos += _tgGral > 0 ? 0 : 0;
     var tg = _tgGral + _tgFin + _tgViatic + _tgService + _tgTransp + _tgImpos + _tgSueldos;
-    var tc = compras.filter(function(c) { return c.FECHA_COMPRA >= inicioMes && c.FECHA_COMPRA <= finHoy && c.ESTADO_COMPRA!=='ANULADA' && c.ACTIVO!==0; }).reduce(function(s, c) { var t=c.TIPO_COMP||'COMPRA'; var esNC=t==='NC_PROV_DEV'||t==='NC_PROV_IMP'; return s+(esNC?-(c.TOTAL_COMPRA||0):(c.TOTAL_COMPRA||0)); }, 0);
-    var tb = comb.filter(function(c) { return c.FECHA >= inicioMes && c.FECHA <= finHoy && c.ESTADO_COMB!=='ANULADO'; }).reduce(function(s, c) { return s + (c.TOTAL || 0); }, 0);
-    var ci = getIns(inicioMes, finHoy);
+    var _estPG = rptEstaciones(comb);
+    var tc = compras.filter(function(c) { return c.FECHA_COMPRA >= inicioMes && c.FECHA_COMPRA <= finHoy && c.ESTADO_COMPRA!=='ANULADA' && c.ACTIVO!==0; }).reduce(function(s, c) { return s + rptCompraCosto(c, _estPG); }, 0);
+    var tb = comb.filter(function(c) { return c.FECHA >= inicioMes && c.FECHA <= finHoy && rptCombCuenta(c); }).reduce(function(s, c) { return s + (parseFloat(c.TOTAL) || 0); }, 0);
+    var ci = 0; // 19/12: los insumos de producción ya están en Compras (se cuentan al comprarlos); no se suman de nuevo
     var te = tg + tc + tb + ci;
     var res = tv - te;
     var mgn = tv > 0 ? Math.round(res / tv * 100) : 0;
@@ -27934,16 +27907,18 @@ async function renderPanelGerencial() {
     var ptoEq = pctVar < 1 ? egFijos / Math.max(0.01, 1 - pctVar) : 0;
     var colorRes = res >= 0 ? 'var(--success)' : 'var(--danger)';
 
-    var porCli = {};
+    // 19/12/2026: top clientes del mes, sin IVA, con el nombre del cliente (antes: número de cliente, todo el tiempo y con IVA)
+    var porCli = {}, ultCli = {};
     ventas.forEach(function(v) {
-      var k = v.CLIENTE || '';
-      if (!k) return;
+      var k = String(v.CLIENTE || ''); if (!k || !rptEsVenta(v)) return;
+      if ((v.FECHA || 0) > (ultCli[k] || 0)) ultCli[k] = v.FECHA;
+      if (!(v.FECHA >= inicioMes && v.FECHA <= finHoy)) return;
       if (!porCli[k]) porCli[k] = { total: 0, cant: 0, ult: 0 };
-      porCli[k].total += v.TOTAL_VENTA || 0;
+      porCli[k].total += rptNetoVenta(v);
       porCli[k].cant++;
-      if ((v.FECHA || 0) > porCli[k].ult) porCli[k].ult = v.FECHA;
     });
-    var topCli = Object.entries(porCli).sort(function(a, b) { return b[1].total - a[1].total; }).slice(0, 5);
+    Object.keys(porCli).forEach(function(k) { porCli[k].ult = ultCli[k] || 0; porCli[k].nom = rptNomCli(cmPG, k); });
+    var topCli = Object.entries(porCli).filter(function(e) { return e[1].total > 0; }).sort(function(a, b) { return b[1].total - a[1].total; }).slice(0, 5);
     var maxCli = topCli.length > 0 ? topCli[0][1].total : 1;
 
     var html = '<div class="page-hdr"><div><div class="page-title"><i class="fas fa-brain" style="color:var(--purple)"></i> Panel Gerencial</div>';
@@ -27973,7 +27948,7 @@ async function renderPanelGerencial() {
       html += '</div></div>';
     }
 
-    html += '<div class="sec-div">TOP CLIENTES</div><div class="card mb4"><div class="card-body">';
+    html += '<div class="sec-div">TOP CLIENTES DEL MES (SIN IVA)</div><div class="card mb4"><div class="card-body">';
     if (topCli.length === 0) {
       html += '<p class="tdim">Sin ventas registradas.</p>';
     } else {
@@ -27982,7 +27957,7 @@ async function renderPanelGerencial() {
         var dias = Math.round((Date.now() - (e[1].ult || 0)) / 86400000);
         html += '<div style="margin-bottom:11px">';
         html += '<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px">';
-        html += '<span><strong style="color:var(--accent)">' + (i + 1) + '.</strong> ' + (e[0].length > 25 ? e[0].slice(0, 25) + '...' : e[0]) + '</span>';
+        html += '<span><strong style="color:var(--accent)">' + (i + 1) + '.</strong> ' + dbEsc(e[1].nom.length > 40 ? e[1].nom.slice(0, 40) + '...' : e[1].nom) + ' <span style="color:var(--dim)">· ' + e[1].cant + ' comprob.</span></span>';
         html += '<span class="mono tgreen">' + fmt(e[1].total) + '</span></div>';
         html += '<div style="height:8px;background:var(--surface2);border-radius:3px;overflow:hidden"><div style="width:' + pct + '%;height:100%;background:var(--success);border-radius:3px"></div></div>';
         html += '<div style="font-size:10px;color:' + (dias > 45 ? 'var(--danger)' : dias > 30 ? 'var(--warn)' : 'var(--dim)') + '">Ultima compra: ' + dias + ' dias</div></div>';
@@ -27992,7 +27967,6 @@ async function renderPanelGerencial() {
 
     html += '<div class="sec-div">EGRESOS DEL MES</div>';
     var _modPG=[
-      {l:'Insumos Prod.',    v:ci,          c:'var(--purple)'},
       {l:'Compras Mat.',     v:tc,          c:'var(--orange)'},
       {l:'Combustible',      v:tb,          c:'var(--warn)'},
       {l:'Gastos Generales', v:_tgGral,     c:'var(--danger)'},
@@ -28062,8 +28036,9 @@ async function renderObjetivoMensual() {
     var cfg = {};
     cfgRows.forEach(function(r) { if (r.parametro) cfg[r.parametro] = r.valor; });
     var objMes = parseFloat(cfg.objetivo_mensual_pesos) || 0;
-    var vtMes = ventas.filter(function(v) { return v.FECHA >= inicioMes && v.FECHA <= finHoy; });
-    var tv = vtMes.reduce(function(s, v) { return s + (v.TOTAL_VENTA || 0); }, 0);
+    // 19/12/2026: facturas sin IVA + ventas en negro por lo cobrado; sin anuladas ni deudas de la conciliación; las NC restan
+    var vtMes = ventas.filter(function(v) { return v.FECHA >= inicioMes && v.FECHA <= finHoy && rptEsVenta(v); });
+    var tv = vtMes.reduce(function(s, v) { return s + rptNetoVenta(v); }, 0);
     var ritmo = diaDelMes > 0 ? tv / diaDelMes : 0;
     var proy = ritmo * diasMes;
     var pctObj = objMes > 0 ? Math.min(100, Math.round(tv / objMes * 100)) : 0;
@@ -28071,13 +28046,13 @@ async function renderObjetivoMensual() {
     var nec = objMes > 0 ? Math.max(0, (objMes - tv) / Math.max(1, diasMes - diaDelMes)) : 0;
     var cb = pctObj >= pctT ? 'var(--success)' : pctObj >= pctT - 15 ? 'var(--warn)' : 'var(--danger)';
     var porDia = {};
-    vtMes.forEach(function(v) { var d = new Date(v.FECHA).getDate(); if (!porDia[d]) porDia[d] = 0; porDia[d] += v.TOTAL_VENTA || 0; });
+    vtMes.forEach(function(v) { var d = new Date(v.FECHA).getDate(); if (!porDia[d]) porDia[d] = 0; porDia[d] += rptNetoVenta(v); });
     var objDia = objMes > 0 ? objMes / diasMes : 0;
 
     var html = '<div class="page-hdr"><div><div class="page-title"><i class="fas fa-bullseye" style="color:var(--danger)"></i> Objetivo Mensual</div>';
     html += '<div class="page-sub">' + hoy.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' }).toUpperCase() + '</div></div></div><div class="content">';
     html += '<div class="card mb4"><div class="card-hd"><span class="card-title">Configurar objetivo</span></div><div class="card-body">';
-    html += '<div class="fr" style="align-items:end"><div class="fg"><label class="fl">Objetivo en pesos ($)</label>';
+    html += '<div class="fr" style="align-items:end"><div class="fg"><label class="fl">Objetivo de ventas sin IVA ($)</label>';
     html += '<input id="obj-pesos" class="fi" type="number" min="0" step="1000" value="' + (objMes || '') + '" placeholder="Ej: 8000000"/></div>';
     html += '<div><button class="btn btn-p" onclick="guardarObjetivo()"><i class="fas fa-save"></i> Guardar</button></div></div></div></div>';
 
@@ -28458,22 +28433,34 @@ async function guardarTopeIVA() {
   } catch(e) { toast('Error: ' + e.message, 'r2'); }
 }
 
+// 19/12/2026 (Anibal): Costo por cubierta con la producción nueva (antes leía tablas del sistema viejo que ya no existen y salía vacío)
 async function renderRptCostoCubiertas() {
-  var el = $id('page-rpt-costo-cubiertas');
-  if (!el) return;
-  var hoy = new Date();
-  var primerDia = fechaISO(new Date(hoy.getFullYear(), hoy.getMonth(), 1));
-  var hoyStr = fechaISO(hoy);
-  el.innerHTML = '<div class="page-hdr"><div><div class="page-title"><i class="fas fa-chart-bar" style="color:var(--purple)"></i> Costo por Cubierta</div><div class="page-sub">DESGLOSE DE INSUMOS POR CUBIERTA RECAPADA</div></div></div>' +
-    '<div class="content"><div class="card mb4"><div class="card-hd"><span class="card-title">Filtros</span></div><div class="card-body">' +
-    '<div class="fr" style="align-items:end;gap:12px">' +
-    '<div class="fg" style="margin-bottom:0"><label class="fl">Desde</label><input id="rcc-d" class="fi" type="date" value="' + primerDia + '"/></div>' +
-    '<div class="fg" style="margin-bottom:0"><label class="fl">Hasta</label><input id="rcc-h" class="fi" type="date" value="' + hoyStr + '"/></div>' +
-    '<div><button class="btn btn-p" onclick="calcRccReporte()">Calcular</button></div></div></div></div>' +
-    '<div id="rcc-res"><div class="tdim tc" style="padding:40px">Presiona Calcular para ver el reporte.</div></div></div>';
-  calcRccReporte();
+  var el = $id('page-rpt-costo-cubiertas'); if (!el) return;
+  var mes = (window.RCC2_MES || fechaISO(new Date()).slice(0, 7));
+  el.innerHTML = '<div class="page-hdr"><div><div class="page-title"><i class="fas fa-chart-bar"></i> Costo por cubierta</div><div class="page-sub">CUBIERTAS TERMINADAS EN EL MES · MATERIALES, HERRAMENTAL, MANO DE OBRA Y FIJOS</div></div></div>' +
+    '<div class="content"><div class="card mb4"><div class="card-body"><div class="fr" style="align-items:end"><div class="fg" style="margin-bottom:0"><label class="fl">Mes</label><input id="rcc2-mes" class="fi" type="month" value="' + mes + '" style="width:170px"/></div></div></div></div><div id="rcc2-res"><div class="tdim">Cargando…</div></div></div>';
+  $id('rcc2-mes').addEventListener('change', function() { window.RCC2_MES = this.value; renderRptCostoCubiertas(); });
+  var r;
+  try { r = await gsRun('gsPC_Costos', mes); } catch (e) { $id('rcc2-res').innerHTML = '<div class="al al-r">' + pcEsc(e.message) + '</div>'; return; }
+  if (!r || !r.ok) { $id('rcc2-res').innerHTML = '<div class="al al-r">' + pcEsc((r && r.error) || 'No se pudo traer el costo') + '</div>'; return; }
+  if (typeof PC_ !== 'undefined') PC_.costos = r;
+  var t = { mat: 0, herr: 0, mo: 0, fij: 0, tot: 0 }, n = r.filas.length;
+  r.filas.forEach(function(f) { t.mat += f.MATERIALES; t.herr += f.HERRAMENTAL; t.mo += f.MO; t.fij += f.FIJOS; t.tot += f.TOTAL; });
+  var h = '<div class="g4 mb4">' +
+    '<div class="stat"><div class="stat-label">Cubiertas terminadas</div><div class="stat-val">' + n + '</div></div>' +
+    '<div class="stat"><div class="stat-label">Costo total</div><div class="stat-val">' + fmt(t.tot) + '</div><div class="stat-sub">promedio ' + fmt(n ? t.tot / n : 0) + '</div></div>' +
+    '<div class="stat"><div class="stat-label">Materiales</div><div class="stat-val">' + fmt(t.mat) + '</div><div class="stat-sub">promedio ' + fmt(n ? t.mat / n : 0) + '</div></div>' +
+    '<div class="stat"><div class="stat-label">Mano de obra + fijos</div><div class="stat-val">' + fmt(t.mo + t.fij) + '</div><div class="stat-sub">herramental ' + fmt(t.herr) + '</div></div></div>';
+  h += '<div class="card"><div class="tw"><table style="font-size:12px"><thead><tr><th>Terminada</th><th>Orden</th><th>Marca grabada · N° DOT</th><th>Cliente</th><th>Cubierta</th><th class="tr">Materiales</th><th class="tr">Herramental</th><th class="tr">Mano de obra</th><th class="tr">Fijos</th><th class="tr">Total</th><th></th></tr></thead><tbody>' +
+    r.filas.map(function(f, i) {
+      return '<tr><td>' + fmtD(f.FECHA_FIN) + '</td><td class="mono">' + pcEsc(f.NRO_OT) + '</td><td class="mono"><b>' + pcEsc(f.MARCA) + '</b><div style="font-size:10px">N° DOT: ' + (f.DOT ? pcEsc(f.DOT) : '<span style="color:#888">sin DOT</span>') + '</div></td><td>' + pcEsc(f.CLIENTE) + '</td><td style="font-size:11px">' + pcEsc((f.TIPO || '') + ' ' + (f.MEDIDA || '') + ' · ' + (f.TRABAJO || '')) + '</td>' +
+        '<td class="tr mono">' + fmt(f.MATERIALES) + '</td><td class="tr mono">' + fmt(f.HERRAMENTAL) + '</td><td class="tr mono">' + fmt(f.MO) + '</td><td class="tr mono">' + fmt(f.FIJOS) + '</td><td class="tr mono"><b>' + fmt(f.TOTAL) + '</b></td>' +
+        '<td>' + (typeof pcCostoVer === 'function' ? '<button class="btn btn-xs btn-s" onclick="pcCostoVer(' + i + ')">Ver</button>' : '') + '</td></tr>';
+    }).join('') +
+    (n ? '<tr style="font-weight:700"><td colspan="5">Total ' + n + ' cubiertas</td><td class="tr mono">' + fmt(t.mat) + '</td><td class="tr mono">' + fmt(t.herr) + '</td><td class="tr mono">' + fmt(t.mo) + '</td><td class="tr mono">' + fmt(t.fij) + '</td><td class="tr mono">' + fmt(t.tot) + '</td><td></td></tr>' : '') +
+    '</tbody></table>' + (n ? '' : '<div class="tdim" style="padding:12px">No hay cubiertas terminadas en ' + mes + '.</div>') + '</div></div>';
+  $id('rcc2-res').innerHTML = h;
 }
-
 async function calcRccReporte() {
   var res = $id('rcc-res');
   if (!res) return;
@@ -28785,7 +28772,7 @@ async function renderRptVentas() {
   var el = $id('page-rpt-ventas'); if (!el) return;
   var d0 = rdibHoy(0).slice(0, 8) + '01';
   el.innerHTML = '<div class="page-hdr"><div><div class="page-title"><i class="fas fa-chart-line" style="color:#2563eb"></i> Ventas por tipo</div>' +
-    '<div class="page-sub">SIN IVA · SERVICIOS Y ARTÍCULOS · LAS NOTAS DE CRÉDITO RESTAN</div></div></div><div class="content">' +
+    '<div class="page-sub">FACTURAS SIN IVA · VENTAS EN NEGRO POR LO COBRADO · LAS NOTAS DE CRÉDITO RESTAN</div></div></div><div class="content">' +
     '<div class="card mb4"><div class="card-body"><div class="g3">' +
     '<div class="fg"><label class="fl">Desde</label><input id="rvt-d" class="fi" type="date" value="' + d0 + '" onchange="calcRptVentas()"/></div>' +
     '<div class="fg"><label class="fl">Hasta</label><input id="rvt-h" class="fi" type="date" value="' + rdibHoy(0) + '" onchange="calcRptVentas()"/></div>' +
@@ -28802,19 +28789,20 @@ async function calcRptVentas(soloFiltro) {
   }
   var dt = new Date($v('rvt-d') + 'T00:00:00-03:00').getTime(), ht = new Date($v('rvt-h') + 'T23:59:59-03:00').getTime(), ft = $v('rvt-t');
   if (isNaN(dt) || isNaN(ht)) { box.innerHTML = '<div class="al">Elegí las fechas</div>'; return; }
-  var signo = {}, nComp = 0;
+  var signo = {}, negro = {}, nComp = 0;
   (RVT_.b.ventas_enc || []).forEach(function(v) {
     var tc = String(v.TIPO_COMP || '');
-    if (v.ESTADO === 'ANULADA' || tc === 'PRESUPUESTO' || !(v.FECHA >= dt && v.FECHA <= ht)) return;
-    signo[String(v.ID_VENTA)] = tc.indexOf('NC') === 0 ? -1 : 1; nComp++;
+    if (!rptEsVenta(v) || !(v.FECHA >= dt && v.FECHA <= ht)) return; // 19/12: tampoco las deudas de la conciliación
+    signo[String(v.ID_VENTA)] = tc.indexOf('NC') === 0 ? -1 : 1; if (rptEsNegro(v)) negro[String(v.ID_VENTA)] = true; nComp++;
   });
   var tipos = { SERVICIO: { imp: 0, cant: 0 }, ARTICULO: { imp: 0, cant: 0 } }, prod = {}, artServ = {};
   // El servicio facturado desde un remito queda como renglón de artículo: se toma el tipo del artículo (SERVICIO o PRODUCTO)
   (RVT_.b.bd_articulos || []).forEach(function(a) { if (String(a.TIPO_ARTICULO || '').toUpperCase() === 'SERVICIO') artServ[String(a.ID_ARTICULO)] = true; });
   (RVT_.b.ventas_det || []).forEach(function(x) {
     var sg = signo[String(x.ID_VENTA)]; if (!sg) return;
+    if (/^CHEQUE RECHAZADO/i.test(String(x.NOMBRE || ''))) return; // 19/12: el cheque rechazado de una nota de débito no es venta (no gravado)
     var t = String(x.TIPO_ITEM || '') === 'SERVICIO' || artServ[String(x.CODIGO_PRODUCTO)] ? 'SERVICIO' : 'ARTICULO';
-    var imp = parseFloat(x.PRECIO_NETO) > 0 ? parseFloat(x.PRECIO_NETO) : (parseFloat(x.SUBTOTAL) || 0) / (1 + (parseFloat(x.IVA_ALICUOTA) || 0) / 100), cant = parseFloat(x.CANTIDAD) || 0;
+    var imp = negro[String(x.ID_VENTA)] ? (parseFloat(x.SUBTOTAL) || 0) : (parseFloat(x.PRECIO_NETO) > 0 ? parseFloat(x.PRECIO_NETO) : (parseFloat(x.SUBTOTAL) || 0) / (1 + (parseFloat(x.IVA_ALICUOTA) || 0) / 100)), cant = parseFloat(x.CANTIDAD) || 0; // venta en negro: lo cobrado
     tipos[t].imp += sg * imp; tipos[t].cant += sg * cant;
     var k = t + '|' + String(x.NOMBRE || x.CODIGO_PRODUCTO || 'Sin nombre');
     if (!prod[k]) prod[k] = { t: t, n: String(x.NOMBRE || x.CODIGO_PRODUCTO || 'Sin nombre'), imp: 0, cant: 0 };
