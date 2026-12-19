@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612191230';
+var EMA_BUILD = '202612191231';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -17228,7 +17228,7 @@ async function pcImpRemito(i) {
 }
 // Renglón de una cubierta en el remito (producción y venta usan este mismo): 2 líneas, marca grabada y DOT con su título
 function remFilaCub(t, nInt, parche) {
-  var ok = t.RESULTADO === 'TERMINADA', bandaN = t.BANDA_NOMBRE || t.BANDA || '';
+  var ok = t.RESULTADO === 'TERMINADA', bandaN = String(t.BANDA_NOMBRE || t.BANDA || '').replace(/^\s*REUTILIZAD[AO]\s*[·\-:]\s*/i, ''); // 19/12/2026 (Anibal): al cliente no se le pone REUTILIZADA, la banda va como en la factura
   var conDet = !!t.PARCHES; // 14/12/2026 (Anibal): el remito detalla banda, parches y reparación como el sistema viejo
   var fila = '<tr><td class="rk">' + (ok ? 'Casco' : 'Rechaz.') + '</td><td><b>' + pcEsc(t.MEDIDA) + ' ' + pcEsc(t.FABRICANTE) + '</b> · ' + pcEsc(ok ? t.TRABAJO : 'Sin trabajo') + (t.REPROCESO ? ' (con corrección)' : '') + (ok && bandaN && !conDet ? ' · ' + pcEsc(bandaN) : '') + (ok && t.GARANTIA === 'SIN' ? ' · <b>SIN GARANTÍA</b>' : '') +
     '<div class="rs">Marca grabada: <b>' + pcEsc(t.MARCA) + '</b> · DOT: ' + pcDotTxt(t.DOT) + (nInt ? ' · N° int. ' + pcEsc(nInt) : '') + (t.BOLETA ? ' · Boleta ' + pcEsc(t.BOLETA) : '') + (t.OTRAB ? ' · ' + pcEsc(t.OTRAB) : '') + (ok ? '' : ' · Inspección: ' + pcEsc(t.MOTIVO || '')) + (parche && !conDet ? ' · ' + parche : '') + (ok && pcVentaRem(t) ? ' · <b>' + pcEsc(pcVentaRem(t)) + '</b>' : '') + '</div></td><td class="rn">1 c/u</td></tr>';
