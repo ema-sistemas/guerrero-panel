@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpt191220280"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpt191220281"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -2607,6 +2607,7 @@ tfoot td{border-top:2px solid var(--border);background:#eef6ff;font-weight:700;f
         <div class="nav-item" data-page="produccion-cubiertas" data-acc="pc-entregas"><span class="nav-icon"><i class="fas fa-truck"></i></span> Entregas (remitos)</div>
         <div class="sb-group">Control</div>
         <div class="nav-item" data-page="produccion-cubiertas" data-acc="pc-rech"><span class="nav-icon"><i class="fas fa-undo"></i></span> Rechazadas</div>
+        <div class="nav-item" data-page="produccion-cubiertas" data-acc="pc-reclamos"><span class="nav-icon"><i class="fas fa-shield-alt"></i></span> Reclamos de garantía</div>
         <div class="nav-item" data-page="produccion-cubiertas" data-acc="pc-alarmas"><span class="nav-icon"><i class="fas fa-exclamation-triangle"></i></span> Alarmas de producción</div>
         <div class="nav-item" data-page="produccion-cubiertas" data-acc="pc-hist"><span class="nav-icon"><i class="fas fa-history"></i></span> Historial de producción</div>
         <div class="nav-item" data-page="produccion-cubiertas" data-acc="pc-costos"><span class="nav-icon"><i class="fas fa-dollar-sign"></i></span> Costos de producción</div>
@@ -4048,7 +4049,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612191247';
+var EMA_BUILD = '202612191248';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -15066,6 +15067,7 @@ var PC_SECC = {
   os: ['Órdenes de servicio', 'Todas las OS con filtros. Para armar una carga del autoclave: «＋ Nueva OS».'],
   entregas: ['Entregas (remitos)', 'Cubiertas terminadas para entregar al cliente, con remito y foto firmada.'],
   rech: ['Rechazadas', 'Cubiertas no aptas: para devolver al cliente.'],
+  reclamos: ['Reclamos de garantía', 'La cubierta vuelve a planta: se mide lo que le queda a la banda y sale la nota de crédito, o el remito de devolución si no corresponde.'],
   costos: ['Costos de producción', 'Insumos reales y costo de cada cubierta y de cada carga.'],
   herramental: ['Herramental del autoclave', 'Inner, envelope y llantas: cada pieza con su marca de fuego, usos e historial.'],
   equipos: ['Herramientas de las estaciones', 'Herramientas de cada estación y entregas al personal.'],
@@ -15090,7 +15092,7 @@ function pcPintar() {
   var nDev = d.cubiertas.filter(function(c) { return c.ESTADO === 'RECHAZADA' && !c.FECHA_DEVOLUCION; }).length;
   if (PC_.tab === 'armar' || PC_.tab === 'ots') PC_.tab = 'os';
   var tabs = [['cascos', '1 · Carga de cascos'], ['otrab', '2 · Órdenes de trabajo' + (nNuevos ? ' (' + nNuevos + ' cascos sin orden)' : '')], ['os', '3 · Órdenes de servicio (' + abiertas + ' en línea' + (n('EN_ESPERA') ? ' · ' + n('EN_ESPERA') + ' esperando' : '') + ')'], ['entregas', '4 · Entregas (remitos)'],
-    ['rech', 'Rechazadas' + (nDev ? ' (' + nDev + ' a devolver)' : '')], ['costos', 'Costos'], ['herramental', 'Herramental y herramientas'], ['alarmas', '⚠ Alarmas'], ['hist', 'Historial'], ['config', 'Configuración'], ['pesaje', '⚖ Pesaje y medición'], ['plan', '📅 Plan de mañana']];
+    ['rech', 'Rechazadas' + (nDev ? ' (' + nDev + ' a devolver)' : '')], ['reclamos', 'Reclamos'], ['costos', 'Costos'], ['herramental', 'Herramental y herramientas'], ['alarmas', '⚠ Alarmas'], ['hist', 'Historial'], ['config', 'Configuración'], ['pesaje', '⚖ Pesaje y medición'], ['plan', '📅 Plan de mañana']];
   var sec = PC_SECC[PC_.tab] || ['Producción por cubierta', ''];
   pcMenuMarcar();
   el.innerHTML = '<div class="page-hd"><div><div class="page-title">' + sec[0] + '</div><div class="page-sub">' + sec[1] + '</div></div>' +
@@ -15098,7 +15100,7 @@ function pcPintar() {
     (document.body.classList.contains('modo-cascos') ? '<div class="flex gap2 mb3" style="flex-wrap:wrap;align-items:center"><b style="font-size:20px;flex:1">' + (PC_.tab === 'otrab' ? '📋 Órdenes de trabajo' : PC_.tab === 'cascos' ? '📥 Nueva OT (carga de cascos)' : PC_.foco ? PC_.foco[1] + ' ' + PC_.foco[2] : '') + '</b>' + (PC_.tab === 'cascos' ? '<button class="btn btn-s" onclick="PC_.tab=\'otrab\';PC_.otNueva=false;pcPintar()">📋 Órdenes de trabajo</button><button class="btn btn-s" onclick="mvAbrir(\'documentos\')">📄 Documentos</button>' : '') + '</div>' : '') +
         '<div id="pc-body"></div>';
   $id('pc-marca-q').addEventListener('keydown', function(e) { if (e.key === 'Enter') pcHistorial(this.value); });
-  ({ recepcion: pcRecepcion, cascos: pcCascos, otrab: pcOTrab, rech: pcRechazadas, armar: pcOS, ots: pcOS, os: pcOS, entregas: pcEntregas, costos: pcCostos, herramental: pcHerramental, equipos: pcEquipos, alarmas: pcAlarmas, hist: pcHist, config: pcConfig, pesaje: pcPesaje, plan: pcPlan })[PC_.tab]();
+  ({ recepcion: pcRecepcion, cascos: pcCascos, otrab: pcOTrab, rech: pcRechazadas, reclamos: pcReclamos, armar: pcOS, ots: pcOS, os: pcOS, entregas: pcEntregas, costos: pcCostos, herramental: pcHerramental, equipos: pcEquipos, alarmas: pcAlarmas, hist: pcHist, config: pcConfig, pesaje: pcPesaje, plan: pcPlan })[PC_.tab]();
 }
 
 // ================================================================
@@ -15913,6 +15915,93 @@ async function pcDevolver() {
   try {
     var r = await gsRun('gsPC_RemitoDevolucion', ids, ''); if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r2'); return; }
     PC_.dsel = {}; toast('Remito ' + r.NROS.join(', ') + ' ✓ · imprimilo: el QR es para cargar la foto firmada', 'g'); await pcRecargar(); pcRemitosLista(r.REMITOS);
+  } catch (e) { toast(e.message, 'r2'); } finally { if (b) b.disabled = false; }
+}
+
+// ── Reclamos de garantía (19/12/2026, Gustavo) ──
+// Entra la cubierta a planta: se busca por marca grabada o DOT, se mide lo que le queda a la banda (mm) contra la banda nueva
+// y sale el % y el $ de la nota de crédito sobre lo que se cobró. Si no es reclamo: remito de devolución con el motivo.
+var REC_ = { cubs: [], sel: null, lista: [] };
+async function pcReclamos() {
+  var h = '<div class="card mb3"><div class="card-hd"><span class="card-title">Nuevo reclamo</span></div><div class="card-body">' +
+    '<div class="flex gap2" style="align-items:flex-end;flex-wrap:wrap"><div class="fg" style="min-width:260px"><label class="fl">Marca grabada o DOT de la cubierta</label><input class="fi" id="rec-q" placeholder="Ej: LOP000004 o el DOT"/></div>' +
+    '<button class="btn btn-p" id="rec-bus" onclick="recBuscar()"><i class="fas fa-search"></i> Buscar</button></div>' +
+    '<div id="rec-res" class="mt3"></div><div id="rec-form"></div></div></div>' +
+    '<div class="card"><div class="card-hd"><span class="card-title">Reclamos cargados</span></div><div class="tw" id="rec-lista"><div class="tc tdim" style="padding:16px">Cargando…</div></div></div>';
+  $id('pc-body').innerHTML = h;
+  $id('rec-q').addEventListener('keydown', function(e) { if (e.key === 'Enter') recBuscar(); });
+  recLista();
+}
+async function recLista() {
+  var el = $id('rec-lista'); if (!el) return;
+  try {
+    var r = await gsRun('gsREC_Lista'); if (!r || !r.ok) { el.innerHTML = '<div class="tc tdim" style="padding:16px">' + pcEsc((r && r.error) || 'No se pudo leer') + '</div>'; return; }
+    REC_.lista = r.RECLAMOS || [];
+    el.innerHTML = '<table style="font-size:12px" id="rec-t"><thead><tr><th>Fecha</th><th>Marca grabada</th><th>Cliente</th><th>Motivo</th><th class="tr">Le quedan</th><th class="tr">%</th><th class="tr">Precio cobrado</th><th class="tr">Nota de crédito</th><th>Resultado</th></tr></thead><tbody>' +
+      (REC_.lista.length ? REC_.lista.map(function(x) {
+        return '<tr><td>' + fmtD(+x.FECHA) + '</td><td class="mono"><b>' + pcEsc(x.MARCA) + '</b></td><td>' + pcEsc(x.CLIENTE) + '</td><td style="max-width:260px">' + pcEsc(x.MOTIVO) + '</td>' +
+          '<td class="tr mono">' + (x.MM_RESTANTE !== '' && x.MM_RESTANTE != null ? pcEsc(x.MM_RESTANTE) + ' / ' + pcEsc(x.MM_NUEVA) + ' mm' : '—') + '</td><td class="tr mono">' + (x.PCT !== '' && x.PCT != null ? String(x.PCT).replace('.', ',') + ' %' : '—') + '</td>' +
+          '<td class="tr mono">' + (x.PRECIO ? fmt(x.PRECIO) : '—') + '</td><td class="tr mono">' + (x.IMPORTE_NC ? '<b>' + fmt(x.IMPORTE_NC) + '</b>' : '—') + '</td>' +
+          '<td>' + (+x.CORRESPONDE === 1 ? '<span class="badge b-green">Corresponde</span> NC ' + pcEsc(x.NC) + (x.VENTA ? ' · sobre ' + pcEsc(x.VENTA) : '') : '<span class="badge b-orange">No corresponde</span>' + (x.REMITO ? ' · remito ' + pcEsc(x.REMITO) : '')) + '</td></tr>';
+      }).join('') : '<tr><td colspan="9" class="tc tdim" style="padding:16px">Todavía no hay reclamos.</td></tr>') + '</tbody></table>';
+  } catch (e) { el.innerHTML = '<div class="tc tdim" style="padding:16px">' + pcEsc(e.message) + '</div>'; }
+}
+async function recBuscar() {
+  var q = ($v('rec-q') || '').trim(); if (q.length < 3) { toast('Escribí la marca grabada o el DOT', 'r2'); return; }
+  var b = $id('rec-bus'); if (b) b.disabled = true; $id('rec-form').innerHTML = '';
+  try {
+    var r = await gsRun('gsREC_Buscar', q); if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r2'); return; }
+    REC_.cubs = r.CUBS || [];
+    $id('rec-res').innerHTML = REC_.cubs.length ? '<div class="tw"><table style="font-size:12px" id="rec-cubs"><thead><tr><th>Marca grabada</th><th>DOT</th><th>Medida</th><th>Trabajo</th><th>Banda</th><th>Cliente</th><th>Fecha del trabajo</th><th>Factura / Venta X</th><th class="tr">Precio cobrado</th><th></th></tr></thead><tbody>' +
+      REC_.cubs.map(function(c, i) {
+        return '<tr><td class="mono"><b>' + pcEsc(c.MARCA) + '</b></td><td class="mono">' + pcDotTxt(c.DOT) + '</td><td class="mono">' + pcEsc(c.MEDIDA) + '</td><td>' + pcEsc(c.TRABAJO) + '</td><td>' + pcEsc(c.BANDA) + '</td><td>' + pcEsc(c.CLIENTE) + '</td>' +
+          '<td>' + (c.FECHA_TRABAJO ? fmtD(+c.FECHA_TRABAJO) : '—') + '</td><td class="mono">' + (c.VENTA ? pcEsc(c.VENTA.NRO) : '<span class="tdim">sin facturar</span>') + '</td><td class="tr mono">' + (c.PRECIO ? fmt(c.PRECIO) : '—') + '</td>' +
+          '<td>' + (c.RECLAMOS.length ? '<span class="badge b-orange">' + c.RECLAMOS.length + ' reclamo' + (c.RECLAMOS.length > 1 ? 's' : '') + ' antes</span> ' : '') + '<button class="btn btn-p btn-sm" onclick="recElegir(' + i + ')">Elegir</button></td></tr>';
+      }).join('') + '</tbody></table></div>' : '<div class="tdim">No encontré ninguna cubierta con esa marca grabada o DOT.</div>';
+    if (REC_.cubs.length === 1) recElegir(0);
+  } catch (e) { toast(e.message, 'r2'); } finally { if (b) b.disabled = false; }
+}
+function recElegir(i) {
+  var c = REC_.cubs[i]; REC_.sel = c; if (!c) return;
+  var h = '<div class="card mt3" style="border:2px solid var(--blue,#2563eb)"><div class="card-hd"><span class="card-title">Reclamo · Marca grabada ' + pcEsc(c.MARCA) + ' · DOT ' + pcDotTxt(c.DOT) + '</span></div><div class="card-body">' +
+    '<div style="font-size:13px;margin-bottom:10px">' + pcEsc(c.MEDIDA + ' ' + c.FABRICANTE) + ' · ' + pcEsc(c.TRABAJO) + ' · banda <b>' + pcEsc(c.BANDA || '—') + '</b> · cliente <b>' + pcEsc(c.CLIENTE) + '</b> · trabajo del <b>' + (c.FECHA_TRABAJO ? fmtD(+c.FECHA_TRABAJO) : '—') + '</b>' +
+    (c.REMITOS.length ? ' · remito ' + pcEsc(c.REMITOS.join(', ')) : '') + (c.VENTA ? ' · <b>' + pcEsc(c.VENTA.NRO) + '</b> del ' + fmtD(+c.VENTA.FECHA) : ' · <span style="color:#b45309">sin factura ni Venta X asociada</span>') +
+    (c.LINEA ? '<div class="tdim" style="font-size:11px">Renglón cobrado: ' + pcEsc(c.LINEA) + '</div>' : '') +
+    (c.RECLAMOS.length ? '<div style="color:#b45309;font-size:12px;margin-top:4px">Ya tiene ' + c.RECLAMOS.length + ' reclamo(s): ' + c.RECLAMOS.map(function(x) { return fmtD(+x.FECHA) + ' ' + (+x.CORRESPONDE === 1 ? 'NC ' + fmt(x.IMPORTE_NC) : 'no correspondió'); }).join(' · ') + '</div>' : '') + '</div>' +
+    '<div class="fr"><div class="fg" style="grid-column:span 2"><label class="fl">¿Por qué es el reclamo? (qué le pasó) *</label><input class="fi" id="rec-mot" maxlength="300" placeholder="Ej: se despegó la banda, desgaste irregular…"/></div></div>' +
+    '<div class="fr"><div class="fg"><label class="fl">¿Corresponde el reclamo?</label><div class="flex gap2" style="padding-top:6px"><label><input type="radio" name="rec-cor" value="1" checked onchange="recCalc()"/> Sí, corresponde (nota de crédito)</label><label><input type="radio" name="rec-cor" value="0" onchange="recCalc()"/> No corresponde (remito de devolución)</label></div></div></div>' +
+    '<div id="rec-si"><div class="fr"><div class="fg"><label class="fl">Le queda a la banda (mm) *</label><input class="fi" id="rec-mmr" type="number" step="0.1" min="0" oninput="recCalc()"/></div>' +
+    '<div class="fg"><label class="fl">Banda nueva (mm) *' + (c.MM_NUEVA ? '' : ' · <span style="color:#b45309">queda grabada en la banda</span>') + '</label><input class="fi" id="rec-mmn" type="number" step="0.1" min="0" value="' + pcEsc(c.MM_NUEVA) + '" oninput="recCalc()"/></div>' +
+    '<div class="fg"><label class="fl">Precio cobrado por el trabajo (con IVA) *</label><input class="fi" id="rec-pre" type="number" step="0.01" min="0" value="' + (c.PRECIO || '') + '" oninput="recCalc()"/></div>' +
+    '<div class="fg"><label class="fl">IVA</label><select class="fs" id="rec-iva" onchange="recCalc()"><option value="21"' + (+c.IVA !== 10.5 ? ' selected' : '') + '>21 %</option><option value="10.5"' + (+c.IVA === 10.5 ? ' selected' : '') + '>10,5 %</option></select></div></div>' +
+    '<div id="rec-calc" style="font-size:15px;margin:6px 0 10px"></div></div>' +
+    '<div class="fr"><div class="fg" style="grid-column:span 2"><label class="fl">Observaciones</label><input class="fi" id="rec-obs" maxlength="300"/></div></div>' +
+    '<div class="flex gap2 mt3"><button class="btn btn-p" id="rec-ok" onclick="recGrabar()"><i class="fas fa-check"></i> Grabar reclamo</button><button class="btn btn-s" onclick="$id(\'rec-form\').innerHTML=\'\'">Cancelar</button></div></div></div>';
+  $id('rec-form').innerHTML = h; recCalc();
+}
+function recCorr() { var r = document.querySelector('input[name="rec-cor"]:checked'); return r ? +r.value : 1; }
+function recCalc() {
+  var si = recCorr() === 1, box = $id('rec-si'), out = $id('rec-calc'), ok = $id('rec-ok'); if (!box) return;
+  box.style.display = si ? '' : 'none';
+  if (ok) ok.innerHTML = si ? '<i class="fas fa-check"></i> Grabar y armar la nota de crédito' : '<i class="fas fa-file-alt"></i> Grabar y sacar remito de devolución';
+  if (!si) return;
+  var r = parseFloat($v('rec-mmr')), n = parseFloat($v('rec-mmn')), p = parseFloat($v('rec-pre'));
+  if (!(n > 0) || isNaN(r) || !(p > 0)) { out.innerHTML = '<span class="tdim">Completá los mm y el precio para ver la nota de crédito.</span>'; return; }
+  if (r < 0 || r > n) { out.innerHTML = '<span style="color:#dc2626">Lo que le queda tiene que estar entre 0 y ' + n + ' mm.</span>'; return; }
+  var pct = Math.round(r / n * 10000) / 100, imp = Math.round(p * r / n * 100) / 100;
+  out.innerHTML = 'Le quedan <b>' + String(r).replace('.', ',') + ' de ' + String(n).replace('.', ',') + ' mm</b> = <b>' + String(pct).replace('.', ',') + ' %</b> → nota de crédito <b style="font-size:18px">' + fmt(imp) + '</b> <span class="tdim">(con IVA ' + String($v('rec-iva')).replace('.', ',') + ' %)</span>';
+}
+async function recGrabar() {
+  var c = REC_.sel; if (!c) return;
+  var si = recCorr() === 1, d = { ID_CUB: c.ID_CUB, MOTIVO: $v('rec-mot'), CORRESPONDE: si ? 1 : 0, OBS: $v('rec-obs') };
+  if ((d.MOTIVO || '').trim().length < 3) { toast('Escribí por qué es el reclamo', 'r2'); return; }
+  if (si) { d.MM_RESTANTE = $v('rec-mmr'); d.MM_NUEVA = $v('rec-mmn'); d.PRECIO = $v('rec-pre'); d.IVA = $v('rec-iva'); d.ID_VENTA = c.VENTA ? c.VENTA.ID_VENTA : ''; }
+  var b = $id('rec-ok'); if (b) b.disabled = true;
+  try {
+    var r = await gsRun('gsREC_Grabar', d); if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r2'); return; }
+    if (si) toast('Reclamo grabado ✓ · nota de crédito de ' + fmt(r.IMPORTE) + ' en carga N° ' + r.ID_BOR + ' (sobre ' + r.VENTA + '): revisala y confirmala en Ventas', 'g');
+    else { toast('Reclamo grabado ✓ · remito de devolución ' + r.NRO_REMITO, 'g'); if (r.REMITOS && r.REMITOS.length) pcRemitosLista(r.REMITOS); }
+    $id('rec-form').innerHTML = ''; $id('rec-res').innerHTML = ''; $id('rec-q').value = ''; recLista();
   } catch (e) { toast(e.message, 'r2'); } finally { if (b) b.disabled = false; }
 }
 
@@ -30338,6 +30427,7 @@ var MV_OPC = [
   ['pesaje', '⚖', 'Pesaje y medición', 'Lo que se retira para la carga', 'produccion-cubiertas', 'pesaje', 'ENCARGADO_PLANTA LINEA_SOLO_VER'],
   ['entregas', '🚚', 'Entregas y remitos', 'Remitos y foto firmada', 'produccion-cubiertas', 'entregas', 'RECEPCION ENCARGADO_PLANTA'],
   ['rech', '↩', 'Rechazadas', 'Cubiertas para devolver', 'produccion-cubiertas', 'rech', 'RECEPCION ENCARGADO_PLANTA LINEA_SOLO_VER'],
+  ['reclamos', '🛡', 'Reclamos', 'Garantía: medir banda y nota de crédito', 'produccion-cubiertas', 'reclamos', 'RECEPCION ENCARGADO_PLANTA'],
   ['alarmas', '⚠', 'Alarmas', 'Stock bajo y cosas atrasadas', 'produccion-cubiertas', 'alarmas', 'ENCARGADO_PLANTA LINEA_SOLO_VER'],
   ['recetas', '🧪', 'Recetas', 'Qué lleva cada cubierta en cada estación', 'recetas', '', 'LINEA_SOLO_VER'],
   ['stock', '📦', 'Stock de insumos', 'Cuánto hay de cada insumo', 'stock-insumos', '', 'ENCARGADO_PLANTA COMPRAS'],
