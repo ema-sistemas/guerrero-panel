@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612190840';
+var EMA_BUILD = '202612190845';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -28442,8 +28442,8 @@ async function renderRptCostoCubiertas() {
   var sinCosto = r.filas.filter(function(f) { return !f.TOTAL; });   // 19/12/2026: terminadas o entregadas sin costo calculado
   var h = (sinCosto.length ? '<div class="card mb4" style="border-left:4px solid #c2410c;padding:8px 12px;font-size:12px"><b>' + sinCosto.length + ' cubierta(s) terminada(s) sin costo calculado:</b> ' + sinCosto.map(function(f) { return pcEsc(f.MARCA); }).join(', ') + '. No suman en el total.</div>' : '') + '<div class="g4 mb4">' +
     '<div class="stat"><div class="stat-label">Cubiertas terminadas</div><div class="stat-val">' + n + '</div></div>' +
-    '<div class="stat"><div class="stat-label">Costo total</div><div class="stat-val">' + fmt(t.tot) + '</div><div class="stat-sub">promedio ' + fmt(n ? t.tot / n : 0) + '</div></div>' +
-    '<div class="stat"><div class="stat-label">Materiales</div><div class="stat-val">' + fmt(t.mat) + '</div><div class="stat-sub">promedio ' + fmt(n ? t.mat / n : 0) + '</div></div>' +
+    '<div class="stat"><div class="stat-label">Costo total</div><div class="stat-val">' + fmt(t.tot) + '</div><div class="stat-sub">promedio ' + fmt((n - sinCosto.length) ? t.tot / (n - sinCosto.length) : 0) + '</div></div>' +
+    '<div class="stat"><div class="stat-label">Materiales</div><div class="stat-val">' + fmt(t.mat) + '</div><div class="stat-sub">promedio ' + fmt((n - sinCosto.length) ? t.mat / (n - sinCosto.length) : 0) + '</div></div>' +
     '<div class="stat"><div class="stat-label">Mano de obra + fijos</div><div class="stat-val">' + fmt(t.mo + t.fij) + '</div><div class="stat-sub">herramental ' + fmt(t.herr) + '</div></div></div>';
   h += '<div class="card"><div class="tw"><table style="font-size:12px"><thead><tr><th>Terminada</th><th>Orden</th><th>Marca grabada · N° DOT</th><th>Cliente</th><th>Cubierta</th><th class="tr">Materiales</th><th class="tr">Herramental</th><th class="tr">Mano de obra</th><th class="tr">Fijos</th><th class="tr">Total</th><th></th></tr></thead><tbody>' +
     r.filas.map(function(f, i) {
