@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpt191220264"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpt191220265"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612191120';
+var EMA_BUILD = '202612191135';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -9687,6 +9687,10 @@ function renderChequesUI() {
     '<label class="tdim" style="font-size:11px">Cobro desde <input id="ch-fil-desde" type="date" class="fi" style="width:140px" onchange="_chPage=1;chAplicarFiltros()"/></label>' +
     '<label class="tdim" style="font-size:11px">hasta <input id="ch-fil-hasta" type="date" class="fi" style="width:140px" onchange="_chPage=1;chAplicarFiltros()"/></label>' +
     '<input id="ch-fil-imp" class="fi tr" style="width:130px" placeholder="Importe exacto" oninput="_chPage=1;chAplicarFiltros()"/>' +
+    '<input id="ch-fil-nro" class="fi" style="width:130px" placeholder="N° de cheque" oninput="_chPage=1;chAplicarFiltros()"/>' +
+    '<input id="ch-fil-cli" class="fi" style="width:190px" list="ch-dl-cli" placeholder="Cliente / proveedor" oninput="_chPage=1;chAplicarFiltros()"/><datalist id="ch-dl-cli">' + (function() { var u = {}; _CHQ.CHEQUES.forEach(function(c) { [c.CLIENTE, c.PROVEEDOR, c.TITULAR].forEach(function(x) { if (x) u[String(x)] = 1; }); }); return Object.keys(u).sort().map(function(x) { return '<option value="' + chEsc(x) + '">'; }).join(''); })() + '</datalist>' +
+    '<select id="ch-fil-banco" class="fs" style="width:150px" onchange="_chPage=1;chAplicarFiltros()"><option value="">Todos los bancos</option>' + (function() { var u = {}; _CHQ.CHEQUES.forEach(function(c) { var b = String(c.NOMBRE_BANCO || '').trim().toUpperCase(); if (b) u[b] = 1; }); return Object.keys(u).sort().map(function(x) { return '<option value="' + chEsc(x) + '">' + chEsc(x) + '</option>'; }).join(''); })() + '</select>' +
+    '<select id="ch-fil-tipo" class="fs" style="width:130px" onchange="_chPage=1;chAplicarFiltros()"><option value="">Papel y e-cheq</option><option value="IMPRESO">Papel</option><option value="ECHEQ">e-cheq</option></select>' +
     '<select id="ch-fil-estado" class="fs" style="width:160px" onchange="_chPage=1;chAplicarFiltros()"><option value="">Vigentes</option><option value="*">Todos</option>' +
     Object.keys(CHQ_EST_TXT).map(function(k) { return '<option value="' + k + '">' + CHQ_EST_TXT[k] + '</option>'; }).join('') + '</select>' +
     '<select id="ch-fil-origen" class="fs" style="width:150px" onchange="_chPage=1;chAplicarFiltros()"><option value="">Propios y terceros</option><option value="TERCERO">De terceros</option><option value="PROPIO">Propios</option></select>' +
@@ -9706,7 +9710,7 @@ function chHay(c, q) {
   var h = txt.join(' ').toLowerCase(), hd = h.replace(/[.\s$]/g, '');
   return q.split(/\s+/).every(function(w) { if (h.indexOf(w) !== -1) return true; var wd = w.replace(/[.$]/g, ''); return wd.length > 2 && hd.indexOf(wd) !== -1; });
 }
-function chLimpiarFiltros() { ['ch-buscar', 'ch-fil-estado', 'ch-fil-origen', 'ch-fil-desde', 'ch-fil-hasta', 'ch-fil-imp'].forEach(function(i) { var e = $id(i); if (e) e.value = ''; }); _chPage = 1; chAplicarFiltros(); }
+function chLimpiarFiltros() { ['ch-buscar', 'ch-fil-estado', 'ch-fil-origen', 'ch-fil-desde', 'ch-fil-hasta', 'ch-fil-imp', 'ch-fil-nro', 'ch-fil-cli', 'ch-fil-banco', 'ch-fil-tipo'].forEach(function(i) { var e = $id(i); if (e) e.value = ''; }); _chPage = 1; chAplicarFiltros(); }
 function chFiltrados() {
   var txt = ($v('ch-buscar') || '').toLowerCase(), est = $v('ch-fil-estado') || '', ori = $v('ch-fil-origen') || '';
   var fin = { ACREDITADO: 1, DEBITADO: 1, ANULADO: 1, DESCONTADO: 1 };
@@ -9715,6 +9719,11 @@ function chFiltrados() {
     if (est && est !== '*' && c.ESTADO !== est) return false;
     if (ori && c.TIPO_ORIGEN !== ori) return false;
     if (txt && !chHay(c, txt)) return false;
+    var fn = String($v('ch-fil-nro') || '').replace(/\D/g, ''), fc = String($v('ch-fil-cli') || '').toLowerCase().trim(), fb = $v('ch-fil-banco') || '', ft = $v('ch-fil-tipo') || '';
+    if (fn && String(c.NRO_CHEQUE || '').replace(/\D/g, '').indexOf(fn) === -1) return false;
+    if (fc && [c.CLIENTE, c.PROVEEDOR, c.TITULAR, c.NOMBRE_EMISOR].join(' ').toLowerCase().indexOf(fc) === -1) return false;
+    if (fb && String(c.NOMBRE_BANCO || '').trim().toUpperCase() !== fb) return false;
+    if (ft && c.TIPO_CHEQUE !== ft) return false;
     var fd = $v('ch-fil-desde'), fh = $v('ch-fil-hasta'), fi = parseFloat(String($v('ch-fil-imp') || '').replace(/\./g, '').replace(',', '.'));
     if (fd && !(c.FECHA_ACREDITACION && c.FECHA_ACREDITACION >= new Date(fd + 'T00:00:00').getTime())) return false;
     if (fh && !(c.FECHA_ACREDITACION && c.FECHA_ACREDITACION <= new Date(fh + 'T23:59:59').getTime())) return false;
@@ -9927,7 +9936,15 @@ function dcR2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
 function dcDia(ms) { var d = new Date(Number(ms)); d.setHours(12, 0, 0, 0); return d.getTime(); }
 function dcFechaMs(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3], 12, 0, 0).getTime() : 0; }
 function dcPct(n) { return String(Math.round((Number(n) || 0) * 100) / 100).replace('.', ','); }
-function dcBuscar(q) { ((DC_.d && DC_.d.CARTERA) || []).forEach(function(c) { var tr = $id('dc-r-' + c.ID_CHEQUE); if (tr) tr.style.display = (chHay(c, q) || DC_.sel[String(c.ID_CHEQUE)]) ? '' : 'none'; }); }   // 19/12/2026: los tildados siempre se ven
+function dcBuscar() {
+  var q = $v('dc-buscar') || '', fn = String($v('dc-f-nro') || '').replace(/\D/g, ''), fc = String($v('dc-f-cli') || '').toLowerCase().trim();
+  ((DC_.d && DC_.d.CARTERA) || []).forEach(function(c) {
+    var tr = $id('dc-r-' + c.ID_CHEQUE); if (!tr) return;
+    var ok = chHay(c, q) && (!fn || String(c.NRO_CHEQUE || '').replace(/\D/g, '').indexOf(fn) !== -1) && (!fc || [c.CLIENTE, c.TITULAR].join(' ').toLowerCase().indexOf(fc) !== -1);
+    tr.style.display = (ok || DC_.sel[String(c.ID_CHEQUE)]) ? '' : 'none';   // 19/12/2026: los tildados siempre se ven
+  });
+}   // 19/12/2026: los tildados siempre se ven
+function dcFinBuscar(q) { ((DC_.d && DC_.d.MOVS) || []).forEach(function(m, i) { var tr = $id('dcf-r-' + i); if (tr) tr.style.display = chHay(m, q) ? '' : 'none'; }); }
 function dcFin(id) { return ((DC_.d && DC_.d.FINANCIERAS) || []).filter(function(f) { return String(f.ID_FINANCIERA) === String(id); })[0] || null; }
 function dcChq(id) { return ((DC_.d && DC_.d.CARTERA) || []).filter(function(c) { return String(c.ID_CHEQUE) === String(id); })[0] || null; }
 function dcOptCajas(sel) { return '<option value="">— Elegí —</option>' + ((DC_.d && DC_.d.CAJAS) || []).map(function(k) { return '<option value="' + dcEsc(k.ID_CAJA) + '"' + (String(sel) === String(k.ID_CAJA) ? ' selected' : '') + '>' + dcEsc(k.CAJA_DESC) + (k.TIPO === 'BANCO' ? ' (banco)' : '') + '</option>'; }).join(''); }
@@ -9950,7 +9967,7 @@ async function dcAbrir(idPre) {
     '</div>' +
     '<div class="al al-b mb3" style="font-size:12px">Por cheque: <b>días</b> = días hasta el cobro + días de clearing · <b>interés</b> = nominal × tasa × días ÷ 30 · <b>gastos</b> = nominal × % gastos. Si la financiera liquidó distinto, corregí los días, el interés o los gastos de ese cheque.</div>' +
     '<div id="dc-deuda"></div>' +
-    '<div class="card mb3"><div class="card-hd"><span class="card-title">Cheques en cartera (' + d.CARTERA.length + ')</span><span class="tdim" style="font-size:12px">Tildá los que se descuentan</span><input id="dc-buscar" class="fi" style="max-width:300px;margin-left:auto" placeholder="Buscar N°, banco, librador, importe, fecha…" oninput="dcBuscar(this.value)"/></div><div class="tw" style="max-height:330px;overflow:auto"><table style="font-size:12.5px"><thead><tr><th></th><th>N° · banco</th><th>Librador</th><th>Cobro</th><th class="tr">Valor nominal</th><th class="tr" style="width:70px">Días</th><th class="tr" style="width:110px">Interés</th><th class="tr" style="width:100px">Gastos</th><th class="tr">Neto</th></tr></thead><tbody>' +
+    '<div class="card mb3"><div class="card-hd"><span class="card-title">Cheques en cartera (' + d.CARTERA.length + ')</span><span class="tdim" style="font-size:12px">Tildá los que se descuentan</span><span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><input id="dc-f-nro" class="fi" style="width:120px" placeholder="N° de cheque" oninput="dcBuscar()"/><input id="dc-f-cli" class="fi" style="width:170px" placeholder="Cliente / librador" oninput="dcBuscar()"/><input id="dc-buscar" class="fi" style="width:210px" placeholder="Banco, importe, fecha…" oninput="dcBuscar()"/></span></div><div class="tw" style="max-height:330px;overflow:auto"><table style="font-size:12.5px"><thead><tr><th></th><th>N° · banco</th><th>Librador</th><th>Cobro</th><th class="tr">Valor nominal</th><th class="tr" style="width:70px">Días</th><th class="tr" style="width:110px">Interés</th><th class="tr" style="width:100px">Gastos</th><th class="tr">Neto</th></tr></thead><tbody>' +
     (d.CARTERA.length ? d.CARTERA.map(function(c) { var id = dcEsc(c.ID_CHEQUE);
       return '<tr id="dc-r-' + id + '"><td><input type="checkbox" id="dc-k-' + id + '"' + (DC_.sel[String(c.ID_CHEQUE)] ? ' checked' : '') + ' onchange="dcSel(\'' + id + '\',this.checked)"></td><td class="mono">' + dcEsc(c.NRO_CHEQUE) + '<div class="tdim" style="font-size:11px">' + dcEsc(c.NOMBRE_BANCO) + (c.TIPO_CHEQUE === 'ECHEQ' ? ' · eCheq' : '') + '</div></td><td>' + dcEsc(c.TITULAR || '') + (c.CLIENTE && c.CLIENTE !== c.TITULAR ? '<div class="tdim" style="font-size:11px">' + dcEsc(c.CLIENTE) + '</div>' : '') + '</td><td class="mono">' + fmtD(c.FECHA_ACREDITACION) + '</td><td class="mono tr">' + fmt(c.IMPORTE) + '</td>' +
         '<td><input id="dc-di-' + id + '" class="fi tr" type="number" min="0" step="1" style="padding:4px 6px" oninput="dcOv(\'' + id + '\',\'DIAS\',this.value)"></td><td><input id="dc-in-' + id + '" class="fi tr" type="number" min="0" step="0.01" style="padding:4px 6px" oninput="dcOv(\'' + id + '\',\'INTERES\',this.value)"></td><td><input id="dc-ga-' + id + '" class="fi tr" type="number" min="0" step="0.01" style="padding:4px 6px" oninput="dcOv(\'' + id + '\',\'GASTOS\',this.value)"></td><td class="mono tr" id="dc-ne-' + id + '" style="font-weight:700">—</td></tr>';
@@ -10097,6 +10114,7 @@ async function dcLista() {
   showModal('<div class="mh"><span class="mt">📊 Descuentos de cheques</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2">' +
     '<div class="fbar mb3" style="gap:8px;flex-wrap:wrap"><input id="dcl-d" class="fi" type="date" style="width:150px" value="' + iso(ini) + '" onchange="dcListaPintar()"><input id="dcl-h" class="fi" type="date" style="width:150px" value="' + iso(hoy) + '" onchange="dcListaPintar()">' +
     '<select id="dcl-f" class="fs" style="width:200px" onchange="dcListaPintar()"><option value="">Todas las financieras</option>' + DC_.d.FINANCIERAS.map(function(f) { return '<option value="' + f.ID_FINANCIERA + '">' + dcEsc(f.NOMBRE) + '</option>'; }).join('') + '</select>' +
+    '<input id="dcl-nro" class="fi" style="width:130px" placeholder="N° de cheque" oninput="dcListaPintar()"><input id="dcl-q" class="fi" style="width:220px" placeholder="Cliente, liquidación, quién recibió, importe…" oninput="dcListaPintar()">' +
     '<label style="font-size:12px;display:flex;align-items:center;gap:4px"><input type="checkbox" id="dcl-an" onchange="dcListaPintar()"> ver anuladas</label></div><div id="dcl-b"></div></div>' +
     '<div class="mf"><button class="btn btn-s" onclick="closeModal()">Cerrar</button><button class="btn btn-s" onclick="dcFinancieras()">🏦 Financieras y deudas</button><button class="btn btn-p" onclick="dcAbrir()">🧾 Nueva liquidación</button></div>', 'md-xl');
   dcListaPintar();
@@ -10104,7 +10122,8 @@ async function dcLista() {
 function dcListaPintar() {
   var el = $id('dcl-b'); if (!el) return;
   var d0 = dcFechaMs($v('dcl-d')) - 13 * 3600000, d1 = dcFechaMs($v('dcl-h')) + 13 * 3600000, fi = $v('dcl-f'), an = $id('dcl-an') && $id('dcl-an').checked;
-  var l = DC_.d.LIQS.filter(function(x) { return x.FECHA >= d0 && x.FECHA <= d1 && (!fi || String(x.ID_FINANCIERA) === fi) && (an || x.ESTADO === 'VIGENTE'); });
+  var fnL = String($v('dcl-nro') || '').replace(/\D/g, ''), fqL = $v('dcl-q') || '';   // 19/12/2026: filtro por N° de cheque y por cualquier dato
+  var l = DC_.d.LIQS.filter(function(x) { return x.FECHA >= d0 && x.FECHA <= d1 && (!fi || String(x.ID_FINANCIERA) === fi) && (an || x.ESTADO === 'VIGENTE') && (!fnL || String(x.CHQS_NROS || '').indexOf(fnL) !== -1) && chHay(x, fqL); });
   var vig = l.filter(function(x) { return x.ESTADO === 'VIGENTE'; }), s = { NOM: 0, INT: 0, GAS: 0, NETO: 0, DP: 0 };
   vig.forEach(function(x) { s.NOM += x.NOMINAL; s.INT += x.INTERES; s.GAS += x.GASTOS; s.NETO += x.NETO; s.DP += x.NOMINAL * x.DIAS_PROM; });
   var cos = s.NOM ? (s.INT + s.GAS) / s.NOM * 100 : 0, dp = s.NOM ? s.DP / s.NOM : 0, mes = dp ? cos / dp * 30 : 0;
@@ -10131,8 +10150,8 @@ async function dcFinancieras() {
     '<div class="tw mb3"><table style="font-size:13px"><thead><tr><th>Financiera</th><th class="tr">Tasa mensual</th><th class="tr">Gastos</th><th class="tr">Clearing</th><th class="tr">Deuda por rechazados</th><th></th></tr></thead><tbody>' +
     (d.FINANCIERAS.length ? d.FINANCIERAS.map(function(f) { return '<tr' + (f.ACTIVO ? '' : ' style="opacity:.55"') + '><td><b>' + dcEsc(f.NOMBRE) + '</b>' + (f.CONTACTO || f.TELEFONO ? '<div class="tdim" style="font-size:11px">' + dcEsc([f.CONTACTO, f.TELEFONO].filter(Boolean).join(' · ')) + '</div>' : '') + '</td><td class="tr">' + dcPct(f.TASA) + ' %</td><td class="tr">' + (f.GASTOS_PCT === '' ? '—' : dcPct(f.GASTOS_PCT) + ' %') + '</td><td class="tr">' + (f.DIAS_CLEARING === '' ? '—' : f.DIAS_CLEARING + ' días') + '</td><td class="tr mono" style="' + (f.DEUDA > 0 ? 'color:#b91c1c;font-weight:700' : '') + '">' + (f.DEUDA > 0 ? fmt(f.DEUDA) : '—') + '</td>' +
       '<td style="white-space:nowrap"><button class="btn btn-xs btn-s" onclick="dcFinEditar(' + f.ID_FINANCIERA + ')">Editar</button>' + (f.DEUDA > 0 ? ' <button class="btn btn-xs btn-w" onclick="dcPagar(' + f.ID_FINANCIERA + ')">Pagar deuda</button>' : '') + '</td></tr>'; }).join('') : '<tr><td colspan="6" class="tc tdim">No hay financieras cargadas.</td></tr>') + '</tbody></table></div>' +
-    '<div class="card"><div class="card-hd"><span class="card-title">Movimientos con financieras (rechazos, pagos, descuentos)</span></div><div class="tw" style="max-height:260px;overflow:auto"><table style="font-size:12px"><thead><tr><th>Fecha</th><th>Financiera</th><th>Qué</th><th>Detalle</th><th class="tr">Importe</th><th></th></tr></thead><tbody>' +
-    (d.MOVS.length ? d.MOVS.map(function(m) { var q = { DEUDA: ['Debemos: cheque rechazado', '#b91c1c'], PAGO: ['Pago aparte', '#15803d'], DESCUENTO_LIQ: ['Descontado en liquidación', '#15803d'] }[m.TIPO] || [m.TIPO, '#475569']; return '<tr' + (m.ESTADO !== 'VIGENTE' ? ' style="opacity:.5;text-decoration:line-through"' : '') + '><td>' + fmtD(m.FECHA) + '</td><td>' + dcEsc(m.FINANCIERA) + '</td><td style="color:' + q[1] + '">' + q[0] + '</td><td>' + dcEsc(m.CHEQUE || m.LIQ || m.OBS) + '</td><td class="tr mono">' + fmt(m.IMPORTE) + '</td><td>' + (m.TIPO === 'PAGO' && m.ESTADO === 'VIGENTE' ? '<button class="btn btn-xs btn-s" onclick="dcAnularPago(' + m.ID_MOV + ')">Anular</button>' : '') + '</td></tr>'; }).join('') : '<tr><td colspan="6" class="tc tdim" style="padding:10px">Sin movimientos.</td></tr>') + '</tbody></table></div></div>' +
+    '<div class="card"><div class="card-hd"><span class="card-title">Movimientos con financieras (rechazos, pagos, descuentos)</span><input id="dcf-q" class="fi" style="max-width:280px;margin-left:auto" placeholder="Buscar N° de cheque, financiera, importe, fecha…" oninput="dcFinBuscar(this.value)"></div><div class="tw" style="max-height:260px;overflow:auto"><table style="font-size:12px"><thead><tr><th>Fecha</th><th>Financiera</th><th>Qué</th><th>Detalle</th><th class="tr">Importe</th><th></th></tr></thead><tbody>' +
+    (d.MOVS.length ? d.MOVS.map(function(m, mi) { var q = { DEUDA: ['Debemos: cheque rechazado', '#b91c1c'], PAGO: ['Pago aparte', '#15803d'], DESCUENTO_LIQ: ['Descontado en liquidación', '#15803d'] }[m.TIPO] || [m.TIPO, '#475569']; return '<tr id="dcf-r-' + mi + '"' + (m.ESTADO !== 'VIGENTE' ? ' style="opacity:.5;text-decoration:line-through"' : '') + '><td>' + fmtD(m.FECHA) + '</td><td>' + dcEsc(m.FINANCIERA) + '</td><td style="color:' + q[1] + '">' + q[0] + '</td><td>' + dcEsc(m.CHEQUE || m.LIQ || m.OBS) + '</td><td class="tr mono">' + fmt(m.IMPORTE) + '</td><td>' + (m.TIPO === 'PAGO' && m.ESTADO === 'VIGENTE' ? '<button class="btn btn-xs btn-s" onclick="dcAnularPago(' + m.ID_MOV + ')">Anular</button>' : '') + '</td></tr>'; }).join('') : '<tr><td colspan="6" class="tc tdim" style="padding:10px">Sin movimientos.</td></tr>') + '</tbody></table></div></div>' +
     '</div><div class="mf"><button class="btn btn-s" onclick="closeModal()">Cerrar</button><button class="btn btn-s" onclick="dcLista()">📊 Liquidaciones</button><button class="btn btn-p" onclick="dcFinEditar(\'\')">＋ Nueva financiera</button></div>', 'md-xl');
 }
 function dcFinEditar(id, volverALiq) {
@@ -11409,15 +11428,16 @@ function opLeerFormas() {
   });
 }
 // 19/12/2026 (Anibal): buscador en el desplegable de cheques de la orden de pago
-function opChqBuscar(i, q) {
+function opChqBuscar(i) {
   var sel = $id('opf-ID_CHEQUE-' + i); if (!sel) return;
+  var q = $v('opf-q-' + i) || '', fn = String($v('opf-qn-' + i) || '').replace(/\D/g, '');
   var chs = (_OP.CHEQUES || []), n = 0, uno = null;
   Array.prototype.forEach.call(sel.options, function(o) {
     if (!o.value) return;
     var c = chs.filter(function(x) { return String(x.ID_CHEQUE) === String(o.value); })[0] || {};
-    var ok = chHay(c, q) || o.selected; o.hidden = !ok; o.disabled = !ok; if (ok) { n++; uno = o; }
+    var ok = (chHay(c, q) && (!fn || String(c.NRO_CHEQUE || '').replace(/\D/g, '').indexOf(fn) !== -1)) || o.selected; o.hidden = !ok; o.disabled = !ok; if (ok) { n++; uno = o; }
   });
-  sel.options[0].text = q ? (n ? '— ' + n + ' cheque(s) con «' + q + '» —' : 'Ningún cheque con «' + q + '»') : '— Elegir —';
+  var qq = [fn, q].filter(Boolean).join(' '); sel.options[0].text = qq ? (n ? '— ' + n + ' cheque(s) con «' + qq + '» —' : 'Ningún cheque con «' + qq + '»') : '— Elegir —';
   if (n === 1 && uno && !sel.value) { sel.value = uno.value; opFormaCambio(i); }
 }
 function opPintarFormas() {
@@ -11431,7 +11451,7 @@ function opPintarFormas() {
       Object.keys(OP_FORMA_TXT).map(function(k) { return '<option value="' + k + '"' + sel(k) + '>' + OP_FORMA_TXT[k] + '</option>'; }).join('') + '</select></div>';
     if (f.FORMA === 'CHEQUE_TERCERO') {
       var chs = (_OP.CHEQUES || []);
-      h += '<div class="fg" style="flex:2"><label class="fl">Cheque en cartera</label><input class="fi mb1" id="opf-q-' + i + '" placeholder="Buscar N°, banco, librador, importe, fecha…" oninput="opChqBuscar(' + i + ',this.value)"/><select id="opf-ID_CHEQUE-' + i + '" class="fs" onchange="opFormaCambio(' + i + ')"><option value="">' + (chs.length ? '— Elegir —' : 'No hay cheques de terceros en cartera') + '</option>' +
+      h += '<div class="fg" style="flex:2"><label class="fl">Cheque en cartera</label><div style="display:flex;gap:6px" class="mb1"><input class="fi" id="opf-qn-' + i + '" style="width:120px" placeholder="N° de cheque" oninput="opChqBuscar(' + i + ')"/><input class="fi" id="opf-q-' + i + '" placeholder="Cliente, banco, importe, fecha…" oninput="opChqBuscar(' + i + ')"/></div><select id="opf-ID_CHEQUE-' + i + '" class="fs" onchange="opFormaCambio(' + i + ')"><option value="">' + (chs.length ? '— Elegir —' : 'No hay cheques de terceros en cartera') + '</option>' +
         chs.map(function(c) { return '<option value="' + c.ID_CHEQUE + '"' + (String(f.ID_CHEQUE) === String(c.ID_CHEQUE) ? ' selected' : '') + '>N° ' + opEsc(c.NRO_CHEQUE) + ' · ' + opEsc(c.BANCO) + ' · ' + opEsc(c.EMISOR) + ' · cobro ' + fmtD(c.FECHA_ACREDITACION) + ' · ' + fmt(c.IMPORTE) + '</option>'; }).join('') + '</select></div>';
       var ch = chs.filter(function(c) { return String(c.ID_CHEQUE) === String(f.ID_CHEQUE); })[0];
       h += '<div class="fg"><label class="fl">Importe</label><div class="mono" style="padding:9px 0;font-weight:700">' + (ch ? fmt(ch.IMPORTE) : '—') + '</div></div>';
