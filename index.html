@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612191236';
+var EMA_BUILD = '202612191237';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -20518,6 +20518,8 @@ function pnQuitar(k) {
   PN_.max = pnHayFiltro() ? 300 : 40; pnGuardar(); pnResultados();
 }
 function pnHayFiltro() { return !!(String(PN_.q || '').trim() || PN_.rubro || PN_.marca || PN_.dib || PN_.promo); }
+// 19/12/2026 (Anibal): parches de cámara se venden por unidad pero el nombre es el de la caja: se muestra también el precio de la caja
+var PN_CAJA_U = { 'PAR.0011': 135, 'PAR.0023': 98, 'PAR.0041': 96, 'PAR.0052': 40, 'PAR.0063': 20, 'PAR.0071': 15 };
 function pnPintar() {
   if (PN_ANX_DIV[PN_.div]) { pnAnexo(); return; }
   var d = PN_.d, el = pnEl();
@@ -20599,7 +20601,7 @@ function pnStockTag(p) { if (p.STOCK === undefined || p.STOCK === null || p.STOC
 function pnTarjeta(p) {
   var its = PN_.porPn[p.ID_PN] || [];
   var h = '<div class="pn-item"><div class="pn-l1">' + (p.FOTO ? '<img class="pn-foto" loading="lazy" src="' + pnEsc(pnFotoUrl(p)) + '" alt="" onclick="pnVerFoto(' + p.ID_PN + ')"/>' : '') + '<div style="flex:1;min-width:0"><div class="pn-med">' + pnEsc(p.MEDIDA) + '</div><div class="pn-mar"><b>' + pnEsc(p.MARCA) + '</b>' + (p.MARCA && p.DISENO ? ' · ' : ' ') + pnEsc(p.DISENO) + '</div>' + pnDibTag(p) + '</div>' +
-    (function() { var ps = pnPrecioSel(p); return '<div class="pn-pre">' + (ps.lista ? '<div class="pn-ltag">Lista ' + pnEsc(ps.lista) + '</div>' : '') + '<div class="c">' + pnPlata(ps.con) + '</div><div class="s">IVA incluido</div>' + '</div></div>'; })();
+    (function() { var ps = pnPrecioSel(p); return '<div class="pn-pre">' + (ps.lista ? '<div class="pn-ltag">Lista ' + pnEsc(ps.lista) + '</div>' : '') + '<div class="c">' + pnPlata(ps.con) + '</div><div class="s">IVA incluido' + (PN_CAJA_U[p.CODIGO] ? ' · <b>por unidad</b><br>Caja de ' + PN_CAJA_U[p.CODIGO] + ': <b>' + pnPlata(Math.round(ps.con * PN_CAJA_U[p.CODIGO])) + '</b>' : '') + '</div>' + '</div></div>'; })();
   its.forEach(function(it) {
     var pr = PN_.proMap[it.ID_PROMO]; if (!pr) return;
     var t = '';
