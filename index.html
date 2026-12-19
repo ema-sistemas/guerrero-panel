@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpt191220277"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpt191220278"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612191244';
+var EMA_BUILD = '202612191245';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -17153,6 +17153,7 @@ async function pcRemExtra(i) {
     '<div class="fg" style="max-width:110px"><label class="fl">Cantidad</label><input id="pcrx-cant" class="fi" type="number" min="0" step="any" value="1"></div></div>' +
     '<div class="fg" id="pcrx-buscar-w"><label class="fl">Buscar</label><input id="pcrx-buscar" class="fi" list="pcrx-dl-a" placeholder="Escribí código o nombre y elegí de la lista"></div>' +
     '<div class="fg hidden" id="pcrx-txt-w"><label class="fl">Texto del renglón</label><input id="pcrx-txt" class="fi" maxlength="250" placeholder="Ej.: Se entrega con válvula nueva"></div>' +
+    '<div class="fg"><label class="fl">¿Va en una cubierta? (sale «(en marca grabada)», como en la factura)</label><select id="pcrx-en" class="fs"><option value="">No, va suelto</option>' + (x.ITEMS || []).filter(function(t) { return t.RESULTADO === 'TERMINADA'; }).map(function(t) { return '<option value="' + pcEsc(t.MARCA) + '">' + pcEsc(t.MARCA) + ' · ' + pcEsc(t.MEDIDA) + ' ' + pcEsc(t.FABRICANTE) + ' · DOT ' + pcEsc(t.DOT || 'sin DOT') + '</option>'; }).join('') + '</select></div>' +
     '<label style="display:flex;gap:6px;align-items:center;font-size:13px;margin:6px 0"><input type="checkbox" id="pcrx-sc"> Sin cargo</label>' +
     '<button class="btn btn-p btn-xs" id="pcrx-ok" onclick="pcRemExtraAgregar()"><i class="fas fa-plus"></i> Agregar al remito</button></div>' +
     '<div class="fg mt3"><label class="fl">Observación del remito</label><textarea id="pcrx-obs" class="fi" rows="2" maxlength="300">' + pcEsc(r.OBS || '') + '</textarea><button class="btn btn-s btn-xs mt2" onclick="pcRemExtraObs()"><i class="fas fa-save"></i> Guardar observación</button></div>' +
@@ -17167,13 +17168,13 @@ function pcRemExtraPintar() {
     : '<div class="tdim" style="font-size:12px">Todavía no se agregó nada: el remito lleva solo las cubiertas.</div>';
 }
 async function pcRemExtraAgregar() {
-  var x = window.PC_REM[PCRX_.i], t = $v('pcrx-tipo'), o = { ID_REMITO: x.ID_REMITO, ACCION: 'AGREGAR', TIPO: t, CANT: $v('pcrx-cant'), SIN_CARGO: $id('pcrx-sc').checked ? 1 : 0 };
+  var x = window.PC_REM[PCRX_.i], t = $v('pcrx-tipo'), o = { ID_REMITO: x.ID_REMITO, ACCION: 'AGREGAR', TIPO: t, CANT: $v('pcrx-cant'), SIN_CARGO: $id('pcrx-sc').checked ? 1 : 0, EN: $v('pcrx-en') || '' };
   if (t === 'TEXTO') o.TEXTO = $v('pcrx-txt');
   else { var v = String($v('pcrx-buscar') || ''), id = v.split(' · ')[0].trim(); var lista = t === 'INSUMO' ? PCRX_.ins.map(function(m) { return String(m.ID_INSUMO); }) : PCRX_.arts.map(function(a) { return String(a.ID_ARTICULO); }); if (!id || lista.indexOf(id) === -1) { toast('Elegí ' + (t === 'INSUMO' ? 'el insumo' : 'el artículo') + ' de la lista', 'r2'); return; } o.ID = id; }
   var b = $id('pcrx-ok'); b.disabled = true;
   try { var r = await gsRun('gsPC_RemitoExtra', o); if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r2'); return; }
     PCRX_.ex = r.EXTRAS || []; pcRemExtraPintar(); toast('Agregado al remito ✓' + (r.AVISO ? ' · ' + r.AVISO : ''), r.AVISO ? 'w' : 'g');
-    if ($id('pcrx-buscar')) $id('pcrx-buscar').value = ''; if ($id('pcrx-txt')) $id('pcrx-txt').value = ''; $id('pcrx-cant').value = 1; $id('pcrx-sc').checked = false;
+    if ($id('pcrx-buscar')) $id('pcrx-buscar').value = ''; if ($id('pcrx-txt')) $id('pcrx-txt').value = ''; $id('pcrx-cant').value = 1; $id('pcrx-sc').checked = false; if ($id('pcrx-en')) $id('pcrx-en').value = '';
   } catch (e) { toast(e.message, 'r2'); } finally { b.disabled = false; }
 }
 async function pcRemExtraQuitar(idDet) {
