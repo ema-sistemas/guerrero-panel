@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612191035';
+var EMA_BUILD = '202612191045';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -27367,7 +27367,7 @@ async function calcER() {
       // Conteo de ventas en el rango
       try {
         var ventasRows = await ADB.getAll('ventas_enc');
-        nVentas = ventasRows.filter(function(v){ return v.FECHA >= dt && v.FECHA <= ht; }).length;
+        nVentas = ventasRows.filter(function(v){ return v.FECHA >= dt && v.FECHA <= ht && rptEsVenta(v); }).length;   // 19/12/2026: sin anuladas ni conciliación
       } catch(eV) { nVentas = 0; }
     } catch(eGs) {
       var _stoER1=['ventas_enc','compras_enc','carga_gastos','carga_combustible'];
