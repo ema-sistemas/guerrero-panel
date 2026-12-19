@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpt191220279"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpt191220280"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612191246';
+var EMA_BUILD = '202612191247';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -16193,6 +16193,61 @@ async function pcComprarAlClienteOk() {
     await pcRecargar();
   } catch (e) { err(e.message || e); b.disabled = false; }
 }
+// 19/12/2026 (Anibal): destino de cada cubierta en la línea, antes de terminarla: al cliente (como siempre), a stock propio (Planta, Güemes o Salta) o a otro cliente.
+// Stock y otro cliente: Vulcan le compra el casco al dueño (queda registrado con su comprobante y costo). Otro cliente: el remito y la factura van al cliente nuevo; la factura trae el renglón del casco para poner su precio.
+var PC_SUC_TXT = { PLANTA: 'Planta', GUEMES: 'Güemes', SALTA: 'Salta' };
+function pcDestinoDe(idCub) {
+  var c = (PC_.d.cubiertas || []).filter(function(x) { return String(x.ID_CUB) === String(idCub); })[0] || {};
+  var k = (PC_.d.cascos || []).filter(function(x) { return String(x.ID_CASCO) === String(c.ID_CASCO); })[0] || {}, prop = pcStockPropioId();
+  if (!k.ID_CCOMPRA) return { d: 'CLIENTE', c: c, k: k };
+  if (prop && String(k.ID_CLIENTE) === prop) return { d: 'STOCK', c: c, k: k, suc: k.SUCURSAL || '' };
+  return { d: 'OTRO_CLIENTE', c: c, k: k, cli: k.CLIENTE || c.CLIENTE || '' };
+}
+function pcDestinoBadge(idCub) {
+  var x = pcDestinoDe(idCub);
+  if (x.d === 'STOCK') return '<div><span class="badge b-blue" style="font-size:10px">📦 a stock propio' + (x.suc ? ' · ' + pcEsc(PC_SUC_TXT[x.suc] || x.suc) : '') + '</span></div>';
+  if (x.d === 'OTRO_CLIENTE') return '<div><span class="badge b-orange" style="font-size:10px">➜ va a ' + pcEsc(x.cli) + '</span></div>';
+  return '';
+}
+function pcDestino(idCub) {
+  var x = pcDestinoDe(idCub), c = x.c; if (!c.ID_CUB) return;
+  var op = function(v, t, sub) { return '<label style="display:flex;gap:8px;align-items:flex-start;border:1.5px solid var(--border);border-radius:8px;padding:8px;margin:6px 0;cursor:pointer"><input type="radio" name="pc-dst" value="' + v + '"' + (x.d === v ? ' checked' : '') + ' onchange="pcDestinoPintar()"/><span><b>' + t + '</b><div class="tdim" style="font-size:12px">' + sub + '</div></span></label>'; };
+  showModal('<div class="mh"><span class="mt">Destino de ' + pcEsc(c.MARCA || c.ID_CUB) + ' · ' + pcEsc((c.MEDIDA || '') + ' ' + (c.FABRICANTE || '')) + '</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2">' + pcCliList() +
+    '<div class="tdim mb2" style="font-size:12.5px">Hoy está a nombre de <b>' + pcEsc(c.CLIENTE || '') + '</b>. Se elige antes de terminarla.</div>' +
+    op('CLIENTE', 'Al cliente', 'Como siempre: el remito y la factura van al dueño del casco.' + (x.d !== 'CLIENTE' ? ' Anula la compra del casco y vuelve a su dueño.' : '')) +
+    op('STOCK', 'A stock propio', 'Vulcan le compra el casco al cliente. Al terminarla entra al stock de recapadas con su costo (recapado + casco).') +
+    op('OTRO_CLIENTE', 'A otro cliente', 'Vulcan le compra el casco al dueño y la cubierta pasa al cliente nuevo: el remito y la factura van a él (la factura trae el renglón del casco para poner el precio).') +
+    '<div id="pc-dst-suc-w" class="fg"><label class="fl">Sucursal donde queda</label><select id="pc-dst-suc" class="fs">' + ['PLANTA', 'GUEMES', 'SALTA'].map(function(sv) { return '<option value="' + sv + '"' + ((x.suc || 'PLANTA') === sv ? ' selected' : '') + '>' + PC_SUC_TXT[sv] + '</option>'; }).join('') + '</select></div>' +
+    '<div id="pc-dst-cli-w" class="fg"><label class="fl">Cliente nuevo</label><input id="pc-dst-cli" class="fi" list="pc-clientes" placeholder="Escribí el nombre y elegí de la lista"/></div>' +
+    '<div id="pc-dst-cmp-w"><div class="pc-fila3"><div class="fg"><label class="fl">N° de factura o remito de la compra del casco</label><input class="fi" id="pc-dst-nro" placeholder="Ej.: 0001-00001234"/><label style="font-size:12px;display:flex;gap:6px;align-items:center;margin-top:4px"><input type="checkbox" id="pc-dst-sin" onchange="$id(\'pc-dst-nro\').disabled=this.checked"/> Sin comprobante</label></div>' +
+    '<div class="fg"><label class="fl">Costo del casco ($, sin IVA)</label><input class="fi" id="pc-dst-costo" inputmode="decimal" placeholder="Vacío = FALTA COSTO"/></div></div></div>' +
+    '<div id="pc-dst-err"></div></div><div class="mf"><button class="btn btn-s" onclick="closeModal()">Cancelar</button><button class="btn btn-p" id="pc-dst-ok" onclick="pcDestinoOk(' + c.ID_CUB + ')">Guardar destino</button></div>', 'md-lg');
+  pcDestinoPintar();
+}
+function pcDestinoPintar() {
+  var r = document.querySelector('input[name="pc-dst"]:checked'), v = r ? r.value : 'CLIENTE', x = null;
+  $id('pc-dst-suc-w').style.display = v === 'STOCK' ? '' : 'none';
+  $id('pc-dst-cli-w').style.display = v === 'OTRO_CLIENTE' ? '' : 'none';
+  var okId = $id('pc-dst-ok'), idCub = okId ? okId.getAttribute('onclick').replace(/\D/g, '') : ''; x = pcDestinoDe(idCub);
+  $id('pc-dst-cmp-w').style.display = v !== 'CLIENTE' && x.d === 'CLIENTE' ? '' : 'none';
+}
+async function pcDestinoOk(idCub) {
+  var r = document.querySelector('input[name="pc-dst"]:checked'), v = r ? r.value : '', x = pcDestinoDe(idCub);
+  var err = function(m) { $id('pc-dst-err').innerHTML = m ? '<div class="al al-r mt2">' + pcEsc(m) + '</div>' : ''; };
+  if (!v) { err('Elegí el destino'); return; }
+  if (v === x.d && v !== 'STOCK' && v !== 'OTRO_CLIENTE') { closeModal(); return; }
+  var o = { ID_CUB: idCub, DESTINO: v };
+  if (v === 'STOCK') o.SUCURSAL = $v('pc-dst-suc');
+  if (v === 'OTRO_CLIENTE') { var t = String($v('pc-dst-cli') || ''), id = t.split(' — ')[0].trim(); if (!id || !(PC_.d.clientes || []).some(function(c) { return String(c.ID_CLIENTE) === id; })) { err('Elegí el cliente nuevo de la lista'); return; } o.ID_CLIENTE_NUEVO = id; }
+  if (v !== 'CLIENTE' && x.d === 'CLIENTE') { var sin = $id('pc-dst-sin').checked, nro = $v('pc-dst-nro'); if (!sin && !String(nro).trim()) { err('Escribí el N° de factura o remito de la compra del casco, o tildá "Sin comprobante"'); return; } o.NRO_COMPROBANTE = nro; o.SIN_COMPROBANTE = sin ? 1 : 0; o.COSTO = $v('pc-dst-costo'); }
+  var b = $id('pc-dst-ok'); b.disabled = true;
+  try {
+    var res = await gsRun('gsPC_Destino', o);
+    if (!res || !res.ok) { err((res && res.error) || 'No se pudo'); b.disabled = false; return; }
+    closeModal(); toast(v === 'CLIENTE' ? 'Vuelve a su cliente ✓' : (v === 'STOCK' ? 'Va a stock propio' + (res.SUCURSAL ? ' · ' + (PC_SUC_TXT[res.SUCURSAL] || res.SUCURSAL) : '') + ' ✓' : 'Va a ' + res.CLIENTE + ' ✓'), 'g');
+    await pcRecargar(); if (PC_.ot && PC_.ot.ot) pcAbrirOT(PC_.ot.ot.ID_OT);
+  } catch (e) { err(e.message || e); b.disabled = false; }
+}
 // Informe: cascos comprados, de quién, comprobante, costo, en qué están y a quién se vendieron
 async function pcCascosComprados() {
   var r = await gsRun('gsPC_CascosComprados'); if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r2'); return; }
@@ -16867,7 +16922,7 @@ function pcPintarOT() {
         (i.PASADA > 1 ? '<div><span class="badge b-orange" style="font-size:9px">' + (i.PULIR ? 'repulir' : 'corrección') + '</span></div>' : '') +
         (i.REPROCESO_DE ? '<div><span class="badge b-orange" style="font-size:9px">reproceso de ' + pcEsc(i.REPROCESO_DE) + '</span></div>' : '') +
         (i.SIGUE_DE ? '<div><span class="badge b-orange" style="font-size:9px">sigue lo hecho en ' + pcEsc(i.SIGUE_DE) + '</span></div>' : '') +
-        (i.REPROCESO_EN ? '<div class="tdim" style="font-size:10px">siguió en ' + pcEsc(i.REPROCESO_EN) + '</div>' : '') + '</td><td style="font-size:11px;min-width:170px">' + pcEsc(i.TIPO + ' ' + i.MEDIDA) + '<div class="tdim">' + pcEsc(i.TRABAJO + ' · ' + i.CLIENTE) + '</div></td><td>' + (i.ROL === 'SUPLENTE' ? '<span class="badge b-orange">suplente</span>' : 'titular') + '</td>' +
+        (i.REPROCESO_EN ? '<div class="tdim" style="font-size:10px">siguió en ' + pcEsc(i.REPROCESO_EN) + '</div>' : '') + '</td><td style="font-size:11px;min-width:170px">' + pcEsc(i.TIPO + ' ' + i.MEDIDA) + '<div class="tdim">' + pcEsc(i.TRABAJO + ' · ' + i.CLIENTE) + '</div>' + pcDestinoBadge(i.ID_CUB) + '</td><td>' + (i.ROL === 'SUPLENTE' ? '<span class="badge b-orange">suplente</span>' : 'titular') + '</td>' +
         (function() { var obl = +((PC_.d.param || {}).ESTACIONES_OBLIGATORIAS) === 1, act = !fuera && (i.ESTADO === 'PENDIENTE' || i.ESTADO === 'EN_PROCESO');
           i._hh = {}; if (i.HECHAS) i.HECHAS.forEach(function(x) { i._hh[x.ID_ESTACION] = x; }); else i.REGISTROS.forEach(function(r) { i._hh[r.ID_ESTACION] = r; });
           i._aca = null; if (obl && act) { for (var q = 0; q < cols.length; q++) { if (cols[q].id && !i._hh[cols[q].id]) { i._aca = cols[q].id; break; } } } return ''; })() +
@@ -16887,7 +16942,7 @@ function pcPintarOT() {
         '<td style="white-space:nowrap">' + (abierta && (i.ESTADO === 'PENDIENTE' || i.ESTADO === 'EN_PROCESO') ?
           '<button class="btn btn-s btn-xs" onclick="pcTerminar(' + i.ID_CUB + ',\'RECHAZADA\')">Rechazar</button> ' +
           (i.ROL === 'SUPLENTE' ? '<button class="btn btn-s btn-xs" onclick="pcPromover(' + i.ID_CUB + ')">A titular</button> ' : '') +
-          '<button class="btn btn-s btn-xs" onclick="pcRetirar(' + i.ID_CUB + ')"' + (i.REGISTROS.length ? ' title="Sale guardando lo hecho y sigue después en otra orden"' : '') + '>Sacar</button> ' + (pcPuede('EDITAR') ? '<button class="btn btn-s btn-xs" onclick="pcOSAgregar(' + i.ID_CUB + ')">Reemplazar</button>' : '') : (i.ESTADO === 'TERMINADA' ? '<button class="btn btn-s btn-xs" onclick="pcVerCosto(' + i.ID_CUB + ')">Costo</button>' : '')) + '</td></tr>';
+          '<button class="btn btn-s btn-xs" onclick="pcRetirar(' + i.ID_CUB + ')"' + (i.REGISTROS.length ? ' title="Sale guardando lo hecho y sigue después en otra orden"' : '') + '>Sacar</button> ' + (pcPuede('EDITAR') ? '<button class="btn btn-s btn-xs" onclick="pcOSAgregar(' + i.ID_CUB + ')">Reemplazar</button> <button class="btn btn-s btn-xs" title="Al cliente, a stock propio o a otro cliente" onclick="pcDestino(' + i.ID_CUB + ')">Destino</button>' : '') : (i.ESTADO === 'TERMINADA' ? '<button class="btn btn-s btn-xs" onclick="pcVerCosto(' + i.ID_CUB + ')">Costo</button>' : '')) + '</td></tr>';
     }).join('') + '</tbody></table></div>' +
     (tot.n ? '<div class="flex jb" style="padding:10px 14px;font-size:12px"><span class="tdim">Terminadas: ' + tot.n + ' · materiales ' + fmt(tot.mat) + ' · herramental ' + fmt(tot.herr) + ' · mano de obra ' + fmt(tot.mo) + ' · fijos ' + fmt(tot.fij) + '</span><b>Promedio por cubierta ' + fmt(tot.t / tot.n) + '</b></div>' : '') +
     '<div class="tdim" style="padding:8px 14px;font-size:11px">Tocá una celda para registrar la estación (insumos reales, herramental, resultado). Para corregir, abrí la celda y anulá el registro.</div></div>';
