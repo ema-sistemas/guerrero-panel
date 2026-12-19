@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpt191220278"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpt191220279"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612191245';
+var EMA_BUILD = '202612191246';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -6371,7 +6371,7 @@ async function sbMigrar() {
 // → renglones (cada uno se graba al agregarlo) → entrega y cobro → Confirmar (recién ahí: número, stock y cuenta corriente).
 var _VTA = null, ventaItems = [], _vtaFormas = [];
 var VB_ = { f: { desde: '', hasta: '', cli: '', tipo: '', estado: '' }, bor: null, editBd: '' };
-var VTA_TIPO_TXT = { FACTURA_A: 'Factura A', FACTURA_B: 'Factura B', PRESUPUESTO: 'Venta X (sin factura)', NC_A: 'NC A', NC_B: 'NC B', NC_INTERNA: 'NC interna', ND_A: 'ND A', ND_B: 'ND B', FACTURA_A51: 'Factura A (op. sujeta a retención)', NC_A53: 'NC A (op. sujeta a retención)', FCE_A: 'Factura de Crédito Electrónica A' };
+var VTA_TIPO_TXT = { FACTURA_A: 'Factura A', FACTURA_B: 'Factura B', PRESUPUESTO: 'Venta X (sin factura)', NC_A: 'NC A', NC_B: 'NC B', NC_INTERNA: 'NC X (sin factura)', ND_A: 'ND A', ND_B: 'ND B', FACTURA_A51: 'Factura A (op. sujeta a retención)', NC_A53: 'NC A (op. sujeta a retención)', FCE_A: 'Factura de Crédito Electrónica A' };
 var COB_FORMA_TXT = { EFECTIVO: 'Efectivo', TRANSFERENCIA: 'Transferencia', TARJETA: 'Tarjeta', CHEQUE_TERCERO: 'Cheque', RETENCION: 'Retención', SISTEMA_VIEJO: 'Sistema viejo', REDONDEO: 'Redondeo' };
 function vEsc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function vNum(v) { var n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isNaN(n) ? 0 : n; }
@@ -6516,7 +6516,7 @@ function vbEditor() {
     '<select id="vb-cli" class="fs mt1" onchange="vbCliCambio()"></select></div>' +
     '<div class="fg" style="flex:2;min-width:220px" id="vb-cli-info"></div></div>' +
     '<div id="vb-rem-w" style="display:none"><div id="vr-pend"></div><div class="tr" style="margin-top:10px"><button class="btn btn-p" id="vr-ok" onclick="vbArmarRem()" disabled style="font-size:16px;padding:10px 18px"><i class="fas fa-check"></i> Armar el comprobante con los remitos tildados</button></div></div>' +
-    '<div id="vb-nc-w"' + (nc ? '' : ' style="display:none"') + '><div class="fr" style="flex-wrap:wrap"><div class="fg" style="flex:2"><label class="fl" id="vb-nc-lbl">' + (nd ? 'Factura a la que se le hace la nota de débito *' : 'Venta a la que se le hace la NC *') + '</label><select id="vb-nc-origen" class="fs"></select></div>' +
+    '<div id="vb-nc-w"' + (nc ? '' : ' style="display:none"') + '><div class="fr" style="flex-wrap:wrap"><div class="fg" style="flex:2"><label class="fl" id="vb-nc-lbl">' + (nd ? 'Factura a la que se le hace la nota de débito *' : 'Venta a la que se le hace la NC *') + '</label><select id="vb-nc-origen" class="fs" onchange="vbNcOrigenCambio()"></select><div id="vb-ncx-aviso" class="tdim" style="font-size:12px;margin-top:4px"></div></div>' +
     '<div class="fg" id="vb-nc-tipo-w"' + (nd ? ' style="display:none"' : '') + '><label class="fl">Tipo de NC</label><select id="vb-nc-tipo" class="fs" onchange="vbTipoCambio()"><option value="DEVOLUCION"' + (b.NC_TIPO !== 'IMPORTE' ? ' selected' : '') + '>Devolución de mercadería (vuelve el stock)</option><option value="IMPORTE"' + (b.NC_TIPO === 'IMPORTE' ? ' selected' : '') + '>Por importe</option></select></div></div>' +
     '<div class="fr" id="vb-ncimp-w"' + (imp ? '' : ' style="display:none"') + '><div class="fg" style="flex:2"><label class="fl">Concepto *</label><input id="vb-nc-concepto" class="fi" value="' + vEsc(b.NC_CONCEPTO || '') + '" placeholder="Ej: Bonificación"/></div>' +
     '<div class="fg"><label class="fl">Importe con IVA *</label><input id="vb-nc-importe" type="number" step="0.01" class="fi" value="' + (b.NC_IMPORTE || '') + '"/></div>' +
@@ -6636,7 +6636,15 @@ function vbCliCambio() {
     var b = VB_.bor, esND = $v('vb-tipo') === 'ND', vs = c ? (_VTA.VENTAS || []).filter(function(v) { return String(v.CLIENTE) === String(c.ID_CLIENTE) && v.ESTADO !== 'ANULADA' && (esND ? /^FACTURA_/.test(v.TIPO_COMP) : v.TIPO_COMP.indexOf('NC') !== 0 && v.TIPO_COMP.indexOf('ND') !== 0); }) : [];
     o.innerHTML = '<option value="">' + (c ? (vs.length ? '— Elegir —' : 'Este cliente no tiene ventas') : '— Elegí primero el cliente —') + '</option>' +
       vs.map(function(v) { return '<option value="' + v.ID_VENTA + '"' + (String(b.ID_COMP_ORIGEN) === String(v.ID_VENTA) ? ' selected' : '') + '>' + (VTA_TIPO_TXT[v.TIPO_COMP] || v.TIPO_COMP) + ' ' + vEsc(v.NRO_COMP) + ' · ' + fmtD(v.FECHA) + ' · ' + fmt(v.TOTAL) + '</option>'; }).join('');
+    vbNcOrigenCambio();
   }
+}
+// 19/12/2026 (Gustavo): NC sobre una Venta X = NC X: no va a ARCA, descuenta de la cuenta corriente y lleva el mismo IVA incluido de la Venta X (10,5 %)
+function vbNcOrigenCambio() {
+  var o = $id('vb-nc-origen'), av = $id('vb-ncx-aviso'), iv = $id('vb-nc-iva'); if (!o) return;
+  var v = (_VTA.VENTAS || []).filter(function(x) { return String(x.ID_VENTA) === String(o.value); })[0], esX = !!(v && v.TIPO_COMP === 'PRESUPUESTO' && $v('vb-tipo') === 'NC');
+  if (iv) { if (esX) { iv.value = '10.5'; iv.disabled = true; } else iv.disabled = false; }
+  if (av) av.innerHTML = esX ? '<b>NC X</b>: es sobre una Venta X, así que no va a ARCA. Descuenta de la cuenta corriente del cliente y lleva el IVA incluido, igual que la Venta X.' : '';
 }
 function vbTipoCambio() {
   var t = $v('vb-tipo'), nd = t === 'ND', nc = t === 'NC' || nd;
@@ -30227,7 +30235,7 @@ function docsRes() {
   });
   if ((!DC_.tipo || DC_.tipo === 'FAC') && DC_.vta && DC_.vta.VENTAS) {
     var cliN = {}; (DC_.vta.CLIENTES || []).forEach(function(c) { cliN[String(c.ID_CLIENTE)] = c; });
-    var txt = { FACTURA_A: 'Factura A', FACTURA_B: 'Factura B', NC_A: 'Nota de crédito A', NC_B: 'Nota de crédito B', ND_A: 'Nota de débito A', ND_B: 'Nota de débito B', PRESUPUESTO: 'Venta X (sin factura)', NC_INTERNA: 'NC interna' };
+    var txt = { FACTURA_A: 'Factura A', FACTURA_B: 'Factura B', NC_A: 'Nota de crédito A', NC_B: 'Nota de crédito B', ND_A: 'Nota de débito A', ND_B: 'Nota de débito B', PRESUPUESTO: 'Venta X (sin factura)', NC_INTERNA: 'NC X (sin factura)' };
     DC_.vta.VENTAS.forEach(function(v) {
       if (v.ESTADO === 'ANULADA') return;
       var c = cliN[String(v.CLIENTE)] || {}, nom = c.NOMBRE || String(v.CLIENTE);
