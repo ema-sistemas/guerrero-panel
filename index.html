@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpt191220273"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpt191220274"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612191239';
+var EMA_BUILD = '202612191240';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -10863,8 +10863,40 @@ async function ccCompraImp(id) {
 }
 function ccVerMov(key, id) { var S = CC_[key]; S.ent = id; S.desde = ''; S.hasta = ''; S.comp = ''; ccVista(key, 'mov'); }
 
+// 19/12/2026 (Anibal): en el estado de cuenta, las facturas a cuenta del cliente (recapados cobrados que se entregan por remitos): facturadas, entregadas, cuántas quedan y con qué remitos
+async function ctcLotesHtml(idCli) {
+  var r; try { r = await gsRun('gsFP_Lotes'); } catch (e) { return ''; }
+  var ls = ((r && r.LOTES) || []).filter(function(l) { return String(l.ID_CLIENTE) === String(idCli) && l.ESTADO !== 'CERRADO'; });
+  return ls.map(function(l) {
+    var tN = 0, tD = 0, rs = (l.REMITOS || []).slice().sort(function(a, b) { return (a.FECHA || 0) - (b.FECHA || 0); });
+    var fil = rs.map(function(x) { tN += Number(x.N) || 0; tD += Number(x.DEV) || 0; return '<tr><td>' + fmtD(x.FECHA) + '</td><td class="n">' + x.N + '</td><td class="n">' + (x.DEV ? x.DEV : '') + '</td><td>' + ccEsc(x.NRO) + '</td></tr>'; }).join('');
+    return '<h2>Factura ' + ccEsc(l.FACTURA) + ' · ' + ccEsc(l.CLIENTE) + (l.FECHA ? ' · del ' + fmtD(l.FECHA) : '') + ' · a cuenta de ' + l.CANTIDAD + ' cubiertas</h2>' +
+      '<table><thead><tr><th>Fecha</th><th class="n">Cubiertas entregadas</th><th class="n">Rechazos</th><th>Remito</th></tr></thead><tbody>' +
+      (Number(l.PREVIAS) ? '<tr><td></td><td class="n">' + l.PREVIAS + '</td><td></td><td>Entregadas antes del sistema' + (l.PREVIAS_ESTADO === 'CONFIRMADO' ? '' : ' (a confirmar)') + '</td></tr>' : '') +
+      (fil || '<tr><td colspan="4">Todavía no hay remitos.</td></tr>') +
+      '<tr class="tot"><td><b>TOTAL</b></td><td class="n"><b>' + (tN + (Number(l.PREVIAS) || 0)) + '</b></td><td class="n"><b>' + (tD || '') + '</b></td><td><b>Quedan por entregar: ' + l.QUEDAN + '</b></td></tr></tbody></table>';
+  }).join('');
+}
+// 19/12/2026 (Anibal): en el estado de cuenta del proveedor, la cuenta prepaga (Las Lomas y otras estaciones): los remitos de combustible a cuenta, agrupados por la factura que los cubre
+async function ctpPrepagaHtml(idProv) {
+  var r; try { r = await gsRun('gsPRE_Estado'); } catch (e) { return ''; }
+  var q = ((r && r.CUENTAS) || []).filter(function(c) { return String(c.ID_PROVEEDOR) === String(idProv); })[0];
+  if (!q) return '';
+  var rs = (q.REMITOS || []).filter(function(x) { return x.ESTADO !== 'ANULADO'; }).sort(function(a, b) { return (a.FECHA || 0) - (b.FECHA || 0) || (a.ID || 0) - (b.ID || 0); });
+  var g = {}, orden = []; rs.forEach(function(x) { var k = x.FACTURA || ''; if (!g[k]) { g[k] = []; orden.push(k); } g[k].push(x); });
+  orden.sort(function(a, b) { return (a ? 0 : 1) - (b ? 0 : 1); });
+  var tL = 0, tT = 0;
+  var h = orden.map(function(k) { var sl = 0, st = 0;
+    var fil = g[k].map(function(x) { sl += Number(x.LITROS) || 0; st += Number(x.TOTAL) || 0; return '<tr><td>' + fmtD(x.FECHA) + '</td><td>' + opcEsc(x.NRO) + '</td><td>' + opcEsc(x.PATENTE || '') + '</td><td>' + opcEsc(x.CHOFER || '') + '</td><td class="n">' + fmtN(x.LITROS) + '</td><td class="n">' + fmt(x.TOTAL) + '</td></tr>'; }).join('');
+    tL += sl; tT += st;
+    return '<h2>' + (k ? 'Factura ' + opcEsc(k) : 'Remitos sin factura todavía') + '</h2><table><thead><tr><th>Fecha</th><th>Remito</th><th>Patente</th><th>Chofer</th><th class="n">Litros</th><th class="n">Total</th></tr></thead><tbody>' + fil +
+      '<tr class="tot"><td colspan="4"><b>TOTAL ' + (k ? 'factura ' + opcEsc(k) : 'sin factura') + ' (' + g[k].length + ' remitos)</b></td><td class="n"><b>' + fmtN(Math.round(sl * 100) / 100) + '</b></td><td class="n"><b>' + fmt(Math.round(st * 100) / 100) + '</b></td></tr></tbody></table>'; }).join('');
+  return '<h2 style="margin-top:16px">Cuenta prepaga de combustible (remitos a cuenta)</h2>' +
+    '<div class="dat"><div><b>Pagado a cuenta (última orden de pago)</b>' + fmt(q.ULTIMO_PAGO) + (q.NRO_OP ? ' · ' + opcEsc(q.NRO_OP) : '') + '</div><div><b>Usado en remitos</b>' + fmt(q.USADO) + '</div><div><b>Litros</b>' + fmtN(q.LITROS) + '</div><div><b>Disponible</b>' + fmt(q.DISPONIBLE) + '</div></div>' +
+    (h || '<p>No hay remitos a cuenta.</p>');
+}
 // Estado de cuenta del cliente (todos los movimientos o el período elegido), igual que el de proveedores
-function ctcEstadoCuenta(idCli) {
+async function ctcEstadoCuenta(idCli) {
   var C = CC_CFG.ctc, S = CC_.ctc; if (!S) return;
   var movs = S.movs.filter(function(m) { return String(m.ID_CLIENTE) === String(idCli); })
     .sort(function(a, b) { return ((a.FECHA || 0) - (b.FECHA || 0)) || ((parseFloat(a.ID_MOV_CTC) || 0) - (parseFloat(b.ID_MOV_CTC) || 0)); });
@@ -10881,6 +10913,7 @@ function ctcEstadoCuenta(idCli) {
     (filas || '<tr><td colspan="6">Sin movimientos en el período.</td></tr>') +
     '<tr class="tot"><td colspan="3"><b>Totales del período</b></td><td class="n"><b>' + fmt(debe) + '</b></td><td class="n"><b>' + fmt(haber) + '</b></td><td class="n"><b>' + fmt(s) + '</b></td></tr></tbody></table>' +
     '<div style="margin-top:10px;font-size:13px;font-weight:800">' + (s > 0.005 ? 'Saldo a cobrar: ' + fmt(s) : (s < -0.005 ? 'Saldo a favor del cliente: ' + fmt(-s) : 'Cuenta saldada')) + '</div>';
+  h += await ctcLotesHtml(idCli);
   pcImprimir('Estado de cuenta ' + nom, h, false, 0, true);
 }
 // 04/12/2026 (Anibal): estado de cuenta corto, como la ficha del sistema viejo con «solo pendientes de cobro»:
@@ -11601,7 +11634,7 @@ async function opAnular(id) {
 
 <script>
 // Estado de cuenta del proveedor (para mandarle o archivar): saldo anterior, movimientos del período con saldo, saldo final y facturas que quedan por pagar
-function ctpEstadoCuenta(idProv) {
+async function ctpEstadoCuenta(idProv) {
   var movs = (window._ctpMovs||[]).filter(function(m){ return String(m.ID_PROVEEDOR)===String(idProv); })
     .sort(function(a,b){ return ((a.FECHA||0)-(b.FECHA||0)) || ((parseFloat(a.ID_MOV_CTP)||0)-(parseFloat(b.ID_MOV_CTP)||0)); });
   var p = (window._ctpProvs||[]).filter(function(x){ return String(x.ID_PROVEEDOR)===String(idProv); })[0] || {};
@@ -11626,6 +11659,7 @@ function ctpEstadoCuenta(idProv) {
     (pend.length ? '<h2>Facturas que quedan por pagar</h2><table><thead><tr><th>Fecha</th><th>Factura</th><th class="n">Total</th><th class="n">Saldo</th></tr></thead><tbody>' +
       pend.map(function(c){ return '<tr><td>'+fmtD(c.FECHA_COMPRA)+'</td><td>'+opcEsc(c.NRO_FACTURA||'')+'</td><td class="n">'+fmt(parseFloat(c.TOTAL_COMPRA)||0)+'</td><td class="n"><b>'+fmt(parseFloat(c.SALDO_PAGO)||0)+'</b></td></tr>'; }).join('') + '</tbody></table>' : '') +
     '<div class="nota">Debe = lo que compramos (facturas). Haber = lo que pagamos y las notas de crédito. El saldo positivo es lo que se le debe al proveedor.</div>';
+  h += await ctpPrepagaHtml(idProv);
   pcImprimir('Estado de cuenta '+(p.PROVEEDOR||idProv), h, false, 0, true);
 }
 function opcEsc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
