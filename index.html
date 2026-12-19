@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpt191220269"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpt191220271"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612191228';
+var EMA_BUILD = '202612191229';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -11749,7 +11749,8 @@ function stgSucs() { return (STG_.d && STG_.d.SUCURSALES && STG_.d.SUCURSALES.le
 function stgSucNom(c) { var x = stgSucs().filter(function(s) { return s.CODIGO === c; })[0]; return x ? x.NOMBRE : c; }
 function stgPorSuc() { return STG_.vista === 'ART' && !!STG_.suc; }
 function stgSt(x) { return (stgPorSuc() && x.STOCK_SUC) ? (x.STOCK_SUC[STG_.suc] || 0) : x.STOCK; }
-function stgVal(x) { return stgPorSuc() ? Math.round(stgSt(x) * (x.COSTO || 0)) : (x.VALOR || 0); }
+function stgCok(x) { return x.COSTO_OK !== false && x.COSTO > 0; }
+function stgVal(x) { if (!stgCok(x)) return 0; return stgPorSuc() ? Math.round(stgSt(x) * (x.COSTO || 0)) : (x.VALOR || 0); }
 function stgN(n, dec) { if (n === null || n === undefined || n === '') return '—'; var x = Math.round(n * 1000) / 1000; return x.toLocaleString('es-AR', { maximumFractionDigits: dec === undefined ? 3 : dec }); }
 function stgP(n) { return '$ ' + Math.round(n || 0).toLocaleString('es-AR'); }
 function stgE(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -11802,8 +11803,8 @@ function stGenPintar() {
   var bajo = function(l) { return l.filter(function(x) { return x.MINIMO > 0 && x.STOCK <= x.MINIMO; }).length; };
   var k = function(t, v, s, c, on) { return '<div class="stat" style="border-top:3px solid ' + c + (on ? ';cursor:pointer' : '') + '"' + (on ? ' onclick="' + on + '"' : '') + '><div class="stat-label">' + t + '</div><div class="stat-val" style="font-size:24px;line-height:1.2">' + v + '</div><div class="stat-sub">' + s + '</div></div>'; };
   var h = '<div class="g4 mb3">' +
-    k('Insumos con stock', I.filter(function(x) { return x.STOCK > 0; }).length, 'valor ' + stgP(sum(I, function(x) { return x.VALOR; })), 'var(--accent)') +
-    k('Artículos con stock' + (STG_.suc ? ' · ' + stgE(stgSucNom(STG_.suc)) : ''), A.filter(function(x) { return (STG_.suc && x.STOCK_SUC ? (x.STOCK_SUC[STG_.suc] || 0) : x.STOCK) > 0; }).length, 'valor ' + stgP(sum(A, function(x) { return STG_.suc && x.STOCK_SUC ? Math.round((x.STOCK_SUC[STG_.suc] || 0) * (x.COSTO || 0)) : x.VALOR; })), 'var(--success)') +
+    k('Insumos con stock', I.filter(function(x) { return x.STOCK > 0; }).length, 'valor ' + stgP(sum(I, function(x) { return stgCok(x) ? x.VALOR : 0; })) + (I.filter(function(x) { return x.STOCK > 0 && !stgCok(x); }).length ? ' · ' + I.filter(function(x) { return x.STOCK > 0 && !stgCok(x); }).length + ' sin costo controlado (no suman)' : ''), 'var(--accent)') +
+    k('Artículos con stock' + (STG_.suc ? ' · ' + stgE(stgSucNom(STG_.suc)) : ''), A.filter(function(x) { return (STG_.suc && x.STOCK_SUC ? (x.STOCK_SUC[STG_.suc] || 0) : x.STOCK) > 0; }).length, 'valor ' + stgP(sum(A, function(x) { if (!stgCok(x)) return 0; return STG_.suc && x.STOCK_SUC ? Math.round((x.STOCK_SUC[STG_.suc] || 0) * (x.COSTO || 0)) : x.VALOR; })) + (A.filter(function(x) { return x.STOCK > 0 && !stgCok(x); }).length ? ' · ' + A.filter(function(x) { return x.STOCK > 0 && !stgCok(x); }).length + ' sin costo controlado (no suman)' : ''), 'var(--success)') +
     k('Bajo el mínimo', bajo(I) + bajo(A), bajo(I) + ' insumos · ' + bajo(A) + ' artículos', 'var(--danger)', "STG_.est='MIN';stGenPintar()") +
     k('Compras sin recibir', d.COMPRAS_PENDIENTES, d.REMITOS_A_APROBAR ? d.REMITOS_A_APROBAR + ' remito' + (d.REMITOS_A_APROBAR === 1 ? '' : 's') + ' interno' + (d.REMITOS_A_APROBAR === 1 ? '' : 's') + ' a aprobar' : 'sin remitos internos a aprobar', 'var(--warn)', "STG_.est='REC';stGenPintar()") +
     '</div>';
@@ -11842,7 +11843,7 @@ function stgTabla() {
       '<td class="mono tr tdim">' + (x.MINIMO ? stgN(x.MINIMO) : '—') + '</td>' +
       '<td class="mono tr"' + (x.POR_RECIBIR ? ' style="color:#1d4ed8;font-weight:700" title="' + stgE(x.DOCS.join(' / ')) + '"' : '') + '>' + (x.POR_RECIBIR ? stgN(x.POR_RECIBIR) + u : '—') + '</td>' +
       '<td class="mono tr"' + (x.EN_APROBACION ? ' style="color:#b45309;font-weight:700"' : '') + '>' + (x.EN_APROBACION ? stgN(x.EN_APROBACION) + u : '—') + '</td>' +
-      '<td class="mono tr">' + (x.COSTO ? stgP(x.COSTO) : '—') + '</td><td class="mono tr">' + (stgVal(x) ? stgP(stgVal(x)) : '—') + '</td>' +
+      (stgCok(x) ? '<td class="mono tr" title="' + stgE(x.COSTO_FUENTE || '') + '">' + stgP(x.COSTO) + '</td><td class="mono tr">' + (stgVal(x) ? stgP(stgVal(x)) : '—') + '</td>' : '<td class="tr" colspan="2">' + '<span class="tdim" style="font-size:11px" title="El costo no sale de una lista de proveedor vigente ni de una factura: no se valoriza">sin costo controlado</span>' + '</td>') +
       '<td style="font-size:11px;white-space:nowrap">' + (x.ULT ? fmtD(x.ULT.FECHA) + ' · ' + stgN(x.ULT.CANT) + '<div class="tdim">' + stgE([x.ULT.REMITO ? 'Rem. ' + x.ULT.REMITO : '', x.ULT.DOC, x.ULT.PROV].filter(function(s) { return s; }).join(' · ')) + '</div>' : '<span class="tdim">—</span>') + '</td>' +
       '<td style="white-space:nowrap"><button class="btn btn-xs btn-info" title="Ver todos los movimientos" onclick="stgKardex(\'' + (ins ? 'INS' : 'ART') + '\',\'' + stgE(x.ID) + '\')"><i class="fas fa-history"></i></button>' +
       (ins ? '' : ' <button class="btn btn-xs btn-w" title="Stock mínimo" onclick="stEditarMinimo(\'' + stgE(x.ID) + '\',\'' + stgE(String(x.NOMBRE).replace(/'/g, '')) + '\',' + (x.MINIMO || 0) + ')"><i class="fas fa-cog"></i></button>') + '</td></tr>';
@@ -11861,7 +11862,7 @@ function stgRepFilas() {
     var st = stgSt(x), p = ins && STG_.pres ? STG_.pres[String(x.ID)] : 0;
     return { COD: ins ? String(x.ID) : String(x.CODIGO || ('#' + x.ID)), NOM: String(x.NOMBRE || ''), RUBRO: String(x.RUBRO || 'SIN RUBRO'), UNI: ins ? String(x.UNIDAD || '') : 'u', ST: st,
       PZ: (p && st > 0) ? Math.round(st / p * 100) / 100 : null, KGPZ: p || null, SUCS: sucs.map(function(s) { return x.STOCK_SUC ? (x.STOCK_SUC[s.CODIGO] || 0) : (s.CODIGO === 'PLANTA' ? x.STOCK : 0); }),
-      COSTO: x.COSTO || 0, VALOR: stgVal(x) };
+      COSTO: stgCok(x) ? (x.COSTO || 0) : 0, COK: stgCok(x), VALOR: stgVal(x) };
   });
   var filtro = 'todo lo que hay en stock';
   var tit = ins ? 'Stock de insumos de planta' : 'Stock de cubiertas y artículos de venta · ' + (STG_.suc ? stgSucNom(STG_.suc) : 'todas las sucursales');
@@ -11885,11 +11886,11 @@ function stgReporte() {
     h += '<tr><td style="font-family:monospace">' + stgE(f.COD) + '</td><td>' + stgE(f.NOM) + '</td><td class="n"' + (f.ST < 0 ? ' style="color:#b91c1c"' : '') + '><b>' + stgN(f.ST) + '</b> ' + stgE(f.UNI) + '</td>' +
       (ins ? '<td class="n">' + (f.PZ !== null ? '<b>' + n2(f.PZ) + '</b><div style="font-size:8px;color:#555">de ' + n2(f.KGPZ) + ' kg</div>' : '') + '</td>' : '') +
       f.SUCS.map(function(v) { return '<td class="n">' + (v ? stgN(v) : '—') + '</td>'; }).join('') +
-      '<td class="n">' + (f.COSTO ? stgP(f.COSTO) : '—') + '</td><td class="n">' + (f.VALOR ? stgP(f.VALOR) : '—') + '</td><td class="ck"></td></tr>';
+      (f.COK ? '<td class="n">' + stgP(f.COSTO) + '</td><td class="n">' + (f.VALOR ? stgP(f.VALOR) : '—') + '</td>' : '<td class="n" colspan="2" style="font-size:9px;color:#777">sin costo controlado</td>') + '<td class="ck"></td></tr>';
   });
   cierre();
-  h += '<tr class="tot"><td colspan="' + (ncol - 2) + '"><b>TOTAL</b> · ' + R.filas.length + ' renglones</td><td class="n"><b>' + stgP(totV) + '</b></td><td></td></tr></tbody></table>' +
-    '<div class="nota">Stock del sistema al ' + hoy + '. ' + (ins ? 'Piezas = kilos ÷ kilos por pieza (bandas, tacos, cojín, calandrado). ' : '') + 'La columna ✓ es para tildar a mano al contar.</div>' +
+  h += '<tr class="tot"><td colspan="' + (ncol - 2) + '"><b>TOTAL VALORIZADO</b> · ' + R.filas.length + ' renglones</td><td class="n"><b>' + stgP(totV) + '</b></td><td></td></tr></tbody></table>' +
+    '<div class="nota">Stock del sistema al ' + hoy + '. ' + (ins ? 'Piezas = kilos ÷ kilos por pieza (bandas, tacos, cojín, calandrado). ' : '') + 'La columna ✓ es para tildar a mano al contar. El valor suma solo los renglones con costo controlado (lista de proveedor vigente o factura de compra)' + (R.filas.filter(function(f) { return !f.COK; }).length ? '; ' + R.filas.filter(function(f) { return !f.COK; }).length + ' renglones sin costo controlado no se valorizan' : '') + '.</div>' +
     '<div class="firmas"><div>Contó</div><div>Controló</div></div>';
   pcImprimir((ins ? 'Stock insumos ' : 'Stock articulos ') + fechaISO(ahora), h, R.sucs.length > 1);
 }
@@ -11898,7 +11899,7 @@ function stgReporteExcel() {
   var R = stgRepFilas(), ins = R.ins;
   if (!R.filas.length) { toast('No hay nada en stock', 'r2'); return; }
   var hd = ['Rubro', 'Código', ins ? 'Insumo' : 'Artículo', 'Stock', 'Unidad'].concat(ins ? ['Piezas', 'Kg por pieza'] : []).concat(R.sucs.map(function(s) { return String(s.NOMBRE).replace('SUCURSAL ', ''); })).concat(['Costo u.', 'Valor']);
-  var rows = R.filas.map(function(f) { return [f.RUBRO, f.COD, f.NOM, f.ST, f.UNI].concat(ins ? [f.PZ === null ? '' : f.PZ, f.KGPZ || ''] : []).concat(f.SUCS).concat([f.COSTO || 0, f.VALOR || 0]); });
+  var rows = R.filas.map(function(f) { return [f.RUBRO, f.COD, f.NOM, f.ST, f.UNI].concat(ins ? [f.PZ === null ? '' : f.PZ, f.KGPZ || ''] : []).concat(f.SUCS).concat(f.COK ? [f.COSTO || 0, f.VALOR || 0] : ['sin costo controlado', '']); });
   var tot = R.filas.reduce(function(s, f) { return s + (f.VALOR || 0); }, 0), filTot = []; for (var i = 0; i < hd.length - 1; i++) filTot.push(i === 0 ? 'TOTAL' : ''); filTot.push(tot);
   var ws = XLSX.utils.aoa_to_sheet([[R.tit + ' · ' + fmtD(new Date())], [R.filtro], hd].concat(rows).concat([filTot]));
   var wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Stock');
