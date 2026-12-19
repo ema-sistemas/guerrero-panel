@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612191238';
+var EMA_BUILD = '202612191239';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -17229,16 +17229,14 @@ async function pcImpRemito(i) {
 }
 // Renglón de una cubierta en el remito (producción y venta usan este mismo): 2 líneas, marca grabada y DOT con su título
 function remFilaCub(t, nInt, parche) {
-  var ok = t.RESULTADO === 'TERMINADA', bandaN = String(t.BANDA_NOMBRE || t.BANDA || '').replace(/^\s*REUTILIZAD[AO]\s*[·\-:]\s*/i, ''); // 19/12/2026 (Anibal): al cliente no se le pone REUTILIZADA, la banda va como en la factura
-  var conDet = !!t.PARCHES; // 14/12/2026 (Anibal): el remito detalla banda, parches y reparación como el sistema viejo
-  var fila = '<tr><td class="rk">' + (ok ? 'Casco' : 'Rechaz.') + '</td><td><b>' + pcEsc(t.MEDIDA) + ' ' + pcEsc(t.FABRICANTE) + '</b> · ' + pcEsc(ok ? t.TRABAJO : 'Sin trabajo') + (t.REPROCESO ? ' (con corrección)' : '') + (ok && bandaN && !conDet ? ' · ' + pcEsc(bandaN) : '') + (ok && t.GARANTIA === 'SIN' ? ' · <b>SIN GARANTÍA</b>' : '') +
-    '<div class="rs">Marca grabada: <b>' + pcEsc(t.MARCA) + '</b> · DOT: ' + pcDotTxt(t.DOT) + (nInt ? ' · N° int. ' + pcEsc(nInt) : '') + (t.BOLETA ? ' · Boleta ' + pcEsc(t.BOLETA) : '') + (t.OTRAB ? ' · ' + pcEsc(t.OTRAB) : '') + (ok ? '' : ' · Inspección: ' + pcEsc(t.MOTIVO || '')) + (parche && !conDet ? ' · ' + parche : '') + (ok && pcVentaRem(t) ? ' · <b>' + pcEsc(pcVentaRem(t)) + '</b>' : '') + '</div></td><td class="rn">1 c/u</td></tr>';
-  if (!conDet || !ok) return fila;
-  var sub = function(txt, cant) { return '<tr><td class="rk"></td><td style="padding-left:14px">' + txt + '</td><td class="rn">' + cant + '</td></tr>'; };
-  if (String(t.TRABAJO).toUpperCase() === 'VULCANIZADO') fila += sub('Reparación de casco', '1 c/u');
-  if (bandaN) fila += sub(pcEsc(bandaN), '1 c/u');
-  (t.PARCHES || []).forEach(function(p) { fila += sub(pcEsc(p.NOMBRE) + ' · ' + (t.PARCHE_COBRA === 'NO' ? 'sin cargo' : 'se cobra'), pcEsc(p.CANT) + ' u'); });
-  return fila;
+  // 19/12/2026 (Anibal): 15 cubiertas por hoja. Cada cubierta en 2 líneas: trabajo, banda y parches en la primera; marca grabada y DOT en la segunda. Sin «se cobra» ni «Sin trabajo» (al cliente no le sirve) y sin REUTILIZADA.
+  var ok = t.RESULTADO === 'TERMINADA', bandaN = String(t.BANDA_NOMBRE || t.BANDA || '').replace(/^\s*REUTILIZAD[AO]\s*[·\-:]\s*/i, '');
+  var ext = '';
+  if (ok && String(t.TRABAJO).toUpperCase() === 'VULCANIZADO') ext += ' · Reparación de casco';
+  if (ok && bandaN) ext += ' · ' + pcEsc(bandaN);
+  if (ok) (t.PARCHES || []).forEach(function(p) { var c = Number(p.CANT) || 1; ext += ' · ' + pcEsc(p.NOMBRE) + (c > 1 ? ' ×' + c : ''); });
+  return '<tr><td class="rk">' + (ok ? 'Casco' : 'Rechaz.') + '</td><td><b>' + pcEsc(t.MEDIDA) + ' ' + pcEsc(t.FABRICANTE) + '</b>' + (ok ? ' · ' + pcEsc(t.TRABAJO) : '') + (t.REPROCESO ? ' (con corrección)' : '') + ext + (ok && t.GARANTIA === 'SIN' ? ' · <b>SIN GARANTÍA</b>' : '') +
+    '<div class="rs">Marca grabada: <b>' + pcEsc(t.MARCA) + '</b> · DOT: ' + pcDotTxt(t.DOT) + (nInt ? ' · N° int. ' + pcEsc(nInt) : '') + (t.BOLETA ? ' · Boleta ' + pcEsc(t.BOLETA) : '') + (t.OTRAB ? ' · ' + pcEsc(t.OTRAB) : '') + (ok ? '' : ' · Inspección: ' + pcEsc(t.MOTIVO || '')) + (ok && pcVentaRem(t) ? ' · <b>' + pcEsc(pcVentaRem(t)) + '</b>' : '') + '</div></td><td class="rn">1 c/u</td></tr>';
 }
 // Renglones por hoja (medidos en A4 impreso con la letra nueva): cubiertas ocupan 2 líneas, artículos 1
 // Alto libre del detalle: el menor entre la hoja impresa y el PDF del botón Guardar/Compartir (medido con la letra del 03/11 noche); cada línea ~14 px
@@ -17282,11 +17280,11 @@ function remVulcanImp(x, filas, nItems) {
   var css = '<style>.rh{display:flex;gap:0;align-items:stretch;page-break-after:always;break-after:page}.rh:last-child{page-break-after:auto;break-after:auto}' +
     '.rhp{min-width:1000px}@media print{.rhp{min-width:0}}.rv{position:relative;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:1.25;color:#111;box-sizing:border-box;width:50%;min-height:728px;padding:0 4mm;display:flex;flex-direction:column}.rv+.rv{border-left:1px dashed #888}' +
     '.rb{border:1.2px solid #111;border-radius:8px;padding:3px 6px;margin-bottom:3px}.rm{font-family:"Courier New",monospace;font-size:9.5px;font-weight:700;line-height:1.25}' +
-    '.rk{font-family:"Courier New",monospace;font-size:9.5px;color:#333}.rs{font-size:9.5px;color:#333;line-height:1.2}.ri td .rs{margin-right:-36px}.rd div{font-size:12px;line-height:1.3}.rd span{font-family:"Courier New",monospace;font-size:9.5px;color:#333}' +
+    '.rk{font-family:"Courier New",monospace;font-size:9.5px;color:#333}.rs{font-size:8.5px;color:#333;line-height:1.1}.ri td .rs{margin-right:-36px}.rd div{font-size:12px;line-height:1.3}.rd span{font-family:"Courier New",monospace;font-size:9.5px;color:#333}' +
     '.ri{flex:1 1 auto;position:relative;padding:2px 4px;overflow:hidden}.ri table{width:100%;border-collapse:collapse;position:relative}.ri th{font-family:"Courier New",monospace;font-size:9.5px;font-style:italic;font-weight:400;border:0;border-bottom:1px solid #111;background:none;text-align:left;padding:1px 2px}' +
-    '.ri td{border:0;border-bottom:0.5px solid #ddd;font-size:11.5px;line-height:1.2;padding:2px 2px;vertical-align:top}.rn{text-align:right;white-space:nowrap}.rw{position:absolute;left:0;right:0;top:35%;text-align:center;opacity:.10}.rw img{width:220px}' +
+    '.ri td{border:0;border-bottom:0.5px solid #ddd;font-size:10.5px;line-height:1.1;padding:0 2px;vertical-align:top}.rn{text-align:right;white-space:nowrap}.rw{position:absolute;left:0;right:0;top:35%;text-align:center;opacity:.10}.rw img{width:220px}' +
     '.rp{font-size:10px;line-height:1.25;margin-top:auto;padding-top:2px}.rp .rr1{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.rp .rqr{display:flex;align-items:center;gap:5px;font-size:9px;text-align:right;flex:none}' +
-    '.rp .rnt{font-size:9px;margin-top:2px;line-height:1.2}.rp .rfs{display:flex;gap:6mm;margin-top:8mm}.rp .rfs div{flex:1;border-top:1px solid #111;text-align:center;padding-top:1px;font-family:"Courier New",monospace;font-size:10.5px}.rp img,.rp svg{width:60px;height:60px;display:block}' +
+    '.rp .rnt{font-size:9px;margin-top:2px;line-height:1.2}.rp .rfs{display:flex;gap:6mm;margin-top:6mm}.rp .rfs div{flex:1;border-top:1px solid #111;text-align:center;padding-top:1px;font-family:"Courier New",monospace;font-size:10.5px}.rp img,.rp svg{width:60px;height:60px;display:block}' +
     '@media print{@page{size:A4 portrait;margin:3mm}.rhp{width:204mm;height:291mm;overflow:hidden;position:relative;page-break-after:always;break-after:page}.rhp:last-child{page-break-after:auto;break-after:auto}.rhp .rh{position:absolute;top:0;left:0;width:291mm;height:204mm;transform-origin:top left;transform:translateX(204mm) rotate(90deg)}.rhp .rv{min-height:0;height:204mm}}</style>';
   var hojas = [];
   var filasArr = String(filas).split('</tr>').filter(function(t) { return t.indexOf('<tr') !== -1; }).map(function(t) { return t + '</tr>'; });
@@ -17310,7 +17308,7 @@ function remVulcanImp(x, filas, nItems) {
   };
   // Lugar libre del detalle MEDIDO con una copia real (encabezado, cliente y pie) en el tamaño del PDF; y el alto real de cada renglón
   var lugar = remLugarDetalle(css, copia('Original', '', 1)), med = remMedirFilas(filasArr, css), act = [], usado = 0;
-  if (!(lugar > 100)) lugar = REM_ALTO_DETALLE_; lugar -= med.cab + 3;
+  if (!(lugar > 100)) lugar = REM_ALTO_DETALLE_; lugar -= med.cab + 8;
   filasArr.forEach(function(f, k) { var h = med.altos ? med.altos[k] : remAltoFila(f); if (act.length && usado + h > lugar) { hojas.push(act.join('')); act = []; usado = 0; } act.push(f); usado += h; });
   if (act.length || !hojas.length) hojas.push(act.join(''));
   pcImprimir('Remito ' + x.NRO + ' ' + x.CLIENTE, css + hojas.map(function(fil, k) { return '<div class="rhp"><div class="rh">' + copia('Original', fil, k + 1) + copia('Duplicado', fil, k + 1) + '</div></div>'; }).join(''), true, 3);
