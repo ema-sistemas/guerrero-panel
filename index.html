@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612191030';
+var EMA_BUILD = '202612191035';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -28165,7 +28165,7 @@ async function renderAnalisisClientes() {
     html += '<div class="stat" style="border-top:3px solid var(--accent)"><div class="stat-label">Total clientes</div><div class="stat-val sv-blue">' + arr.length + '</div></div>';
     html += '<div class="stat" style="border-top:3px solid var(--success)"><div class="stat-label">Activos (30 dias)</div><div class="stat-val sv-green">' + activos.length + '</div></div>';
     html += '<div class="stat" style="border-top:3px solid var(--danger)"><div class="stat-label">En riesgo (+60 dias)</div><div class="stat-val sv-red">' + criticos.length + '</div></div>';
-    html += '<div class="stat" style="border-top:3px solid var(--warn)"><div class="stat-label">Ticket promedio</div><div class="stat-val sv-warn">' + (arr.length > 0 ? fmt(totalV / arr.length) : '$0') + '</div></div>';
+    html += '<div class="stat" style="border-top:3px solid var(--warn)"><div class="stat-label">Ticket promedio (sin IVA)</div><div class="stat-val sv-warn">' + (function(){ var nc = arr.reduce(function(s, c) { return s + c.cant; }, 0); return nc > 0 ? fmt(totalV / nc) : '$0'; })() + '</div></div>';
     html += '</div>';
 
     if (criticos.length > 0) {
