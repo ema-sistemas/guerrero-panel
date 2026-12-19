@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612191231';
+var EMA_BUILD = '202612191232';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -7562,7 +7562,7 @@ async function feImprimir(r) {
   var v = r.VENTA, fe = v.FE, an = v.ESTADO === 'ANULADA', esA = fe.LETRA === 'A', nc = /^NC/.test(v.TIPO_COMP);
   var tit = (nc ? 'NOTA DE CREDITO' : (/^ND/.test(v.TIPO_COMP) ? 'NOTA DE DEBITO' : 'FACTURA')), qr = '';
   try { if (fe.QR) { await feLibQR(); qr = feQRsvg(fe.QR, 110); } } catch (e) { qr = ''; }
-  var prueba = fe.AMBIENTE !== 'PROD', em = fe.EMISOR, nro = String(v.NRO_COMP || '').split('-'); if (nro[0] && nro[0].length === 5 && nro[0].charAt(0) === '0') nro[0] = nro[0].slice(1);
+  var prueba = fe.AMBIENTE ? fe.AMBIENTE !== 'PROD' : !fe.CAE, /* 19/12/2026: factura con CAE cargada de ARCA (sin ambiente) no es de prueba */ em = fe.EMISOR, nro = String(v.NRO_COMP || '').split('-'); if (nro[0] && nro[0].length === 5 && nro[0].charAt(0) === '0') nro[0] = nro[0].slice(1);
   var logo = (window.EMA_CONFIG && EMA_CONFIG.logo_b64) || 'https://sistema.vulcantreadsrl.com.ar/logo_vulcan.jpg?v=4';
   var ini = /^\d{4}-\d{2}-\d{2}/.test(String(em.INICIO_ACT || '')) ? feF(em.INICIO_ACT) : (em.INICIO_ACT || '');
   var f2 = function(x) { return Number(x || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
@@ -7575,7 +7575,8 @@ async function feImprimir(r) {
   var filas = r.ITEMS.map(function(i) {
     var pu = i.PRECIO_U !== undefined ? i.PRECIO_U : (i.CANT ? i.NETO / i.CANT : 0), imp = i.NETO;
     if (!esA) { pu = vR2(pu * (1 + i.IVA_AL / 100)); imp = i.SUB; }
-    return '<tr><td>' + vEsc(i.CODIGO || '') + '</td><td>' + vEsc(i.NOMBRE) + (i.DTO ? ' (desc. ' + i.DTO + '%)' : '') + vMarcaImp(i) + '</td><td class="n">' + f3(i.CANT) + ' c/u</td><td class="n">' + f2(pu) + '</td><td class="n">' + f2(imp) + '</td></tr>';
+    var cdI = i.CODIGO || '', nmI = String(i.NOMBRE || ''); if (!cdI) { var mI = /^([A-Z0-9][A-Z0-9.\-\/]{4,})\s+(.+)$/.exec(nmI); if (mI && /\d/.test(mI[1])) { cdI = mI[1]; nmI = mI[2]; } } // 19/12/2026: código en su columna, como la factura
+    return '<tr><td>' + vEsc(cdI) + '</td><td>' + vEsc(nmI).split(' · ').join('<br>') + (i.DTO ? ' (desc. ' + i.DTO + '%)' : '') + vMarcaImp(i) + '</td><td class="n">' + f3(i.CANT) + ' c/u</td><td class="n">' + f2(pu) + '</td><td class="n">' + f2(imp) + '</td></tr>';
   }).join('');
   var css = '<style>.vh{position:relative;font-family:Arial,Helvetica,sans-serif;color:#111;page-break-after:always;break-after:page}.vh:last-child{page-break-after:auto;break-after:auto}' +
     '.vb{border:1.5px solid #111;border-radius:14px;padding:8px 10px;margin-bottom:8px}.vc{display:grid;grid-template-columns:1fr 110px 1fr;gap:6px}.vm{font-family:"Courier New",monospace;font-size:9.5px;font-weight:700}' +
