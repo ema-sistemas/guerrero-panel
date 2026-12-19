@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpt191220265"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpt191220266"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612191145';
+var EMA_BUILD = '202612191200';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -9425,8 +9425,8 @@ async function cedGuardar(id) {
 // ── CHEQUES: todo pasa por el servidor (gsCHQ_*). Cada acción mueve caja / cuentas corrientes y se puede deshacer la última. ──
 var _CHQ = { CHEQUES: [], CAJAS: [], CLIENTES: [] };
 var _chPage = 1, _chPageSize = 25;
-var CHQ_EST_TXT = { EN_CARTERA: 'En cartera', DEPOSITADO: 'Depositado', ACREDITADO: 'Acreditado', RECHAZADO: 'Rechazado', ENDOSADO: 'Endosado', ENTREGADO: 'Entregado', DEBITADO: 'Debitado', DESCONTADO: 'Descontado', ANULADO: 'Anulado' };
-var CHQ_EST_CLS = { EN_CARTERA: 'b-blue', DEPOSITADO: 'b-warn', ACREDITADO: 'b-green', RECHAZADO: 'b-red', ENDOSADO: 'b-purple', ENTREGADO: 'b-orange', DEBITADO: 'b-green', DESCONTADO: 'b-info', ANULADO: 'b-gray' };
+var CHQ_EST_TXT = { CERRADO: 'Cerrado (fuera de cartera)', EN_CARTERA: 'En cartera', DEPOSITADO: 'Depositado', ACREDITADO: 'Acreditado', RECHAZADO: 'Rechazado', ENDOSADO: 'Endosado', ENTREGADO: 'Entregado', DEBITADO: 'Debitado', DESCONTADO: 'Descontado', ANULADO: 'Anulado' };
+var CHQ_EST_CLS = { CERRADO: 'b-gray', EN_CARTERA: 'b-blue', DEPOSITADO: 'b-warn', ACREDITADO: 'b-green', RECHAZADO: 'b-red', ENDOSADO: 'b-purple', ENTREGADO: 'b-orange', DEBITADO: 'b-green', DESCONTADO: 'b-info', ANULADO: 'b-gray' };
 var CHQ_VINC_TXT = { COBRO: 'Cobro', ORDEN_PAGO: 'Orden de pago', CARGA_INICIAL: 'Carga inicial' };
 function chEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function chNum(v) { var n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isNaN(n) ? 0 : n; }
@@ -9720,7 +9720,7 @@ function chHay(c, q) {
 function chLimpiarFiltros() { ['ch-buscar', 'ch-fil-estado', 'ch-fil-origen', 'ch-fil-desde', 'ch-fil-hasta', 'ch-fil-imp', 'ch-fil-nro', 'ch-fil-cli', 'ch-fil-banco', 'ch-fil-tipo'].forEach(function(i) { var e = $id(i); if (e) e.value = ''; }); _chPage = 1; chAplicarFiltros(); }
 function chFiltrados() {
   var txt = ($v('ch-buscar') || '').toLowerCase(), est = $v('ch-fil-estado') || '', ori = $v('ch-fil-origen') || '';
-  var fin = { ACREDITADO: 1, DEBITADO: 1, ANULADO: 1, DESCONTADO: 1 };
+  var fin = { ACREDITADO: 1, DEBITADO: 1, ANULADO: 1, DESCONTADO: 1, CERRADO: 1 };   /* 19/12/2026: CERRADO = salió de cartera sin destino informado */
   return _CHQ.CHEQUES.filter(function(c) {
     if (est === '' && fin[c.ESTADO]) return false;
     if (est && est !== '*' && c.ESTADO !== est) return false;
