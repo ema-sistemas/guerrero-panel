@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpt191220263"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpt191220264"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612191045';
+var EMA_BUILD = '202612191120';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -4607,7 +4607,7 @@ function dbPintar(X) {
   var cubs = b.pc_ot_cub || [], term = 0, rech = 0, enLinea = 0, porDiaP = {};
   cubs.forEach(function(c) { var e = String(c.ESTADO || ''), f = parseFloat(c.FECHA_FIN) || 0;
     if (e === 'EN_PROCESO' || e === 'PENDIENTE') enLinea++;
-    if (f >= dt && f <= ht) { if (e === 'TERMINADA' || e === 'RETIRADA') { term++; var d = dbDia(f); porDiaP[d] = (porDiaP[d] || 0) + 1; } else if (e === 'RECHAZADA') rech++; } });
+    if (f >= dt && f <= ht) { if (e === 'TERMINADA' || (e === 'RETIRADA' && !c.REPROCESO_EN)) { term++;   /* 19/12/2026: la que sale de una carga y sigue en otra se cuenta una sola vez (en la que termina) */ var d = dbDia(f); porDiaP[d] = (porDiaP[d] || 0) + 1; } else if (e === 'RECHAZADA') rech++; } });
   // día por día
   var dias = {}, ini = dbDia(dt || Date.now()), fin = dbDia(Math.min(ht, Date.now()));
   if (X.periodo === 'todo') { var mn = fin; (b.ventas_enc || []).forEach(function(v) { if (v.FECHA && v.FECHA < mn) mn = v.FECHA; }); (b.compras_enc || []).forEach(function(c) { if (c.FECHA_COMPRA && c.FECHA_COMPRA < mn) mn = c.FECHA_COMPRA; }); ini = dbDia(Math.max(mn, fin - 59 * 864e5)); }
