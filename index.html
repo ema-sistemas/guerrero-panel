@@ -27829,14 +27829,7 @@ async function renderEstadoDetallado() {
     }
 
 async function renderPanelGerencial() {
-  var _stores=['ventas_enc','compras_enc','carga_gastos','carga_combustible','produccion_encabezado','produccion_detalle_serv','consumo_insumos'];
-  var _b;
-  if(isGsMode()){
-    _b=await gsRun('gsBatchLoad',_stores);
-  } else {
-    var _pa=await Promise.all(_stores.map(function(s){return ADB.getAll(s);}));
-    _b={}; _stores.forEach(function(s,i){_b[s]=_pa[i];});
-  }
+  // 19/12/2026: se sacó una carga previa que no se usaba (pedía tablas de la producción vieja)
 
   var el = $id('page-inteligencia');
   if (!el) return;
