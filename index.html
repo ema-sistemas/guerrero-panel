@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612191237';
+var EMA_BUILD = '202612191238';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -20384,6 +20384,7 @@ function pnPlata(n) { n = Number(n) || 0; return '$ ' + Math.round(n).toLocaleSt
 function pnPalabras(s) { return String(s || '').toUpperCase().replace(/×/g, 'X').normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^A-Z0-9]+/).filter(function(w) { return w; }); }
 function pnTokPasa(x, t) {
   var w = x.w || pnPalabras(x.n), i;
+  if (/[A-Z]/.test(t) && /[0-9]/.test(t) && String(x.n || '').indexOf(t) !== -1) return true; // 19/12/2026: código con punto o guion (NEU.0126, AA-0775) se encuentra igual
   // Solo números (05/11/2026): tiene que coincidir con el comienzo de un número de la medida (295, 80, 225, o pegado 2958022)
   // o con el comienzo de una palabra (código, índice). Antes se buscaba en todo el texto junto y «295» encontraba «SA302 95W».
   if (/^[0-9]+$/.test(t)) {
