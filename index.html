@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612190845';
+var EMA_BUILD = '202612190920';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -28176,14 +28176,7 @@ async function renderAnalisisClientes() {
 }
 
 async function renderRentabilidad() {
-  var _stores=['ventas_enc','compras_enc','carga_gastos','carga_combustible','produccion_encabezado','produccion_detalle_serv','consumo_insumos'];
-  var _b;
-  if(isGsMode()){
-    _b=await gsRun('gsBatchLoad',_stores);
-  } else {
-    var _pa=await Promise.all(_stores.map(function(s){return ADB.getAll(s);}));
-    _b={}; _stores.forEach(function(s,i){_b[s]=_pa[i];});
-  }
+  // 19/12/2026: mismo criterio que Cómo va la empresa y Estado de resultados
 
   var el = $id('page-rentabilidad');
   if (!el) return;
@@ -28194,7 +28187,7 @@ async function renderRentabilidad() {
     var finHoy = new Date(fechaISO(hoy) + 'T23:59:59').getTime();
     var inicioAnt = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1).getTime();
     var finAnt = new Date(hoy.getFullYear(), hoy.getMonth(), 0, 23, 59, 59).getTime();
-    var _stoRT=['ventas_enc','compras_enc','carga_gastos','carga_combustible','produccion_encabezado','produccion_detalle_serv','consumo_insumos'];
+    var _stoRT=['ventas_enc','compras_enc','carga_gastos','carga_combustible'];
     var _bRT;
     if(isGsMode()){
       _bRT=await gsRun('gsBatchLoad',_stoRT);
@@ -28206,20 +28199,15 @@ async function renderRentabilidad() {
     var compras = _bRT['compras_enc']||[];
     var gastos = _bRT['carga_gastos']||[];
     var comb = _bRT['carga_combustible']||[];
-    var prods = _bRT['produccion_encabezado']||[];
-    var detProd = _bRT['produccion_detalle_serv']||[];
-    var consumos = _bRT['consumo_insumos']||[];
+    var _estRT = rptEstaciones(comb);
 
     function calcPer(dt, ht) {
-      var tv = ventas.filter(function(v) { return v.FECHA >= dt && v.FECHA <= ht; }).reduce(function(s, v) { return s + (v.TOTAL_VENTA || 0); }, 0);
-      var tc = compras.filter(function(c) { return c.FECHA_COMPRA >= dt && c.FECHA_COMPRA <= ht; }).reduce(function(s, c) { return s + (c.TOTAL_COMPRA || 0); }, 0);
-      var tg = gastos.filter(function(g) { return g.FECHA_GASTO >= dt && g.FECHA_GASTO <= ht; }).reduce(function(s, g) { return s + (g.IMPORTE_GASTO || 0); }, 0);
-      var tb = comb.filter(function(c) { return c.FECHA >= dt && c.FECHA <= ht; }).reduce(function(s, c) { return s + (c.TOTAL || 0); }, 0);
-      var ids = new Set();
-      prods.filter(function(p) { return p.FECHA >= dt && p.FECHA <= ht; }).forEach(function(p) {
-        detProd.filter(function(d) { return String(d.ID_PROD) === String(p.ID_PROD); }).forEach(function(d) { ids.add(String(d.ID_LINEA_SERV)); });
-      });
-      var ci = consumos.filter(function(c) { return ids.has(String(c.ID_LINEA_SERV)); }).reduce(function(s, c) { return s + (parseFloat(c.CANT_USADA) || 0) * (parseFloat(c.COSTO_UNITARIO) || 0); }, 0);
+      // 19/12/2026: ventas sin IVA (negro por lo cobrado, sin la conciliación); compras sin IVA (estación = neto + impuestos); combustible sin los remitos ya facturados
+      var tv = ventas.filter(function(v) { return v.FECHA >= dt && v.FECHA <= ht && rptEsVenta(v); }).reduce(function(s, v) { return s + rptNetoVenta(v); }, 0);
+      var tc = compras.filter(function(c) { return c.FECHA_COMPRA >= dt && c.FECHA_COMPRA <= ht && c.ESTADO_COMPRA !== 'ANULADA' && String(c.ACTIVO) !== '0'; }).reduce(function(s, c) { return s + rptCompraCosto(c, _estRT); }, 0);
+      var tg = gastos.filter(function(g) { return g.FECHA_GASTO >= dt && g.FECHA_GASTO <= ht && g.ESTADO_GASTO !== 'ANULADO'; }).reduce(function(s, g) { return s + (parseFloat(g.IMPORTE_GASTO) || 0); }, 0);
+      var tb = comb.filter(function(c) { return c.FECHA >= dt && c.FECHA <= ht && rptCombCuenta(c); }).reduce(function(s, c) { return s + (parseFloat(c.TOTAL) || 0); }, 0);
+      var ci = 0;   // los insumos ya están en compras
       var te = tc + tg + tb + ci;
       return { tv: tv, tc: tc, tg: tg, tb: tb, ci: ci, te: te, res: tv - te, mgn: tv > 0 ? Math.round((tv - te) / tv * 100) : 0 };
     }
@@ -28242,7 +28230,7 @@ async function renderRentabilidad() {
     html += '</div>';
     html += '<div class="sec-div">COMPARATIVO MES ACTUAL vs ANTERIOR</div>';
     html += '<div class="card mb4"><div class="tw"><table><thead><tr><th>Indicador</th><th class="tr">Este mes</th><th class="tr">Mes anterior</th><th class="tr">Variacion</th></tr></thead><tbody>';
-    var rows = [['Ventas', m.tv, a.tv, true], ['Egresos', m.te, a.te, false], ['Resultado', m.res, a.res, true], ['Insumos', m.ci, a.ci, false], ['Compras', m.tc, a.tc, false], ['Gastos', m.tg, a.tg, false], ['Combustible', m.tb, a.tb, false]];
+    var rows = [['Ventas sin IVA', m.tv, a.tv, true], ['Egresos', m.te, a.te, false], ['Resultado', m.res, a.res, true], ['Compras sin IVA', m.tc, a.tc, false], ['Gastos', m.tg, a.tg, false], ['Combustible', m.tb, a.tb, false]];
     rows.forEach(function(r) {
       var vr = r[2] !== 0 ? Math.round((r[1] - r[2]) / Math.max(1, Math.abs(r[2])) * 100) : 0;
       var color = r[3] ? (vr >= 0 ? 'tgreen' : 'tred') : (vr <= 0 ? 'tgreen' : 'tred');
@@ -28270,14 +28258,6 @@ async function renderRentabilidad() {
     }
 
 async function renderControlIVA() {
-  var _stores=['compras_enc','compras_det','ventas_enc','ventas_det','bd_articulos'];
-  var _b;
-  if(isGsMode()){
-    _b=await gsRun('gsBatchLoad',_stores);
-  } else {
-    var _pa=await Promise.all(_stores.map(function(s){return ADB.getAll(s);}));
-    _b={}; _stores.forEach(function(s,i){_b[s]=_pa[i];});
-  }
 
   var el = $id('page-iva-control');
   if (!el) return;
@@ -28286,7 +28266,7 @@ async function renderControlIVA() {
   var finHoy = new Date(fechaISO(hoy) + 'T23:59:59').getTime();
   el.innerHTML = '<div class="page-hdr"><div><div class="page-title"><i class="fas fa-balance-scale" style="color:var(--purple)"></i> Control de IVA</div></div></div><div class="content"><div class="al al-b tc" style="padding:30px"><i class="fas fa-sync-alt fa-spin"></i> Calculando IVA...</div></div>';
   try {
-    var _stoIVA=['compras_enc','compras_det','ventas_enc','ventas_det','bd_articulos','config'];
+    var _stoIVA=['compras_enc','ventas_enc','ventas_det','config','clientes'];
     var _bIVA;
     if(isGsMode()){
       _bIVA=await gsRun('gsBatchLoad',_stoIVA);
@@ -28312,37 +28292,37 @@ async function renderControlIVA() {
       return artIva[String(cod)] || 21;
     }
 
-    var comprasMes = comprasEnc.filter(function(c) { return c.FECHA_COMPRA >= inicioMes && c.FECHA_COMPRA <= finHoy; });
-    var ventasMes = ventasEnc.filter(function(v) { return v.FECHA >= inicioMes && v.FECHA <= finHoy; });
+    // 19/12/2026: crédito = el Libro IVA compras del sistema (compras + comprobantes solo IVA, NC restan, sin anuladas);
+    // débito = facturas A/B y notas de débito, las NC restan; la venta en negro (presupuesto) y la conciliación no llevan IVA
+    var _d1 = new Date(inicioMes), _ymd = function(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
+    var libro = isGsMode() ? await gsRun('gsIVAC_Libro', { DESDE: _ymd(_d1), HASTA: _ymd(hoy) }) : null;
     var totalCredito = 0, totalDebito = 0;
     var detC = [], detV = [];
-
-    comprasMes.forEach(function(c) {
-      var dets = comprasDet.filter(function(d) { return String(d.ID_COMPRA_ENC) === String(c.ID_COMPRA_ENC); });
-      var iva = 0, neto = 0;
-      dets.forEach(function(d) {
-        var tot = parseFloat(d.SUBTOTAL_COMPRA) || 0;
-        var alic = getAlic(d, false);
-        var n = alic > 0 ? tot / (1 + alic / 100) : tot;
-        var i = (d.IVA_MONTO !== undefined && d.IVA_MONTO !== '') ? parseFloat(d.IVA_MONTO) || 0 : tot - n;
-        iva += i; neto += tot - i;
+    var comprasMes = [];
+    if (libro && libro.ok) {
+      (libro.ITEMS || []).forEach(function(it) {
+        var iv = (parseFloat(it.IVA_21) || 0) + (parseFloat(it.IVA_105) || 0) + (parseFloat(it.IVA_27) || 0);
+        var ne = (parseFloat(it.NETO_21) || 0) + (parseFloat(it.NETO_105) || 0) + (parseFloat(it.NETO_27) || 0) + (parseFloat(it.NO_GRAVADO) || 0);
+        comprasMes.push(it); totalCredito += iv;
+        detC.push({ fecha: it.FECHA, nroFact: (it.NRO || '--') + (it.PROVEEDOR ? ' · ' + it.PROVEEDOR : ''), neto: Math.round(ne * 100) / 100, iva: Math.round(iv * 100) / 100, total: parseFloat(it.TOTAL) || 0 });
       });
-      totalCredito += iva;
-      detC.push({ fecha: c.FECHA_COMPRA, nroFact: c.NRO_FACTURA || '--', neto: Math.round(neto * 100) / 100, iva: Math.round(iva * 100) / 100, total: c.TOTAL_COMPRA || 0 });
-    });
-
+      var _si = libro.SOLO_IVA || {};
+      if (_si.IVA && !(libro.ITEMS || []).some(function(it) { return it.ORIGEN && it.ORIGEN !== 'COMPRA'; })) { totalCredito += parseFloat(_si.IVA) || 0; detC.push({ fecha: finHoy, nroFact: 'Comprobantes solo IVA (' + (_si.N || 0) + ')', neto: 0, iva: parseFloat(_si.IVA) || 0, total: 0 }); }
+    } else {
+      comprasEnc.filter(function(c) { return c.FECHA_COMPRA >= inicioMes && c.FECHA_COMPRA <= finHoy && c.ESTADO_COMPRA !== 'ANULADA' && String(c.ACTIVO) !== '0' && String(c.IVA_COMPUTABLE) !== '0'; }).forEach(function(c) {
+        var sg = (c.TIPO_COMP === 'NC_PROV_DEV' || c.TIPO_COMP === 'NC_PROV_IMP') ? -1 : 1, iv = sg * (parseFloat(c.IVA_COMPRA) || 0);
+        comprasMes.push(c); totalCredito += iv;
+        detC.push({ fecha: c.FECHA_COMPRA, nroFact: c.NRO_FACTURA || '--', neto: sg * (parseFloat(c.NETO_COMPRA) || 0), iva: iv, total: sg * (parseFloat(c.TOTAL_COMPRA) || 0) });
+      });
+    }
+    var _cmIVA = {}; (_bIVA['clientes'] || []).forEach(function(c) { _cmIVA[String(c.ID_CLIENTE)] = c; });
+    var ventasMes = ventasEnc.filter(function(v) { var t = String(v.TIPO_COMP || ''); return v.FECHA >= inicioMes && v.FECHA <= finHoy && rptEsVenta(v) && (t.indexOf('FACTURA') === 0 || t.indexOf('NC') === 0 || t.indexOf('ND') === 0); });
     ventasMes.forEach(function(v) {
+      var sg = String(v.TIPO_COMP || '').indexOf('NC') === 0 ? -1 : 1;
       var dets = ventasDet.filter(function(d) { return String(d.ID_VENTA) === String(v.ID_VENTA); });
-      var iva = 0, neto = 0;
-      dets.forEach(function(d) {
-        var tot = parseFloat(d.SUBTOTAL) || 0;
-        var alic = getAlic(d, true);
-        var n = alic > 0 ? tot / (1 + alic / 100) : tot;
-        var i = (d.IVA_MONTO !== undefined && d.IVA_MONTO !== '') ? parseFloat(d.IVA_MONTO) || 0 : tot - n;
-        iva += i; neto += tot - i;
-      });
-      totalDebito += iva;
-      detV.push({ fecha: v.FECHA, cliente: v.CLIENTE || '--', neto: Math.round(neto * 100) / 100, iva: Math.round(iva * 100) / 100, total: v.TOTAL_VENTA || 0 });
+      var iva = dets.length ? dets.reduce(function(s, d) { return s + (parseFloat(d.IVA_MONTO) || 0); }, 0) : (parseFloat(v.TOTAL_VENTA) || 0) - (parseFloat(v.NETO_VENTA) || 0);
+      totalDebito += sg * iva;
+      detV.push({ fecha: v.FECHA, cliente: (v.TIPO_COMP || '') + ' ' + (v.NRO_COMPROBANTE || '') + ' · ' + rptNomCli(_cmIVA, v.CLIENTE), neto: sg * (parseFloat(v.NETO_VENTA) || 0), iva: Math.round(sg * iva * 100) / 100, total: sg * (parseFloat(v.TOTAL_VENTA) || 0) });
     });
 
     var saldo = totalDebito - totalCredito;
