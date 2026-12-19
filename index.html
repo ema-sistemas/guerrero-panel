@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612190950';
+var EMA_BUILD = '202612191010';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -9683,7 +9683,10 @@ function renderChequesUI() {
     (prox.length ? '<div class="al al-w mb3"><i class="fas fa-clock"></i> ' + cant(prox.length) + ' en cartera ' + (prox.length === 1 ? 'se puede' : 'se pueden') + ' cobrar en los próximos 7 días (o ya vencidos): ' + fmt(suma(prox)) + '</div>' : '') +
     (propProx.length ? '<div class="al al-r mb3"><i class="fas fa-university"></i> ' + cant(propProx.length) + ' propios se debitan en los próximos 7 días: ' + fmt(suma(propProx)) + ' — tiene que haber fondos.</div>' : '') +
     '<div class="card mb4"><div class="fbar">' +
-    '<input id="ch-buscar" class="fi" style="width:220px" placeholder="Buscar nro, titular, banco, cliente..." oninput="_chPage=1;chAplicarFiltros()"/>' +
+    '<input id="ch-buscar" class="fi" style="width:280px" placeholder="Buscar N°, banco, librador, CUIT, cliente, importe, fecha…" oninput="_chPage=1;chAplicarFiltros()"/>' +
+    '<label class="tdim" style="font-size:11px">Cobro desde <input id="ch-fil-desde" type="date" class="fi" style="width:140px" onchange="_chPage=1;chAplicarFiltros()"/></label>' +
+    '<label class="tdim" style="font-size:11px">hasta <input id="ch-fil-hasta" type="date" class="fi" style="width:140px" onchange="_chPage=1;chAplicarFiltros()"/></label>' +
+    '<input id="ch-fil-imp" class="fi tr" style="width:130px" placeholder="Importe exacto" oninput="_chPage=1;chAplicarFiltros()"/>' +
     '<select id="ch-fil-estado" class="fs" style="width:160px" onchange="_chPage=1;chAplicarFiltros()"><option value="">Vigentes</option><option value="*">Todos</option>' +
     Object.keys(CHQ_EST_TXT).map(function(k) { return '<option value="' + k + '">' + CHQ_EST_TXT[k] + '</option>'; }).join('') + '</select>' +
     '<select id="ch-fil-origen" class="fs" style="width:150px" onchange="_chPage=1;chAplicarFiltros()"><option value="">Propios y terceros</option><option value="TERCERO">De terceros</option><option value="PROPIO">Propios</option></select>' +
@@ -9694,7 +9697,16 @@ function renderChequesUI() {
     '<div id="ch-pag" style="padding:10px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"></div></div></div>';
   chAplicarFiltros();
 }
-function chLimpiarFiltros() { ['ch-buscar', 'ch-fil-estado', 'ch-fil-origen'].forEach(function(i) { var e = $id(i); if (e) e.value = ''; }); _chPage = 1; chAplicarFiltros(); }
+// 19/12/2026 (Anibal): buscador de cheques por cualquier dato: N°, banco, librador, CUIT, cliente, proveedor, importe (con o sin puntos), fecha (dd/mm/aaaa), observaciones
+function chHay(c, q) {
+  q = String(q || '').toLowerCase().trim(); if (!q) return true;
+  var imp = parseFloat(c.IMPORTE) || 0, txt = [], dig = '';
+  Object.keys(c).forEach(function(k) { var v = c[k]; if (v === null || v === undefined || typeof v === 'object') return; txt.push(String(v)); if (/FECHA/.test(k) && v) { try { txt.push(fmtD(v)); } catch (e) {} } });
+  txt.push(fmt(imp)); txt.push(String(Math.round(imp))); txt.push(imp.toFixed(2));
+  var h = txt.join(' ').toLowerCase(), hd = h.replace(/[.\s$]/g, '');
+  return q.split(/\s+/).every(function(w) { if (h.indexOf(w) !== -1) return true; var wd = w.replace(/[.$]/g, ''); return wd.length > 2 && hd.indexOf(wd) !== -1; });
+}
+function chLimpiarFiltros() { ['ch-buscar', 'ch-fil-estado', 'ch-fil-origen', 'ch-fil-desde', 'ch-fil-hasta', 'ch-fil-imp'].forEach(function(i) { var e = $id(i); if (e) e.value = ''; }); _chPage = 1; chAplicarFiltros(); }
 function chFiltrados() {
   var txt = ($v('ch-buscar') || '').toLowerCase(), est = $v('ch-fil-estado') || '', ori = $v('ch-fil-origen') || '';
   var fin = { ACREDITADO: 1, DEBITADO: 1, ANULADO: 1, DESCONTADO: 1 };
@@ -9702,7 +9714,11 @@ function chFiltrados() {
     if (est === '' && fin[c.ESTADO]) return false;
     if (est && est !== '*' && c.ESTADO !== est) return false;
     if (ori && c.TIPO_ORIGEN !== ori) return false;
-    if (txt) { var h = [c.NRO_CHEQUE, c.TITULAR, c.NOMBRE_BANCO, c.CUIT_EMISOR, c.CLIENTE, c.PROVEEDOR].join(' ').toLowerCase(); if (h.indexOf(txt) === -1) return false; }
+    if (txt && !chHay(c, txt)) return false;
+    var fd = $v('ch-fil-desde'), fh = $v('ch-fil-hasta'), fi = parseFloat(String($v('ch-fil-imp') || '').replace(/\./g, '').replace(',', '.'));
+    if (fd && !(c.FECHA_ACREDITACION && c.FECHA_ACREDITACION >= new Date(fd + 'T00:00:00').getTime())) return false;
+    if (fh && !(c.FECHA_ACREDITACION && c.FECHA_ACREDITACION <= new Date(fh + 'T23:59:59').getTime())) return false;
+    if (fi > 0 && Math.abs((parseFloat(c.IMPORTE) || 0) - fi) > 1) return false;
     return true;
   });
 }
@@ -9911,6 +9927,7 @@ function dcR2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
 function dcDia(ms) { var d = new Date(Number(ms)); d.setHours(12, 0, 0, 0); return d.getTime(); }
 function dcFechaMs(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3], 12, 0, 0).getTime() : 0; }
 function dcPct(n) { return String(Math.round((Number(n) || 0) * 100) / 100).replace('.', ','); }
+function dcBuscar(q) { ((DC_.d && DC_.d.CARTERA) || []).forEach(function(c) { var tr = $id('dc-r-' + c.ID_CHEQUE); if (tr) tr.style.display = (chHay(c, q) || DC_.sel[String(c.ID_CHEQUE)]) ? '' : 'none'; }); }   // 19/12/2026: los tildados siempre se ven
 function dcFin(id) { return ((DC_.d && DC_.d.FINANCIERAS) || []).filter(function(f) { return String(f.ID_FINANCIERA) === String(id); })[0] || null; }
 function dcChq(id) { return ((DC_.d && DC_.d.CARTERA) || []).filter(function(c) { return String(c.ID_CHEQUE) === String(id); })[0] || null; }
 function dcOptCajas(sel) { return '<option value="">— Elegí —</option>' + ((DC_.d && DC_.d.CAJAS) || []).map(function(k) { return '<option value="' + dcEsc(k.ID_CAJA) + '"' + (String(sel) === String(k.ID_CAJA) ? ' selected' : '') + '>' + dcEsc(k.CAJA_DESC) + (k.TIPO === 'BANCO' ? ' (banco)' : '') + '</option>'; }).join(''); }
@@ -9933,7 +9950,7 @@ async function dcAbrir(idPre) {
     '</div>' +
     '<div class="al al-b mb3" style="font-size:12px">Por cheque: <b>días</b> = días hasta el cobro + días de clearing · <b>interés</b> = nominal × tasa × días ÷ 30 · <b>gastos</b> = nominal × % gastos. Si la financiera liquidó distinto, corregí los días, el interés o los gastos de ese cheque.</div>' +
     '<div id="dc-deuda"></div>' +
-    '<div class="card mb3"><div class="card-hd"><span class="card-title">Cheques en cartera (' + d.CARTERA.length + ')</span><span class="tdim" style="font-size:12px">Tildá los que se descuentan</span></div><div class="tw" style="max-height:330px;overflow:auto"><table style="font-size:12.5px"><thead><tr><th></th><th>N° · banco</th><th>Librador</th><th>Cobro</th><th class="tr">Valor nominal</th><th class="tr" style="width:70px">Días</th><th class="tr" style="width:110px">Interés</th><th class="tr" style="width:100px">Gastos</th><th class="tr">Neto</th></tr></thead><tbody>' +
+    '<div class="card mb3"><div class="card-hd"><span class="card-title">Cheques en cartera (' + d.CARTERA.length + ')</span><span class="tdim" style="font-size:12px">Tildá los que se descuentan</span><input id="dc-buscar" class="fi" style="max-width:300px;margin-left:auto" placeholder="Buscar N°, banco, librador, importe, fecha…" oninput="dcBuscar(this.value)"/></div><div class="tw" style="max-height:330px;overflow:auto"><table style="font-size:12.5px"><thead><tr><th></th><th>N° · banco</th><th>Librador</th><th>Cobro</th><th class="tr">Valor nominal</th><th class="tr" style="width:70px">Días</th><th class="tr" style="width:110px">Interés</th><th class="tr" style="width:100px">Gastos</th><th class="tr">Neto</th></tr></thead><tbody>' +
     (d.CARTERA.length ? d.CARTERA.map(function(c) { var id = dcEsc(c.ID_CHEQUE);
       return '<tr id="dc-r-' + id + '"><td><input type="checkbox" id="dc-k-' + id + '"' + (DC_.sel[String(c.ID_CHEQUE)] ? ' checked' : '') + ' onchange="dcSel(\'' + id + '\',this.checked)"></td><td class="mono">' + dcEsc(c.NRO_CHEQUE) + '<div class="tdim" style="font-size:11px">' + dcEsc(c.NOMBRE_BANCO) + (c.TIPO_CHEQUE === 'ECHEQ' ? ' · eCheq' : '') + '</div></td><td>' + dcEsc(c.TITULAR || '') + (c.CLIENTE && c.CLIENTE !== c.TITULAR ? '<div class="tdim" style="font-size:11px">' + dcEsc(c.CLIENTE) + '</div>' : '') + '</td><td class="mono">' + fmtD(c.FECHA_ACREDITACION) + '</td><td class="mono tr">' + fmt(c.IMPORTE) + '</td>' +
         '<td><input id="dc-di-' + id + '" class="fi tr" type="number" min="0" step="1" style="padding:4px 6px" oninput="dcOv(\'' + id + '\',\'DIAS\',this.value)"></td><td><input id="dc-in-' + id + '" class="fi tr" type="number" min="0" step="0.01" style="padding:4px 6px" oninput="dcOv(\'' + id + '\',\'INTERES\',this.value)"></td><td><input id="dc-ga-' + id + '" class="fi tr" type="number" min="0" step="0.01" style="padding:4px 6px" oninput="dcOv(\'' + id + '\',\'GASTOS\',this.value)"></td><td class="mono tr" id="dc-ne-' + id + '" style="font-weight:700">—</td></tr>';
@@ -11391,6 +11408,18 @@ function opLeerFormas() {
     f.NRO_CHEQUE = g('NRO_CHEQUE'); f.ID_BANCO = g('ID_BANCO'); f.FECHA_PAGO = g('FECHA_PAGO'); f.TIPO_CHEQUE = g('TIPO_CHEQUE');
   });
 }
+// 19/12/2026 (Anibal): buscador en el desplegable de cheques de la orden de pago
+function opChqBuscar(i, q) {
+  var sel = $id('opf-ID_CHEQUE-' + i); if (!sel) return;
+  var chs = (_OP.CHEQUES || []), n = 0, uno = null;
+  Array.prototype.forEach.call(sel.options, function(o) {
+    if (!o.value) return;
+    var c = chs.filter(function(x) { return String(x.ID_CHEQUE) === String(o.value); })[0] || {};
+    var ok = chHay(c, q) || o.selected; o.hidden = !ok; o.disabled = !ok; if (ok) { n++; uno = o; }
+  });
+  sel.options[0].text = q ? (n ? '— ' + n + ' cheque(s) con «' + q + '» —' : 'Ningún cheque con «' + q + '»') : '— Elegir —';
+  if (n === 1 && uno && !sel.value) { sel.value = uno.value; opFormaCambio(i); }
+}
 function opPintarFormas() {
   var cont = $id('op-formas');
   if (!cont) return;
@@ -11402,7 +11431,7 @@ function opPintarFormas() {
       Object.keys(OP_FORMA_TXT).map(function(k) { return '<option value="' + k + '"' + sel(k) + '>' + OP_FORMA_TXT[k] + '</option>'; }).join('') + '</select></div>';
     if (f.FORMA === 'CHEQUE_TERCERO') {
       var chs = (_OP.CHEQUES || []);
-      h += '<div class="fg" style="flex:2"><label class="fl">Cheque en cartera</label><select id="opf-ID_CHEQUE-' + i + '" class="fs" onchange="opFormaCambio(' + i + ')"><option value="">' + (chs.length ? '— Elegir —' : 'No hay cheques de terceros en cartera') + '</option>' +
+      h += '<div class="fg" style="flex:2"><label class="fl">Cheque en cartera</label><input class="fi mb1" id="opf-q-' + i + '" placeholder="Buscar N°, banco, librador, importe, fecha…" oninput="opChqBuscar(' + i + ',this.value)"/><select id="opf-ID_CHEQUE-' + i + '" class="fs" onchange="opFormaCambio(' + i + ')"><option value="">' + (chs.length ? '— Elegir —' : 'No hay cheques de terceros en cartera') + '</option>' +
         chs.map(function(c) { return '<option value="' + c.ID_CHEQUE + '"' + (String(f.ID_CHEQUE) === String(c.ID_CHEQUE) ? ' selected' : '') + '>N° ' + opEsc(c.NRO_CHEQUE) + ' · ' + opEsc(c.BANCO) + ' · ' + opEsc(c.EMISOR) + ' · cobro ' + fmtD(c.FECHA_ACREDITACION) + ' · ' + fmt(c.IMPORTE) + '</option>'; }).join('') + '</select></div>';
       var ch = chs.filter(function(c) { return String(c.ID_CHEQUE) === String(f.ID_CHEQUE); })[0];
       h += '<div class="fg"><label class="fl">Importe</label><div class="mono" style="padding:9px 0;font-weight:700">' + (ch ? fmt(ch.IMPORTE) : '—') + '</div></div>';
