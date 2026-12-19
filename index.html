@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612191227';
+var EMA_BUILD = '202612191228';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -11813,7 +11813,7 @@ function stGenPintar() {
   h += '<div class="card"><div class="card-hd" style="flex-wrap:wrap;gap:8px"><span style="display:flex;gap:6px">' +
     '<button class="btn ' + (STG_.vista === 'INS' ? 'btn-p' : 'btn-s') + '" onclick="STG_.vista=\'INS\';STG_.rubro=\'\';STG_.lim=150;stGenPintar()">🧪 Insumos de planta</button>' +
     '<button class="btn ' + (STG_.vista === 'ART' ? 'btn-p' : 'btn-s') + '" onclick="STG_.vista=\'ART\';STG_.rubro=\'\';STG_.lim=150;if(STG_.est===\'MOV\')STG_.est=\'\';stGenPintar()">🚗 Cubiertas y artículos de venta</button></span>' +
-    '<span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-sm btn-p" onclick="stgReporte()" title="Reporte completo de lo que se ve con los filtros elegidos, todos los renglones, con piezas, costo y valor">📄 Reporte de stock (PDF)</button>' +
+    '<span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-sm btn-p" onclick="stgReporte()" title="Todo lo que hay en stock, con piezas, costo y valor (no depende de los filtros)">📄 Reporte de stock (PDF)</button>' +
     '<button class="btn btn-sm btn-s" onclick="stgReporteExcel()" title="El mismo reporte completo en Excel">📊 Reporte en Excel</button>' +
     '<button class="btn btn-sm btn-s" onclick="stGenCargar()">↻ Actualizar</button></span></div>' +
     (STG_.vista === 'ART' ? '<div class="fbar" style="gap:6px;flex-wrap:wrap;align-items:center"><b style="font-size:12px">Sucursal:</b>' + ((STG_.d.MI_SUC && STG_.d.MI_SUC !== 'TODAS') ? '' : '<button class="btn btn-sm ' + (!STG_.suc ? 'btn-p' : 'btn-s') + '" onclick="STG_.suc=\'\';STG_.lim=150;stGenPintar()">Todas (por sucursal)</button>') + stgSucs().filter(function(s) { return !(STG_.d.MI_SUC && STG_.d.MI_SUC !== 'TODAS') || s.CODIGO === STG_.d.MI_SUC; }).map(function(s) { return '<button class="btn btn-sm ' + (STG_.suc === s.CODIGO ? 'btn-p' : 'btn-s') + '" onclick="STG_.suc=\'' + s.CODIGO + '\';STG_.lim=150;stGenPintar()">' + stgE(s.NOMBRE) + '</button>'; }).join('') + '</div>' : '') +
@@ -11855,7 +11855,7 @@ function stgTabla() {
 // (no solo los 150 que se ven), agrupados por rubro con subtotales; en insumos de planta muestra también las piezas
 // (bandas, tacos, cojín: kilos ÷ kilos por pieza), igual que la planilla que cuenta la planta.
 function stgRepFilas() {
-  var ins = STG_.vista === 'INS', l = stgFiltrar().slice(), sucs = (!ins && !STG_.suc) ? stgSucs() : [];
+  var ins = STG_.vista === 'INS', l = stgLista().filter(function(x) { return stgSt(x) > 0; }), sucs = (!ins && !STG_.suc) ? stgSucs() : [];
   l.sort(function(a, b) { return String(a.RUBRO || '').localeCompare(String(b.RUBRO || '')) || String(a.NOMBRE || '').localeCompare(String(b.NOMBRE || ''), 'es', { numeric: true }); });
   var filas = l.map(function(x) {
     var st = stgSt(x), p = ins && STG_.pres ? STG_.pres[String(x.ID)] : 0;
@@ -11863,14 +11863,14 @@ function stgRepFilas() {
       PZ: (p && st > 0) ? Math.round(st / p * 100) / 100 : null, KGPZ: p || null, SUCS: sucs.map(function(s) { return x.STOCK_SUC ? (x.STOCK_SUC[s.CODIGO] || 0) : (s.CODIGO === 'PLANTA' ? x.STOCK : 0); }),
       COSTO: x.COSTO || 0, VALOR: stgVal(x) };
   });
-  var filtro = [STG_.rubro ? 'Rubro: ' + STG_.rubro : '', STG_.q ? 'Búsqueda: ' + STG_.q : '', { MOV: 'Los que se usan', CON: 'Con stock', SIN: 'Sin stock', MIN: 'Bajo mínimo', REC: 'Por recibir', APR: 'En aprobación' }[STG_.est] || 'Todos'].filter(function(s) { return s; }).join(' · ');
+  var filtro = 'todo lo que hay en stock';
   var tit = ins ? 'Stock de insumos de planta' : 'Stock de cubiertas y artículos de venta · ' + (STG_.suc ? stgSucNom(STG_.suc) : 'todas las sucursales');
   return { ins: ins, filas: filas, sucs: sucs, filtro: filtro, tit: tit };
 }
 function stgReporte() {
   if (!STG_.d) { toast('Esperá que cargue el stock', 'r2'); return; }
   var R = stgRepFilas(), ins = R.ins, n2 = function(v) { return v === null || v === undefined ? '' : stgN(v); };
-  if (!R.filas.length) { toast('No hay renglones con ese filtro', 'r2'); return; }
+  if (!R.filas.length) { toast('No hay nada en stock', 'r2'); return; }
   var ahora = new Date(), hoy = fmtD(ahora) + ' ' + ahora.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
   var ncol = 4 + (ins ? 1 : 0) + R.sucs.length + 2;
   var h = pcEncImp(R.tit, hoy, R.filas.length + ' renglones · ' + R.filtro);
@@ -11896,7 +11896,7 @@ function stgReporte() {
 function stgReporteExcel() {
   if (!STG_.d || typeof XLSX === 'undefined') { toast('No se pudo armar el Excel', 'r2'); return; }
   var R = stgRepFilas(), ins = R.ins;
-  if (!R.filas.length) { toast('No hay renglones con ese filtro', 'r2'); return; }
+  if (!R.filas.length) { toast('No hay nada en stock', 'r2'); return; }
   var hd = ['Rubro', 'Código', ins ? 'Insumo' : 'Artículo', 'Stock', 'Unidad'].concat(ins ? ['Piezas', 'Kg por pieza'] : []).concat(R.sucs.map(function(s) { return String(s.NOMBRE).replace('SUCURSAL ', ''); })).concat(['Costo u.', 'Valor']);
   var rows = R.filas.map(function(f) { return [f.RUBRO, f.COD, f.NOM, f.ST, f.UNI].concat(ins ? [f.PZ === null ? '' : f.PZ, f.KGPZ || ''] : []).concat(f.SUCS).concat([f.COSTO || 0, f.VALOR || 0]); });
   var tot = R.filas.reduce(function(s, f) { return s + (f.VALOR || 0); }, 0), filTot = []; for (var i = 0; i < hd.length - 1; i++) filTot.push(i === 0 ? 'TOTAL' : ''); filTot.push(tot);
