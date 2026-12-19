@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612191232';
+var EMA_BUILD = '202612191233';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -7562,7 +7562,7 @@ async function feImprimir(r) {
   var v = r.VENTA, fe = v.FE, an = v.ESTADO === 'ANULADA', esA = fe.LETRA === 'A', nc = /^NC/.test(v.TIPO_COMP);
   var tit = (nc ? 'NOTA DE CREDITO' : (/^ND/.test(v.TIPO_COMP) ? 'NOTA DE DEBITO' : 'FACTURA')), qr = '';
   try { if (fe.QR) { await feLibQR(); qr = feQRsvg(fe.QR, 110); } } catch (e) { qr = ''; }
-  var prueba = fe.AMBIENTE ? fe.AMBIENTE !== 'PROD' : !fe.CAE, /* 19/12/2026: factura con CAE cargada de ARCA (sin ambiente) no es de prueba */ em = fe.EMISOR, nro = String(v.NRO_COMP || '').split('-'); if (nro[0] && nro[0].length === 5 && nro[0].charAt(0) === '0') nro[0] = nro[0].slice(1);
+  var prueba = fe.AMBIENTE ? fe.AMBIENTE !== 'PROD' : !(fe.CAE || v.CAE), /* 19/12/2026: factura con CAE cargada de ARCA (sin ambiente) no es de prueba */ em = fe.EMISOR, nro = String(v.NRO_COMP || '').split('-'); if (nro[0] && nro[0].length === 5 && nro[0].charAt(0) === '0') nro[0] = nro[0].slice(1);
   var logo = (window.EMA_CONFIG && EMA_CONFIG.logo_b64) || 'https://sistema.vulcantreadsrl.com.ar/logo_vulcan.jpg?v=4';
   var ini = /^\d{4}-\d{2}-\d{2}/.test(String(em.INICIO_ACT || '')) ? feF(em.INICIO_ACT) : (em.INICIO_ACT || '');
   var f2 = function(x) { return Number(x || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
