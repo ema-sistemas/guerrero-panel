@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpt191220261"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpt191220262"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4048,7 +4048,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612190745';
+var EMA_BUILD = '202612190830';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -28439,7 +28439,8 @@ async function renderRptCostoCubiertas() {
   if (typeof PC_ !== 'undefined') PC_.costos = r;
   var t = { mat: 0, herr: 0, mo: 0, fij: 0, tot: 0 }, n = r.filas.length;
   r.filas.forEach(function(f) { t.mat += f.MATERIALES; t.herr += f.HERRAMENTAL; t.mo += f.MO; t.fij += f.FIJOS; t.tot += f.TOTAL; });
-  var h = '<div class="g4 mb4">' +
+  var sinCosto = r.filas.filter(function(f) { return !f.TOTAL; });   // 19/12/2026: terminadas o entregadas sin costo calculado
+  var h = (sinCosto.length ? '<div class="card mb4" style="border-left:4px solid #c2410c;padding:8px 12px;font-size:12px"><b>' + sinCosto.length + ' cubierta(s) terminada(s) sin costo calculado:</b> ' + sinCosto.map(function(f) { return pcEsc(f.MARCA); }).join(', ') + '. No suman en el total.</div>' : '') + '<div class="g4 mb4">' +
     '<div class="stat"><div class="stat-label">Cubiertas terminadas</div><div class="stat-val">' + n + '</div></div>' +
     '<div class="stat"><div class="stat-label">Costo total</div><div class="stat-val">' + fmt(t.tot) + '</div><div class="stat-sub">promedio ' + fmt(n ? t.tot / n : 0) + '</div></div>' +
     '<div class="stat"><div class="stat-label">Materiales</div><div class="stat-val">' + fmt(t.mat) + '</div><div class="stat-sub">promedio ' + fmt(n ? t.mat / n : 0) + '</div></div>' +
@@ -28447,7 +28448,7 @@ async function renderRptCostoCubiertas() {
   h += '<div class="card"><div class="tw"><table style="font-size:12px"><thead><tr><th>Terminada</th><th>Orden</th><th>Marca grabada · N° DOT</th><th>Cliente</th><th>Cubierta</th><th class="tr">Materiales</th><th class="tr">Herramental</th><th class="tr">Mano de obra</th><th class="tr">Fijos</th><th class="tr">Total</th><th></th></tr></thead><tbody>' +
     r.filas.map(function(f, i) {
       return '<tr><td>' + fmtD(f.FECHA_FIN) + '</td><td class="mono">' + pcEsc(f.NRO_OT) + '</td><td class="mono"><b>' + pcEsc(f.MARCA) + '</b><div style="font-size:10px">N° DOT: ' + (f.DOT ? pcEsc(f.DOT) : '<span style="color:#888">sin DOT</span>') + '</div></td><td>' + pcEsc(f.CLIENTE) + '</td><td style="font-size:11px">' + pcEsc((f.TIPO || '') + ' ' + (f.MEDIDA || '') + ' · ' + (f.TRABAJO || '')) + '</td>' +
-        '<td class="tr mono">' + fmt(f.MATERIALES) + '</td><td class="tr mono">' + fmt(f.HERRAMENTAL) + '</td><td class="tr mono">' + fmt(f.MO) + '</td><td class="tr mono">' + fmt(f.FIJOS) + '</td><td class="tr mono"><b>' + fmt(f.TOTAL) + '</b></td>' +
+        '<td class="tr mono">' + fmt(f.MATERIALES) + '</td><td class="tr mono">' + fmt(f.HERRAMENTAL) + '</td><td class="tr mono">' + fmt(f.MO) + '</td><td class="tr mono">' + fmt(f.FIJOS) + '</td><td class="tr mono"><b>' + (f.TOTAL ? fmt(f.TOTAL) : '<span style="color:#c2410c">SIN COSTO</span>') + '</b></td>' +
         '<td>' + (typeof pcCostoVer === 'function' ? '<button class="btn btn-xs btn-s" onclick="pcCostoVer(' + i + ')">Ver</button>' : '') + '</td></tr>';
     }).join('') +
     (n ? '<tr style="font-weight:700"><td colspan="5">Total ' + n + ' cubiertas</td><td class="tr mono">' + fmt(t.mat) + '</td><td class="tr mono">' + fmt(t.herr) + '</td><td class="tr mono">' + fmt(t.mo) + '</td><td class="tr mono">' + fmt(t.fij) + '</td><td class="tr mono">' + fmt(t.tot) + '</td><td></td></tr>' : '') +
