@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpt191220282"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpt191220283"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4049,7 +4049,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612191250';
+var EMA_BUILD = '202612191251';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -28131,166 +28131,278 @@ async function renderEstadoDetallado() {
       return html;
     }
 
-async function renderPanelGerencial() {
-  // 19/12/2026: se sacó una carga previa que no se usaba (pedía tablas de la producción vieja)
+// ── PANEL GERENCIAL 19/12/2026 (Anibal): todo sin IVA; cada número se toca y abre su detalle. Datos: gsGER_Panel (motor) ──
+var GER_ = { d: null, vista: '', q: '' };
+function gerEsc(x) { return dbEsc(x); }
+function gerVar(a, b) {
+  a = Number(a) || 0; b = Number(b) || 0;
+  if (!b) return a ? '<span class="tdim">sin dato del período anterior</span>' : '';
+  var p = Math.round((a - b) / Math.abs(b) * 100), c = p >= 0 ? 'var(--success)' : 'var(--danger)';
+  return '<span style="color:' + c + ';font-weight:700">' + (p >= 0 ? '▲ ' : '▼ ') + Math.abs(p) + ' %</span> <span class="tdim">vs ' + fmt(b) + '</span>';
+}
+function gerVarEgr(a, b) {   // en egresos, subir es malo
+  a = Number(a) || 0; b = Number(b) || 0;
+  if (!b) return a ? '<span class="tdim">sin dato del período anterior</span>' : '';
+  var p = Math.round((a - b) / Math.abs(b) * 100), c = p <= 0 ? 'var(--success)' : 'var(--danger)';
+  return '<span style="color:' + c + ';font-weight:700">' + (p >= 0 ? '▲ ' : '▼ ') + Math.abs(p) + ' %</span> <span class="tdim">vs ' + fmt(b) + '</span>';
+}
+function gerPct(a, b) { return b ? String(Math.round(a / b * 1000) / 10).replace('.', ',') + ' %' : '—'; }
+function gerNum(n) { return new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 }).format(n || 0); }
 
+async function renderPanelGerencial() {
   var el = $id('page-inteligencia');
   if (!el) return;
-  el.innerHTML = '<div class="page-hdr"><div><div class="page-title"><i class="fas fa-brain" style="color:var(--purple)"></i> Panel Gerencial</div><div class="page-sub">INTELIGENCIA DE NEGOCIO</div></div></div><div class="content"><div class="al al-b tc" style="padding:30px"><i class="fas fa-sync-alt fa-spin"></i> Calculando...</div></div>';
+  var hoy = new Date(), d0 = fechaISO(new Date(hoy.getFullYear(), hoy.getMonth(), 1)), d1 = fechaISO(hoy);
+  if (GER_.d0) { d0 = GER_.d0; d1 = GER_.d1; }
+  el.innerHTML = '<div class="page-hdr"><div><div class="page-title"><i class="fas fa-brain" style="color:var(--purple)"></i> Panel Gerencial</div><div class="page-sub">CÓMO VIENE LA EMPRESA · TODO SIN IVA · TOCÁ CADA NÚMERO PARA VER EL DETALLE</div></div>' +
+    '<div class="flex gap2 no-print"><button class="btn btn-excel" onclick="gerExcel()"><i class="fas fa-file-excel"></i> Excel</button><button class="btn btn-s" onclick="window.print()"><i class="fas fa-print"></i> Imprimir</button></div></div>' +
+    '<div class="content">' +
+    '<div class="card mb4 no-print"><div class="card-body"><div class="fr" style="align-items:end;flex-wrap:wrap">' +
+    '<div class="fg" style="margin-bottom:0"><label class="fl">Desde</label><input id="ger-d" class="fi" type="date" value="' + d0 + '"/></div>' +
+    '<div class="fg" style="margin-bottom:0"><label class="fl">Hasta</label><input id="ger-h" class="fi" type="date" value="' + d1 + '"/></div>' +
+    '<div class="fg" style="margin-bottom:0"><button class="btn btn-p" onclick="gerCargar()"><i class="fas fa-search"></i> Ver</button></div>' +
+    '<div class="flex gap2" style="flex-wrap:wrap;margin-left:8px"><button class="btn btn-s btn-sm" onclick="gerRango(\'mes\')">Este mes</button><button class="btn btn-s btn-sm" onclick="gerRango(\'mesant\')">Mes anterior</button><button class="btn btn-s btn-sm" onclick="gerRango(\'trim\')">Trimestre</button><button class="btn btn-s btn-sm" onclick="gerRango(\'anio\')">Año</button></div>' +
+    '</div></div></div>' +
+    '<div id="ger-res"><div class="tdim tc" style="padding:30px"><i class="fas fa-sync-alt fa-spin"></i> Calculando…</div></div></div>';
+  await gerCargar();
+}
+function gerRango(r) {
+  var h = new Date(), d, f = h;
+  if (r === 'mes') d = new Date(h.getFullYear(), h.getMonth(), 1);
+  else if (r === 'mesant') { d = new Date(h.getFullYear(), h.getMonth() - 1, 1); f = new Date(h.getFullYear(), h.getMonth(), 0); }
+  else if (r === 'trim') d = new Date(h.getFullYear(), Math.floor(h.getMonth() / 3) * 3, 1);
+  else d = new Date(h.getFullYear(), 0, 1);
+  $id('ger-d').value = fechaISO(d); $id('ger-h').value = fechaISO(f);
+  gerCargar();
+}
+async function gerCargar() {
+  var box = $id('ger-res'); if (!box) return;
+  box.innerHTML = '<div class="tdim tc" style="padding:30px"><i class="fas fa-sync-alt fa-spin"></i> Calculando…</div>';
+  GER_.d0 = $v('ger-d'); GER_.d1 = $v('ger-h');
   try {
-    var hoy = new Date();
-    var inicioMes = new Date(hoy.getFullYear(), hoy.getMonth(), 1).getTime();
-    var finHoy = new Date(fechaISO(hoy) + 'T23:59:59').getTime();
-    var inicioAnt = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1).getTime();
-    var finAnt = new Date(hoy.getFullYear(), hoy.getMonth(), 0, 23, 59, 59).getTime();
-    var diaDelMes = hoy.getDate();
-    var diasMes = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0).getDate();
+    var d = await gsRun('gsGER_Panel', { DESDE: GER_.d0, HASTA: GER_.d1 });
+    if (!d || !d.ok) { box.innerHTML = '<div class="al al-r">' + gerEsc((d && d.error) || 'No se pudo calcular') + '</div>'; return; }
+    GER_.d = d; GER_.vista = ''; GER_.q = '';
+    gerPintar();
+  } catch (e) { box.innerHTML = '<div class="al al-r">Error: ' + gerEsc(e.message || e) + '</div>'; }
+}
+function gerKpi(k, titulo, valor, sub, color, extra) {
+  return '<div class="stat ger-k" style="border-top:3px solid ' + color + ';cursor:pointer" onclick="gerVer(\'' + k + '\')" title="Tocá para ver el detalle">' +
+    '<div class="stat-label">' + titulo + ' <i class="fas fa-chevron-right" style="float:right;opacity:.4"></i></div>' +
+    '<div class="stat-val" style="color:' + color + ';font-size:20px">' + valor + '</div><div class="stat-sub">' + (sub || '') + '</div>' + (extra || '') + '</div>';
+}
+function gerPintar() {
+  var d = GER_.d, R = d.R, A = d.ANT, H = d.HOY, box = $id('ger-res');
+  if (GER_.vista) { gerDetalle(GER_.vista); return; }
+  var V = R.VENTAS, C = R.COMPRAS, G = R.GASTOS, F = R.FINANCIERO, K = R.COMBUSTIBLE, S = R.SUELDOS, I = R.IVA, RS = R.RESULTADO, CB = R.COBROS, P = R.PAGOS, PR = R.PRODUCCION;
+  var colRes = RS.RESULTADO >= 0 ? 'var(--success)' : 'var(--danger)';
+  var h = '<div class="tdim mb3" style="font-size:12px">Período ' + fmtD(d.DESDE) + ' al ' + fmtD(d.HASTA) + ' · se compara con ' + fmtD(d.ANT_DESDE) + ' al ' + fmtD(d.ANT_HASTA) + ' · calculado ' + fmtDT(d.ARMADO) + '</div>';
 
-    var _stoPG=['ventas_enc','compras_enc','carga_gastos','carga_combustible','config','carga_sueldos','carga_transporte','carga_impositivo','gasto_det_financiero','clientes'];
-    var _bPG;
-    if(isGsMode()){
-      _bPG=await gsRun('gsBatchLoad',_stoPG);
-    } else {
-      var _paPG=await Promise.all(_stoPG.map(function(s){return ADB.getAll(s);}));
-      _bPG={}; _stoPG.forEach(function(s,i){_bPG[s]=_paPG[i];});
-    }
-    var ventas = _bPG['ventas_enc']||[];
-    var compras = _bPG['compras_enc']||[];
-    var gastos = _bPG['carga_gastos']||[];
-    var comb = _bPG['carga_combustible']||[];
-    var cmPG = {}; (_bPG['clientes']||[]).forEach(function(c){ cmPG[String(c.ID_CLIENTE)] = c; });
-    var cfgRows   = _bPG['config']||[];
-    var sueldosPG = _bPG['carga_sueldos']||[];
-    var transpPG  = _bPG['carga_transporte']||[];
-    var imposPG   = _bPG['carga_impositivo']||[];
-    var finDetPG  = _bPG['gasto_det_financiero']||[];
+  h += '<div class="sec-div">RESULTADO DEL PERÍODO (SIN IVA)</div><div class="g4 mb3">' +
+    gerKpi('ventas', 'Ventas', fmt(V.TOTAL), gerVar(V.TOTAL, A.VENTAS), 'var(--success)') +
+    gerKpi('egresos', 'Egresos', fmt(RS.EGRESOS), gerVarEgr(RS.EGRESOS, A.EGRESOS), 'var(--danger)') +
+    gerKpi('resultado', 'Resultado', fmt(RS.RESULTADO), String(RS.MARGEN).replace('.', ',') + ' % de las ventas', colRes) +
+    gerKpi('cobros', 'Cobrado (plata que entró)', fmt(CB.PLATA), gerVar(CB.PLATA, A.COBRADO), 'var(--accent)') + '</div>';
+  var notas = [];
+  if (!S.TOTAL) notas.push('Los <b>sueldos</b> no se cargan en el sistema: el resultado <b>no</b> los descuenta.');
+  if (H.FAC_CUENTA_NETO > 0) notas.push('Las ventas incluyen facturas a cuenta: quedan <b>' + gerNum(H.FAC_CUENTA_CUB) + ' cubiertas</b> facturadas sin entregar (' + fmt(H.FAC_CUENTA_NETO) + ' sin IVA, proporcional).');
+  notas.push('<b>Compras</b> es lo que se compró en el período (también lo que queda en stock), no lo que se usó. Lo que costó producir está en <b>Producción</b>.');
+  h += '<div class="al al-b mb4" style="font-size:12px;line-height:1.6">' + notas.map(function(n) { return '• ' + n; }).join('<br>') + '</div>';
 
-    var cfg = {};
-    cfgRows.forEach(function(r) { if (r.parametro) cfg[r.parametro] = r.valor; });
-    var objMes = parseFloat(cfg.objetivo_mensual_pesos) || 0;
+  h += '<div class="sec-div">VENTAS (SIN IVA)</div><div class="g4 mb4">' +
+    gerKpi('ventas_blanco', 'Facturado', fmt(V.BLANCO), V.NFAC + ' facturas' + (V.NNC ? ' · ' + V.NNC + ' NC' : '') + (V.NND ? ' · ' + V.NND + ' ND' : '') + '<br>' + gerVar(V.BLANCO, A.BLANCO), 'var(--success)') +
+    gerKpi('ventas_x', 'Ventas X', fmt(V.X), V.NX + ' comprobantes X<br>' + gerVar(V.X, A.X), 'var(--purple)') +
+    gerKpi('ventas_nc', 'Notas de crédito y débito', fmt(V.NC + V.ND), 'NC ' + fmt(V.NC) + ' · ND ' + fmt(V.ND), 'var(--warn)') +
+    gerKpi('faccuenta', 'Facturado a cuenta sin entregar', gerNum(H.FAC_CUENTA_CUB) + ' cubiertas', fmt(H.FAC_CUENTA_NETO) + ' sin IVA (hoy)', 'var(--orange)') + '</div>';
 
-    // 19/12/2026: facturas sin IVA + ventas en negro por lo cobrado; sin anuladas ni deudas de la conciliación (mismo criterio que Cómo va la empresa)
-    var tv = ventas.filter(function(v) { return v.FECHA >= inicioMes && v.FECHA <= finHoy && rptEsVenta(v); }).reduce(function(s, v) { return s + rptNetoVenta(v); }, 0);
-    var tvA = ventas.filter(function(v) { return v.FECHA >= inicioAnt && v.FECHA <= finAnt && rptEsVenta(v); }).reduce(function(s, v) { return s + rptNetoVenta(v); }, 0);
-    var _gFiltPG = gastos.filter(function(g){ return g.FECHA_GASTO>=inicioMes && g.FECHA_GASTO<=finHoy && g.ESTADO_GASTO!=='ANULADO'; });
-    var _tgFin=0, _tgGral=0, _tgViatic=0, _tgService=0, _tgTransp=0, _tgImpos=0;
-    _gFiltPG.forEach(function(g){
-      var t=g.TIPO_GASTO||'', imp=parseFloat(g.IMPORTE_GASTO)||0;
-      if(String(t).indexOf('FINANCIERO')===0){ var fd=finDetPG.find(function(f){return String(f.ID_CARGA_GASTO)===String(g.ID_CARGA_GASTO);}); _tgFin+=fd?parseFloat(fd.RETENCION)||0:imp; }
-      else if(t==='VIATICO')   _tgViatic+=imp;
-      else if(t==='SERVICE')   _tgService+=imp;
-      else if(t==='TRANSPORTE')_tgTransp+=imp;
-      else if(t==='IMPOSITIVO')_tgImpos+=imp;
-      else _tgGral+=imp;
-    });
-    var _tgSueldos = sueldosPG.filter(function(s){return s.FECHA>=inicioMes&&s.FECHA<=finHoy&&s.ESTADO!=='ANULADO';}).reduce(function(s,x){return s+(x.NETO||0);},0);
-    var _tgTranspM = transpPG.filter(function(t){return t.FECHA>=inicioMes&&t.FECHA<=finHoy&&t.ESTADO!=='ANULADO';}).reduce(function(s,t){return s+(t.IMPORTE||0);},0);
-    var _tgImposM  = imposPG.filter(function(i){return i.FECHA>=inicioMes&&i.FECHA<=finHoy&&i.ESTADO!=='ANULADO';}).reduce(function(s,i){return s+(i.IMPORTE||0);},0);
-    _tgTransp += _tgTranspM; _tgImpos += _tgImposM; _tgSueldos += _tgGral > 0 ? 0 : 0;
-    var tg = _tgGral + _tgFin + _tgViatic + _tgService + _tgTransp + _tgImpos + _tgSueldos;
-    var _estPG = rptEstaciones(comb);
-    var tc = compras.filter(function(c) { return c.FECHA_COMPRA >= inicioMes && c.FECHA_COMPRA <= finHoy && c.ESTADO_COMPRA!=='ANULADA' && c.ACTIVO!==0; }).reduce(function(s, c) { return s + rptCompraCosto(c, _estPG); }, 0);
-    var tb = comb.filter(function(c) { return c.FECHA >= inicioMes && c.FECHA <= finHoy && rptCombCuenta(c); }).reduce(function(s, c) { return s + (parseFloat(c.TOTAL) || 0); }, 0);
-    var ci = 0; // 19/12: los insumos de producción ya están en Compras (se cuentan al comprarlos); no se suman de nuevo
-    var te = tg + tc + tb + ci;
-    var res = tv - te;
-    var mgn = tv > 0 ? Math.round(res / tv * 100) : 0;
-    var ritmo = diaDelMes > 0 ? tv / diaDelMes : 0;
-    var proy = ritmo * diasMes;
-    var varV = tvA > 0 ? Math.round((tv - tvA) / tvA * 100) : 0;
-    var egFijos = tg + tb;
-    var pctVar = tv > 0 ? (ci + tc) / tv : 0;
-    var ptoEq = pctVar < 1 ? egFijos / Math.max(0.01, 1 - pctVar) : 0;
-    var colorRes = res >= 0 ? 'var(--success)' : 'var(--danger)';
+  h += '<div class="sec-div">EGRESOS (SIN IVA)</div><div class="g4 mb3">' +
+    gerKpi('compras', 'Compras de materiales', fmt(C.MATERIALES), 'Insumos de producción ' + fmt(C.INSUMOS) + (C.ARTICULOS ? '<br>Artículos ' + fmt(C.ARTICULOS) : ''), 'var(--orange)') +
+    gerKpi('compras', 'Servicios de proveedores', fmt(C.SERVICIOS), 'Total compras ' + fmt(C.COSTO) + '<br>' + gerVarEgr(C.COSTO, A.COMPRAS), 'var(--orange)') +
+    gerKpi('gastos', 'Gastos', fmt(G.COSTO), G.N + ' gastos · con factura A ' + fmt(G.FA) + '<br>' + gerVarEgr(G.COSTO, A.GASTOS), 'var(--danger)') +
+    gerKpi('combustible', 'Combustible', fmt(K.COSTO), gerNum(K.LITROS) + ' litros cargados' + (K.SIN_FAC ? '<br>sin facturar todavía ' + fmt(K.SIN_FAC) : ''), 'var(--warn)') + '</div>';
+  h += '<div class="g4 mb4">' +
+    gerKpi('financiero', 'Financiero (descuento de cheques)', fmt(F.TOTAL), F.N + ' operaciones por ' + fmt(F.OPERADO) + ' (' + gerPct(F.TOTAL, F.OPERADO) + ')', 'var(--purple)') +
+    (S.TOTAL ? gerKpi('egresos', 'Sueldos', fmt(S.TOTAL), S.N + ' pagos', 'var(--accent)') : '<div class="stat" style="border-top:3px solid var(--border)"><div class="stat-label">Sueldos</div><div class="stat-val tdim" style="font-size:16px">No se cargan</div><div class="stat-sub">No hay sueldos cargados en el sistema en este período</div></div>') +
+    gerKpi('pagos', 'Pagado a proveedores', fmt(P.PLATA), P.N + ' órdenes de pago (plata que salió)<br>' + gerVar(P.PLATA, A.PAGADO), 'var(--danger)') +
+    gerKpi('egresos', 'Egresos totales', fmt(RS.EGRESOS), 'compras + gastos + combustible + financiero' + (S.TOTAL ? ' + sueldos' : ''), 'var(--danger)') + '</div>';
 
-    // 19/12/2026: top clientes del mes, sin IVA, con el nombre del cliente (antes: número de cliente, todo el tiempo y con IVA)
-    var porCli = {}, ultCli = {};
-    ventas.forEach(function(v) {
-      var k = String(v.CLIENTE || ''); if (!k || !rptEsVenta(v)) return;
-      if ((v.FECHA || 0) > (ultCli[k] || 0)) ultCli[k] = v.FECHA;
-      if (!(v.FECHA >= inicioMes && v.FECHA <= finHoy)) return;
-      if (!porCli[k]) porCli[k] = { total: 0, cant: 0, ult: 0 };
-      porCli[k].total += rptNetoVenta(v);
-      porCli[k].cant++;
-    });
-    Object.keys(porCli).forEach(function(k) { porCli[k].ult = ultCli[k] || 0; porCli[k].nom = rptNomCli(cmPG, k); });
-    var topCli = Object.entries(porCli).filter(function(e) { return e[1].total > 0; }).sort(function(a, b) { return b[1].total - a[1].total; }).slice(0, 5);
-    var maxCli = topCli.length > 0 ? topCli[0][1].total : 1;
+  h += '<div class="sec-div">IVA DEL PERÍODO (ESTIMADO CON LO CARGADO)</div><div class="g4 mb4">' +
+    gerKpi('iva', 'IVA de las ventas (débito)', fmt(I.DEBITO), 'facturas, NC y ND en blanco', 'var(--accent)') +
+    gerKpi('iva', 'IVA de compras y gastos (crédito)', fmt(I.CREDITO), 'compras ' + fmt(I.CRED_COMPRAS) + '<br>gastos ' + fmt(I.CRED_GASTOS) + ' · combustible ' + fmt(I.CRED_COMB), 'var(--accent)') +
+    gerKpi('iva', 'IVA a pagar', fmt(I.SALDO), I.SALDO >= 0 ? 'débito menos crédito' : 'saldo a favor', I.SALDO >= 0 ? 'var(--danger)' : 'var(--success)') +
+    gerKpi('cobros', 'Retenciones que nos hicieron', fmt(I.RETENCIONES), 'en los cobros del período (a cuenta de impuestos)', 'var(--dim)') + '</div>';
 
-    var html = '<div class="page-hdr"><div><div class="page-title"><i class="fas fa-brain" style="color:var(--purple)"></i> Panel Gerencial</div>';
-    html += '<div class="page-sub">' + hoy.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' }).toUpperCase() + '</div></div></div><div class="content">';
-    html += '<div class="sec-div">COMPARATIVO MES ACTUAL vs MES ANTERIOR</div>';
-    html += '<div class="g4 mb4">';
-    html += '<div class="stat" style="border-top:3px solid var(--success)"><div class="stat-label">Ventas este mes</div><div class="stat-val sv-green">' + fmt(tv) + '</div><div class="stat-sub">' + (varV >= 0 ? '^' : 'v') + Math.abs(varV) + '% vs ant: ' + fmt(tvA) + '</div></div>';
-    html += '<div class="stat" style="border-top:3px solid var(--accent)"><div class="stat-label">Proyeccion fin de mes</div><div class="stat-val sv-blue">' + fmt(proy) + '</div><div class="stat-sub">ritmo ' + fmt(ritmo) + '/dia</div></div>';
-    html += '<div class="stat" style="border-top:3px solid ' + colorRes + '"><div class="stat-label">Resultado neto</div><div class="stat-val" style="color:' + colorRes + '">' + fmt(res) + '</div><div class="stat-sub">' + mgn + '% margen</div></div>';
-    html += '<div class="stat" style="border-top:3px solid var(--warn)"><div class="stat-label">Punto de equilibrio</div><div class="stat-val sv-warn">' + fmt(ptoEq) + '</div><div class="stat-sub">' + (tv >= ptoEq ? 'OK Superado' : 'X No alcanzado') + '</div></div>';
-    html += '</div>';
+  h += '<div class="sec-div">PLATA Y DEUDAS (HOY)</div><div class="g4 mb4">' +
+    gerKpi('nosdeben', 'Nos deben los clientes', fmt(H.NOS_DEBEN), H.NOS_DEBEN_L.length + ' clientes con saldo', 'var(--success)') +
+    gerKpi('debemos', 'Les debemos a proveedores', fmt(H.DEBEMOS), H.DEBEMOS_L.length + ' proveedores' + (H.PROV_FAVOR ? ' · a favor nuestro ' + fmt(H.PROV_FAVOR) : ''), 'var(--danger)') +
+    gerKpi('cheques', 'Cheques en cartera', fmt(H.CHEQUES), H.CHEQUES_L.length + ' cheques de terceros', 'var(--accent)') +
+    gerKpi('cajas', 'Cajas y bancos', fmt(H.CAJAS), 'saldos según el sistema', 'var(--accent)') + '</div>';
 
-    if (objMes > 0) {
-      var pctObj = Math.min(100, Math.round(tv / objMes * 100));
-      var pctT = Math.round(diaDelMes / diasMes * 100);
-      var cb = pctObj >= pctT ? 'var(--success)' : pctObj >= pctT - 15 ? 'var(--warn)' : 'var(--danger)';
-      var nec = Math.max(0, (objMes - tv) / Math.max(1, diasMes - diaDelMes));
-      html += '<div class="sec-div">OBJETIVO MENSUAL</div><div class="card mb4"><div class="card-body">';
-      html += '<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px"><span>Vendido: <strong>' + fmt(tv) + '</strong></span><span style="color:var(--dim)">Objetivo: <strong>' + fmt(objMes) + '</strong></span></div>';
-      html += '<div style="height:24px;background:var(--surface2);border-radius:6px;overflow:hidden;position:relative;margin-bottom:8px">';
-      html += '<div style="height:100%;width:' + pctObj + '%;background:' + cb + ';border-radius:6px"></div>';
-      html += '<div style="position:absolute;top:0;left:' + pctT + '%;width:2px;height:100%;background:var(--danger)"></div>';
-      html += '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4)">' + pctObj + '% logrado</div></div>';
-      html += '<div class="g3"><div style="text-align:center;padding:8px;background:var(--surface2);border-radius:6px"><div style="font-size:10px;color:var(--dim)">Necesitas/dia</div><div style="font-size:15px;font-weight:700;color:var(--warn)">' + fmt(nec) + '</div></div>';
-      html += '<div style="text-align:center;padding:8px;background:var(--surface2);border-radius:6px"><div style="font-size:10px;color:var(--dim)">Proyeccion</div><div style="font-size:15px;font-weight:700;color:var(--success)">' + fmt(proy) + '</div></div>';
-      html += '<div style="text-align:center;padding:8px;background:var(--surface2);border-radius:6px"><div style="font-size:10px;color:var(--dim)">Dias restantes</div><div style="font-size:15px;font-weight:700">' + (diasMes - diaDelMes) + '</div></div></div>';
-      html += '</div></div>';
-    }
+  h += '<div class="sec-div">PRODUCCIÓN DEL PERÍODO</div><div class="g4 mb4">' +
+    gerKpi('produccion', 'Cubiertas terminadas', gerNum(PR.N), 'período anterior: ' + gerNum(A.CUBIERTAS) + ' cubiertas', 'var(--success)') +
+    gerKpi('produccion', 'Costo de producción', fmt(PR.COSTO), 'materiales ' + fmt(PR.MAT) + '<br>herramental ' + fmt(PR.HERR) + ' · gastos fijos ' + fmt(PR.FIJOS), 'var(--orange)') +
+    gerKpi('produccion', 'Costo promedio por cubierta', fmt(PR.PROM), PR.SINCOSTO ? PR.SINCOSTO + ' sin materiales cargados' : 'sin mano de obra', 'var(--orange)') +
+    gerKpi('rechazadas', 'Recibidas / rechazadas', gerNum(PR.RECIBIDAS) + ' / ' + gerNum(PR.RECHAZADAS), 'cascos que entraron / que no se pudieron recapar', 'var(--dim)') + '</div>';
 
-    html += '<div class="sec-div">TOP CLIENTES DEL MES (SIN IVA)</div><div class="card mb4"><div class="card-body">';
-    if (topCli.length === 0) {
-      html += '<p class="tdim">Sin ventas registradas.</p>';
-    } else {
-      topCli.forEach(function(e, i) {
-        var pct = Math.round(e[1].total / maxCli * 100);
-        var dias = Math.round((Date.now() - (e[1].ult || 0)) / 86400000);
-        html += '<div style="margin-bottom:11px">';
-        html += '<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px">';
-        html += '<span><strong style="color:var(--accent)">' + (i + 1) + '.</strong> ' + dbEsc(e[1].nom.length > 40 ? e[1].nom.slice(0, 40) + '...' : e[1].nom) + ' <span style="color:var(--dim)">· ' + e[1].cant + ' comprob.</span></span>';
-        html += '<span class="mono tgreen">' + fmt(e[1].total) + '</span></div>';
-        html += '<div style="height:8px;background:var(--surface2);border-radius:3px;overflow:hidden"><div style="width:' + pct + '%;height:100%;background:var(--success);border-radius:3px"></div></div>';
-        html += '<div style="font-size:10px;color:' + (dias > 45 ? 'var(--danger)' : dias > 30 ? 'var(--warn)' : 'var(--dim)') + '">Ultima compra: ' + dias + ' dias</div></div>';
-      });
-    }
-    html += '</div></div>';
+  // Distribución de egresos y mejores clientes
+  var rub = gerRubros();
+  h += '<div class="g2 mb4"><div class="card"><div class="card-hd"><span class="card-title">En qué se fue la plata (sin IVA)</span><span class="mono tred" style="font-weight:700">' + fmt(RS.EGRESOS) + '</span></div><div class="card-body">' +
+    rub.filter(function(r) { return r.v; }).map(function(r) { var p = RS.EGRESOS ? Math.max(1, Math.round(r.v / RS.EGRESOS * 100)) : 0; return '<div style="margin-bottom:9px;cursor:pointer" onclick="gerVer(\'' + r.k + '\')"><div class="flex jb" style="font-size:12px"><span>' + r.n + '</span><span class="mono">' + fmt(r.v) + ' · ' + gerPct(r.v, RS.EGRESOS) + '</span></div><div style="background:var(--surface2);border-radius:4px;height:8px"><div style="background:' + r.c + ';width:' + p + '%;height:8px;border-radius:4px"></div></div></div>'; }).join('') +
+    '</div></div><div class="card"><div class="card-hd"><span class="card-title">Mejores clientes del período (sin IVA)</span></div><div class="card-body">';
+  var top = (V.POR_CLI || []).filter(function(x) { return x.TOTAL > 0; }).slice(0, 6), mx = top.length ? top[0].TOTAL : 1;
+  h += top.length ? top.map(function(x, i) { return '<div style="margin-bottom:9px;cursor:pointer" onclick="gerVer(\'ventas\')"><div class="flex jb" style="font-size:12px"><span><b style="color:var(--accent)">' + (i + 1) + '.</b> ' + gerEsc(x.CLAVE) + ' <span class="tdim">· ' + x.N + ' comprob.</span></span><span class="mono tgreen">' + fmt(x.TOTAL) + '</span></div><div style="background:var(--surface2);border-radius:3px;height:8px"><div style="width:' + Math.round(x.TOTAL / mx * 100) + '%;height:8px;background:var(--success);border-radius:3px"></div></div></div>'; }).join('') : '<p class="tdim">Sin ventas en el período.</p>';
+  h += '</div></div></div>';
+  box.innerHTML = h;
+}
+function gerRubros() {
+  var R = GER_.d.R;
+  return [
+    { k: 'compras', n: 'Compras de materiales', v: R.COMPRAS.MATERIALES, c: 'var(--orange)' },
+    { k: 'compras', n: 'Servicios de proveedores', v: R.COMPRAS.SERVICIOS, c: '#fb923c' },
+    { k: 'gastos', n: 'Gastos', v: R.GASTOS.COSTO, c: 'var(--danger)' },
+    { k: 'combustible', n: 'Combustible', v: R.COMBUSTIBLE.COSTO, c: 'var(--warn)' },
+    { k: 'financiero', n: 'Financiero (descuento de cheques)', v: R.FINANCIERO.TOTAL, c: 'var(--purple)' },
+    { k: 'egresos', n: 'Sueldos', v: R.SUELDOS.TOTAL, c: 'var(--accent)' }
+  ];
+}
+function gerVer(k) { GER_.vista = k; GER_.q = ''; gerDetalle(k); window.scrollTo(0, 0); var m = $id('main'); if (m) m.scrollTop = 0; }
+function gerVolver() { GER_.vista = ''; gerPintar(); }
 
-    html += '<div class="sec-div">EGRESOS DEL MES</div>';
-    var _modPG=[
-      {l:'Compras Mat.',     v:tc,          c:'var(--orange)'},
-      {l:'Combustible',      v:tb,          c:'var(--warn)'},
-      {l:'Gastos Generales', v:_tgGral,     c:'var(--danger)'},
-      {l:'Financiero',       v:_tgFin,      c:'var(--purple)'},
-      {l:'Sueldos',          v:_tgSueldos,  c:'var(--accent)'},
-      {l:'Transporte',       v:_tgTransp,   c:'var(--success)'},
-      {l:'Impositivo',       v:_tgImpos,    c:'var(--orange)'},
-      {l:'Viaticos',         v:_tgViatic,   c:'var(--warn)'},
-      {l:'Service',          v:_tgService,  c:'var(--dim)'},
-    ];
-    html += '<div class="g4 mb3">';
-    _modPG.forEach(function(m){
-      html += '<div class="stat" style="border-top:3px solid '+m.c+'"><div class="stat-label">'+m.l+'</div><div class="stat-val" style="color:'+m.c+';font-size:16px">'+fmt(m.v)+'</div><div class="stat-sub">'+Math.round(m.v/Math.max(1,te)*100)+'% del total</div></div>';
-    });
-    html += '</div>';
-    // Barra de egresos
-    html += '<div class="card mb4"><div class="card-hd"><span class="card-title">Distribucion de Egresos</span><span class="mono tred" style="font-weight:700">TOTAL: '+fmt(te)+'</span></div><div class="card-body">';
-    _modPG.filter(function(m){return m.v>0;}).forEach(function(m){
-      var pct=Math.round(m.v/Math.max(1,te)*100);
-      html += '<div style="margin-bottom:8px"><div class="flex jb mb1" style="font-size:12px"><span>'+m.l+'</span><span class="mono">'+fmt(m.v)+'</span></div>';
-      html += '<div style="background:var(--surface2);border-radius:4px;height:8px"><div style="background:'+m.c+';width:'+Math.max(1,pct)+'%;height:8px;border-radius:4px"></div></div>';
-      html += '<span style="font-size:10px;color:var(--dim)">'+pct+'%</span></div>';
-    });
-    html += '</div></div></div>';
-    el.innerHTML = html;
-  } catch(e) {
-    el.innerHTML = '<div class="content"><div class="al al-r" style="margin:20px">Error: ' + e.message + '</div></div>';
+// Definición de cada detalle: explicación, resumen y tablas (columnas: [campo, título, tipo]; tipo m = plata, d = fecha, n = número)
+var GER_COL = {
+  ventas: [['FECHA', 'Fecha', 'd'], ['TIPO', 'Comprobante'], ['NRO', 'Número'], ['CLIENTE', 'Cliente'], ['NETO', 'Sin IVA', 'm'], ['IVA', 'IVA', 'm'], ['TOTAL', 'Total', 'm'], ['SALDO', 'Debe hoy', 'm']],
+  compras: [['FECHA', 'Fecha', 'd'], ['PROV', 'Proveedor'], ['TIPO', 'Comprobante'], ['NRO', 'Número'], ['CATEG', 'Qué es'], ['COSTO', 'Sin IVA', 'm'], ['IVA', 'IVA', 'm'], ['PERC', 'Percep. e imp.', 'm'], ['TOTAL', 'Total', 'm'], ['DEBE', 'Le debemos', 'm']],
+  gastos: [['FECHA', 'Fecha', 'd'], ['TIPO', 'Tipo'], ['SUBTIPO', 'Subtipo'], ['DESC', 'Detalle'], ['PROV', 'Proveedor'], ['CPB', 'Comprobante'], ['COSTO', 'Sin IVA', 'm'], ['IVA', 'IVA', 'm'], ['TOTAL', 'Total', 'm'], ['SUC', 'Sucursal']],
+  financiero: [['FECHA', 'Fecha', 'd'], ['ENTIDAD', 'Con quién'], ['DESC', 'Detalle'], ['OPERACION', 'Cheques descontados', 'm'], ['RECIBIDO', 'Plata recibida', 'm'], ['COSTO', 'Costo', 'm'], ['PCT', '% de costo', 'n']],
+  combustible: [['FECHA', 'Fecha', 'd'], ['DOC', 'Documento'], ['NRO', 'Número'], ['VEH', 'Vehículo / estación'], ['CHOFER', 'Chofer'], ['LITROS', 'Litros', 'n'], ['IMPORTE', 'Importe del comprobante', 'm'], ['COSTO', 'Costo sin IVA', 'm'], ['IVA', 'IVA', 'm'], ['COMO', 'Cómo se cuenta']],
+  cobros: [['FECHA', 'Fecha', 'd'], ['NRO', 'Recibo'], ['CLIENTE', 'Cliente'], ['PLATA', 'Plata que entró', 'm'], ['RET', 'Retenciones', 'm'], ['AJUSTE', 'Conciliación / sistema anterior', 'm'], ['TOTAL', 'Total del recibo', 'm'], ['FORMAS', 'Cómo pagó']],
+  pagos: [['FECHA', 'Fecha', 'd'], ['NRO', 'Orden de pago'], ['PROV', 'Proveedor'], ['PLATA', 'Plata que salió', 'm'], ['AJUSTE', 'Sistema anterior / a favor', 'm'], ['A_CUENTA', 'A cuenta', 'm'], ['FORMAS', 'Cómo se pagó']],
+  produccion: [['FECHA', 'Terminada', 'd'], ['MARCA', 'Marca grabada'], ['DOT', 'DOT'], ['CLIENTE', 'Cliente'], ['MEDIDA', 'Medida'], ['TRABAJO', 'Trabajo'], ['MAT', 'Materiales', 'm'], ['HERR', 'Herramental', 'm'], ['FIJOS', 'Gastos fijos', 'm'], ['COSTO', 'Costo total', 'm']],
+  rechazadas: [['FECHA', 'Rechazada', 'd'], ['MARCA', 'Marca grabada'], ['DOT', 'DOT'], ['CLIENTE', 'Cliente'], ['MEDIDA', 'Medida'], ['MOTIVO', 'Motivo']],
+  saldo: [['NOMBRE', 'Nombre'], ['SALDO', 'Saldo', 'm']],
+  cheques: [['COBRO', 'Fecha de cobro', 'd'], ['NRO', 'Número'], ['BANCO', 'Banco'], ['EMISOR', 'Emisor'], ['CLIENTE', 'Nos lo dio'], ['IMPORTE', 'Importe', 'm']],
+  cajas: [['CAJA', 'Caja / banco'], ['TIPO', 'Tipo'], ['SUC', 'Sucursal'], ['SALDO', 'Saldo según el sistema', 'm']],
+  faccuenta: [['FECHA', 'Fecha', 'd'], ['FACTURA', 'Factura'], ['CLIENTE', 'Cliente'], ['CANTIDAD', 'Cubiertas facturadas', 'n'], ['ENTREGADAS', 'Entregadas', 'n'], ['QUEDAN', 'Faltan entregar', 'n'], ['NETO_FAC', 'Factura sin IVA', 'm'], ['PEND', 'Lo que falta entregar (proporcional)', 'm']],
+  grupo: [['CLAVE', ''], ['N', 'Cantidad', 'n'], ['TOTAL', 'Importe', 'm']]
+};
+function gerDef(k) {
+  var d = GER_.d, R = d.R, A = d.ANT, H = d.HOY, V = R.VENTAS, C = R.COMPRAS, G = R.GASTOS, K = R.COMBUSTIBLE, I = R.IVA, RS = R.RESULTADO, PR = R.PRODUCCION;
+  var vf = function(f) { return V.ITEMS.filter(f); };
+  if (k === 'ventas' || k === 'ventas_blanco' || k === 'ventas_x' || k === 'ventas_nc') {
+    var it = k === 'ventas' ? V.ITEMS : k === 'ventas_blanco' ? vf(function(x) { return x.CLASE !== 'X'; }) : k === 'ventas_x' ? vf(function(x) { return x.CLASE === 'X'; }) : vf(function(x) { return x.CLASE === 'NC' || x.CLASE === 'ND'; });
+    return { t: { ventas: 'Ventas', ventas_blanco: 'Facturado en blanco', ventas_x: 'Ventas X', ventas_nc: 'Notas de crédito y débito' }[k],
+      exp: 'Sin IVA. Facturas A y B por su neto, menos las notas de crédito, más las notas de débito (sin lo no gravado, como el cheque rechazado que se le vuelve a cobrar al cliente). Las ventas X van por su total. No se cuentan las anuladas ni las deudas que vinieron del sistema anterior (conciliación).',
+      res: [['Facturas (' + V.NFAC + ')', V.FAC], ['Notas de crédito (' + V.NNC + ')', V.NC], ['Notas de débito (' + V.NND + ')', V.ND], ['Facturado en blanco', V.BLANCO, 1], ['Ventas X (' + V.NX + ')', V.X], ['TOTAL VENTAS SIN IVA', V.TOTAL, 1], ['Período anterior', A.VENTAS], ['IVA de las ventas', V.IVA]],
+      tablas: [{ t: 'Por cliente', l: V.POR_CLI, c: [['CLAVE', 'Cliente'], ['N', 'Comprob.', 'n'], ['BLANCO', 'En blanco', 'm'], ['X', 'Ventas X', 'm'], ['TOTAL', 'Total sin IVA', 'm'], ['SALDO', 'Debe hoy de estos comprob.', 'm']], tot: ['BLANCO', 'X', 'TOTAL'] }, { t: 'Comprobantes', l: it, c: GER_COL.ventas, tot: ['NETO', 'IVA', 'TOTAL'], busca: 1 }] };
   }
+  if (k === 'compras') return { t: 'Compras a proveedores',
+    exp: 'Facturas de proveedores sin IVA (cuando el IVA no se puede computar va el total), menos sus notas de crédito. La factura de la estación de servicio no está acá: está en Combustible. «Qué es» sale de los renglones de cada factura (insumos de producción, servicios o artículos).',
+    res: [['Insumos de producción', C.INSUMOS], ['Artículos', C.ARTICULOS], ['Compras de materiales', C.MATERIALES, 1], ['Servicios de proveedores', C.SERVICIOS], ['TOTAL COMPRAS SIN IVA', C.COSTO, 1], ['Período anterior', A.COMPRAS], ['IVA (crédito fiscal)', C.IVA], ['Percepciones e impuestos de las facturas', C.PERC], ['Total de las facturas', C.TOTAL]],
+    tablas: [{ t: 'Por tipo de compra', l: C.POR_CAT, c: [['CLAVE', 'Qué es'], ['COSTO', 'Sin IVA', 'm']], tot: ['COSTO'] }, { t: 'Por proveedor', l: C.POR_PROV, c: [['CLAVE', 'Proveedor'], ['N', 'Comprob.', 'n'], ['COSTO', 'Sin IVA', 'm'], ['IVA', 'IVA', 'm'], ['TOTAL', 'Total', 'm']], tot: ['COSTO', 'IVA', 'TOTAL'] }, { t: 'Comprobantes', l: C.ITEMS, c: GER_COL.compras, tot: ['COSTO', 'IVA', 'PERC', 'TOTAL'], busca: 1 }] };
+  if (k === 'gastos') {
+    var tipos = []; G.POR_TIPO.forEach(function(t) { tipos.push({ CLAVE: t.CLAVE, N: t.N, COSTO: t.COSTO, IVA: t.IVA, TOTAL: t.TOTAL, SUBS: (t.SUBS || []).map(function(s) { return s.CLAVE + ' ' + fmt(s.COSTO); }).join(' · ') }); });
+    return { t: 'Gastos', exp: 'La carga de gastos, sin IVA: en factura A se descuenta el IVA (es crédito fiscal); en factura B, C, ticket o sin comprobante va el total. Los intereses de descuento de cheques no están acá: van en Financiero. El combustible va aparte.',
+      res: [['Con factura A (sin IVA)', G.FA], ['Con factura B, C o ticket', G.OTRO_CPB], ['Sin comprobante', G.SIN_CPB], ['TOTAL GASTOS SIN IVA', G.COSTO, 1], ['Período anterior', A.GASTOS], ['IVA de las facturas A', G.IVA]],
+      tablas: [{ t: 'Por tipo de gasto', l: tipos, c: [['CLAVE', 'Tipo'], ['N', 'Cant.', 'n'], ['COSTO', 'Sin IVA', 'm'], ['IVA', 'IVA', 'm'], ['TOTAL', 'Total', 'm'], ['SUBS', 'Subtipos']], tot: ['COSTO', 'IVA', 'TOTAL'] }, { t: 'Cada gasto', l: G.ITEMS, c: GER_COL.gastos, tot: ['COSTO', 'IVA', 'TOTAL'], busca: 1 }] };
+  }
+  if (k === 'financiero') return { t: 'Financiero: costo de descontar cheques', exp: 'Lo que se pagó por cambiar cheques por plata antes de su fecha (intereses y comisión de la financiera). Es la diferencia entre lo que valían los cheques y la plata que se recibió.',
+    res: [['Cheques descontados', R.FINANCIERO.OPERADO], ['Costo del descuento', R.FINANCIERO.TOTAL, 1], ['% de costo', null, 0, gerPct(R.FINANCIERO.TOTAL, R.FINANCIERO.OPERADO)], ['Período anterior', A.FINANCIERO]],
+    tablas: [{ t: 'Operaciones', l: R.FINANCIERO.ITEMS, c: GER_COL.financiero, tot: ['OPERACION', 'RECIBIDO', 'COSTO'] }] };
+  if (k === 'combustible') return { t: 'Combustible', exp: 'Sin IVA. Las cargas a cuenta en la estación se cuentan por la factura de la estación (neto más impuestos al combustible, sin IVA); sus remitos figuran con costo 0 para no contarlos dos veces. Las cargas con factura A propia, sin IVA. Tickets y remitos todavía sin facturar, por su total. Los litros son los de todas las cargas del período.',
+    res: [['Costo sin IVA', K.COSTO, 1], ['Período anterior', A.COMBUSTIBLE], ['IVA (crédito fiscal)', K.IVA], ['Litros cargados', null, 0, gerNum(K.LITROS)], ['Remitos a cuenta todavía sin facturar', K.SIN_FAC], ['Facturas de la estación en el período', null, 0, String(K.NFAC)]],
+    tablas: [{ t: 'Por vehículo (lo que dice cada remito o ticket)', l: K.POR_VEH, c: [['CLAVE', 'Vehículo'], ['N', 'Cargas', 'n'], ['LITROS', 'Litros', 'n'], ['IMPORTE', 'Importe', 'm']], tot: ['LITROS', 'IMPORTE'] }, { t: 'Cargas y facturas', l: K.ITEMS, c: GER_COL.combustible, tot: ['LITROS', 'COSTO', 'IVA'], busca: 1 }] };
+  if (k === 'iva') {
+    var ivv = V.ITEMS.filter(function(x) { return x.CLASE !== 'X'; }), ivc = C.ITEMS.filter(function(x) { return x.IVA; });
+    var ivg = G.ITEMS.filter(function(x) { return x.IVA; }), ivk = K.ITEMS.filter(function(x) { return x.IVA; });
+    return { t: 'IVA del período', exp: 'Estimado con lo cargado en el sistema: el IVA de las ventas (débito) menos el IVA de compras, gastos con factura A y combustible (crédito). Lo que se presenta es lo de ARCA. Las retenciones y percepciones van aparte: se descuentan en la declaración según de qué impuesto sean.',
+      res: [['IVA de las ventas (débito)', I.DEBITO, 1], ['IVA de compras', I.CRED_COMPRAS], ['IVA de gastos', I.CRED_GASTOS], ['IVA de combustible', I.CRED_COMB], ['Total crédito', I.CREDITO, 1], ['IVA A PAGAR (débito − crédito)', I.SALDO, 1], ['Período anterior', A.IVA_SALDO], ['Retenciones que nos hicieron los clientes', I.RETENCIONES], ['Percepciones e impuestos en compras', I.PERCEPCIONES]],
+      tablas: [{ t: 'Débito: ventas', l: ivv, c: GER_COL.ventas, tot: ['NETO', 'IVA', 'TOTAL'] }, { t: 'Crédito: compras', l: ivc, c: GER_COL.compras, tot: ['COSTO', 'IVA', 'TOTAL'] }, { t: 'Crédito: gastos', l: ivg, c: GER_COL.gastos, tot: ['COSTO', 'IVA', 'TOTAL'] }, { t: 'Crédito: combustible', l: ivk, c: GER_COL.combustible, tot: ['COSTO', 'IVA'] }] };
+  }
+  if (k === 'cobros') return { t: 'Cobranzas', exp: '«Plata que entró» = efectivo, transferencias y cheques. Las retenciones no son plata (son a cuenta de impuestos). La conciliación y lo cobrado en el sistema anterior tampoco es plata nueva: es ordenar lo que ya estaba.',
+    res: [['Plata que entró', R.COBROS.PLATA, 1], ['Período anterior', A.COBRADO], ['Retenciones', R.COBROS.RET], ['Conciliación / sistema anterior', R.COBROS.AJUSTE]],
+    tablas: [{ t: 'Por forma de cobro', l: R.COBROS.POR_FORMA, c: [['CLAVE', 'Forma'], ['N', 'Cant.', 'n'], ['TOTAL', 'Importe', 'm']], tot: ['TOTAL'] }, { t: 'Por cliente', l: R.COBROS.POR_CLI, c: [['CLAVE', 'Cliente'], ['N', 'Recibos', 'n'], ['PLATA', 'Plata', 'm'], ['RET', 'Retenciones', 'm'], ['AJUSTE', 'Conciliación', 'm']], tot: ['PLATA', 'RET', 'AJUSTE'] }, { t: 'Recibos', l: R.COBROS.ITEMS, c: GER_COL.cobros, tot: ['PLATA', 'RET', 'AJUSTE', 'TOTAL'], busca: 1 }] };
+  if (k === 'pagos') return { t: 'Pagos a proveedores', exp: '«Plata que salió» = órdenes de pago en efectivo, transferencia y cheques. Lo pagado en el sistema anterior y el saldo a favor usado no es plata nueva: va aparte.',
+    res: [['Plata que salió', R.PAGOS.PLATA, 1], ['Período anterior', A.PAGADO], ['Sistema anterior / saldo a favor', R.PAGOS.AJUSTE]],
+    tablas: [{ t: 'Por forma de pago', l: R.PAGOS.POR_FORMA, c: [['CLAVE', 'Forma'], ['N', 'Cant.', 'n'], ['TOTAL', 'Importe', 'm']], tot: ['TOTAL'] }, { t: 'Por proveedor', l: R.PAGOS.POR_PROV, c: [['CLAVE', 'Proveedor'], ['N', 'Órdenes', 'n'], ['PLATA', 'Plata', 'm'], ['AJUSTE', 'Sistema anterior', 'm']], tot: ['PLATA', 'AJUSTE'] }, { t: 'Órdenes de pago', l: R.PAGOS.ITEMS, c: GER_COL.pagos, tot: ['PLATA', 'AJUSTE'], busca: 1 }] };
+  if (k === 'egresos' || k === 'resultado') {
+    var rub = gerRubros(), ant = { compras: null };
+    var filas = [['Compras de materiales', R.COMPRAS.MATERIALES, 'compras'], ['Servicios de proveedores', R.COMPRAS.SERVICIOS, 'compras'], ['Gastos', R.GASTOS.COSTO, 'gastos', A.GASTOS], ['Combustible', R.COMBUSTIBLE.COSTO, 'combustible', A.COMBUSTIBLE], ['Financiero (descuento de cheques)', R.FINANCIERO.TOTAL, 'financiero', A.FINANCIERO], ['Sueldos', R.SUELDOS.TOTAL, '', A.SUELDOS]];
+    var l = filas.map(function(f) { return { CLAVE: f[0], TOTAL: f[1], PCT: RS.EGRESOS ? Math.round(f[1] / RS.EGRESOS * 1000) / 10 : 0, ANT: f[3] === undefined ? '' : f[3], _k: f[2] }; });
+    var res = k === 'resultado' ? [['Ventas sin IVA', RS.VENTAS, 1], ['Compras', -R.COMPRAS.COSTO], ['Gastos', -R.GASTOS.COSTO], ['Combustible', -R.COMBUSTIBLE.COSTO], ['Financiero', -R.FINANCIERO.TOTAL], ['Sueldos', -R.SUELDOS.TOTAL], ['RESULTADO', RS.RESULTADO, 1], ['% de las ventas', null, 0, String(RS.MARGEN).replace('.', ',') + ' %'], ['Resultado del período anterior', A.RESULTADO]]
+      : [['TOTAL EGRESOS SIN IVA', RS.EGRESOS, 1], ['Período anterior', A.EGRESOS], ['Compras (período anterior)', A.COMPRAS]];
+    return { t: k === 'resultado' ? 'Resultado del período' : 'Egresos del período', exp: 'Todo sin IVA. Resultado = ventas − compras − gastos − combustible − financiero' + (R.SUELDOS.TOTAL ? ' − sueldos' : '') + '. ' + (R.SUELDOS.TOTAL ? '' : 'Los sueldos no se cargan en el sistema: no están descontados. ') + 'Las compras son lo comprado en el período (incluye lo que queda en stock). Tocá un rubro para ver su detalle.',
+      res: res, tablas: [{ t: 'Por rubro', l: l, c: [['CLAVE', 'Rubro'], ['TOTAL', 'Sin IVA', 'm'], ['PCT', '% del total', 'n'], ['ANT', 'Período anterior', 'm']], tot: ['TOTAL'], click: 1 }] };
+  }
+  if (k === 'nosdeben') return { t: 'Lo que nos deben los clientes (hoy)', exp: 'Saldo de la cuenta corriente de cada cliente (facturas, notas de débito y crédito, cobros). Es la misma cuenta que la pantalla de cuenta corriente de clientes.', res: [['Total que nos deben', H.NOS_DEBEN, 1], ['Saldos a favor de clientes', H.CLI_FAVOR]], tablas: [{ t: 'Clientes con saldo', l: H.NOS_DEBEN_L, c: [['NOMBRE', 'Cliente'], ['SALDO', 'Nos debe', 'm']], tot: ['SALDO'] }] };
+  if (k === 'debemos') return { t: 'Lo que les debemos a los proveedores (hoy)', exp: 'Saldo de la cuenta corriente de cada proveedor (facturas, notas de crédito, órdenes de pago). Es lo mismo que la pantalla «Resumen de saldos» de proveedores.', res: [['Total que les debemos', H.DEBEMOS, 1], ['Saldos a favor nuestro', H.PROV_FAVOR], ['Neto', H.DEBEMOS - H.PROV_FAVOR]], tablas: [{ t: 'Proveedores con saldo', l: H.DEBEMOS_L, c: [['NOMBRE', 'Proveedor'], ['SALDO', 'Le debemos', 'm']], tot: ['SALDO'] }] };
+  if (k === 'cheques') return { t: 'Cheques de terceros en cartera (hoy)', exp: 'Cheques recibidos que todavía no se depositaron, endosaron ni descontaron. Ordenados por fecha de cobro.', res: [['Total en cartera', H.CHEQUES, 1], ['Cantidad', null, 0, String(H.CHEQUES_L.length)]], tablas: [{ t: 'Cheques', l: H.CHEQUES_L, c: GER_COL.cheques, tot: ['IMPORTE'] }] };
+  if (k === 'cajas') return { t: 'Cajas y bancos (hoy)', exp: 'Saldo de cada caja y cuenta según los movimientos cargados en el sistema. El banco hay que compararlo con el extracto (conciliación bancaria).', res: [['Total', H.CAJAS, 1]], tablas: [{ t: 'Saldos', l: H.CAJAS_L, c: GER_COL.cajas, tot: ['SALDO'] }] };
+  if (k === 'faccuenta') return { t: 'Facturado a cuenta sin entregar (hoy)', exp: 'Facturas cobradas o facturadas por adelantado a las que todavía les faltan cubiertas por entregar. «Lo que falta» es proporcional: la factura sin IVA por las cubiertas que faltan sobre las facturadas.', res: [['Cubiertas que faltan entregar', null, 0, gerNum(H.FAC_CUENTA_CUB)], ['Sin IVA (proporcional)', H.FAC_CUENTA_NETO, 1]], tablas: [{ t: 'Facturas a cuenta', l: H.FAC_CUENTA_L, c: GER_COL.faccuenta, tot: ['QUEDAN', 'PEND'] }] };
+  if (k === 'produccion') return { t: 'Producción del período', exp: 'Cubiertas terminadas en el período con su costo: materiales (lo que se consumió), herramental (inner y envelope por uso) y gastos fijos repartidos según los materiales. La mano de obra todavía no se calcula.',
+    res: [['Cubiertas terminadas', null, 0, gerNum(PR.N)], ['Materiales', PR.MAT], ['Herramental', PR.HERR], ['Gastos fijos', PR.FIJOS], ['Mano de obra', PR.MO], ['COSTO DE PRODUCCIÓN', PR.COSTO, 1], ['Costo promedio por cubierta', PR.PROM, 1], ['Promedio del período anterior', A.COSTO_PROM], ['Sin materiales cargados', null, 0, String(PR.SINCOSTO)], ['Cascos recibidos', null, 0, gerNum(PR.RECIBIDAS)], ['Rechazadas', null, 0, gerNum(PR.RECHAZADAS)]],
+    tablas: [{ t: 'Por cliente', l: PR.POR_CLI, c: [['CLAVE', 'Cliente'], ['N', 'Cubiertas', 'n'], ['COSTO', 'Costo', 'm']], tot: ['N', 'COSTO'] }, { t: 'Cubiertas terminadas', l: PR.ITEMS, c: GER_COL.produccion, tot: ['MAT', 'HERR', 'FIJOS', 'COSTO'], busca: 1 }] };
+  if (k === 'rechazadas') return { t: 'Cubiertas rechazadas en el período', exp: 'Cascos que no se pudieron recapar, con su motivo.', res: [['Rechazadas', null, 0, gerNum(PR.RECHAZADAS)], ['Cascos recibidos', null, 0, gerNum(PR.RECIBIDAS)]], tablas: [{ t: 'Rechazadas', l: PR.RECH_ITEMS, c: GER_COL.rechazadas }] };
+  return null;
+}
+function gerCelda(x, c) {
+  var v = x[c[0]];
+  if (c[2] === 'm') return v === '' || v === undefined || v === null ? '' : fmt(v);
+  if (c[2] === 'd') return v ? fmtD(v) : '';
+  if (c[2] === 'n') return v === '' || v === undefined ? '' : gerNum(v);
+  return gerEsc(v === undefined || v === null ? '' : v);
+}
+function gerDetalle(k) {
+  var box = $id('ger-res'), D = gerDef(k), d = GER_.d;
+  if (!D) { gerVolver(); return; }
+  var h = '<div class="flex jb mb3 no-print" style="align-items:center;flex-wrap:wrap;gap:8px"><button class="btn btn-s" onclick="gerVolver()"><i class="fas fa-arrow-left"></i> Volver al panel</button><button class="btn btn-excel" onclick="gerExcelDet(\'' + k + '\')"><i class="fas fa-file-excel"></i> Excel de este detalle</button></div>';
+  h += '<div class="card mb4"><div class="card-hd"><span class="card-title" style="font-size:16px">' + gerEsc(D.t) + '</span><span class="tdim" style="font-size:12px">' + fmtD(d.DESDE) + ' al ' + fmtD(d.HASTA) + '</span></div><div class="card-body">' +
+    '<div class="al al-b mb3" style="font-size:12px">' + D.exp + '</div><table style="max-width:620px"><tbody>' +
+    D.res.map(function(r) { return '<tr' + (r[2] ? ' style="font-weight:800;background:var(--surface2)"' : '') + '><td>' + r[0] + '</td><td class="mono tr">' + (r[1] === null ? gerEsc(r[3]) : fmt(r[1])) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+  D.tablas.forEach(function(T, ti) {
+    var lista = T.l || [];
+    h += '<div class="card mb4"><div class="card-hd"><span class="card-title">' + gerEsc(T.t) + ' <span class="tdim">(' + lista.length + ')</span></span>' + (T.busca ? '<input class="fi no-print" style="max-width:240px" placeholder="Buscar…" oninput="gerFiltrar(this,' + ti + ')"/>' : '') + '</div><div class="tw"><table id="ger-t' + ti + '"><thead><tr>' +
+      T.c.map(function(c) { return '<th' + (c[2] === 'm' || c[2] === 'n' ? ' class="tr"' : '') + '>' + c[1] + '</th>'; }).join('') + '</tr></thead><tbody>';
+    if (!lista.length) h += '<tr><td colspan="' + T.c.length + '" class="tdim tc">No hay movimientos en el período.</td></tr>';
+    lista.forEach(function(x) {
+      h += '<tr' + (T.click && x._k ? ' style="cursor:pointer" onclick="gerVer(\'' + x._k + '\')"' : '') + '>' + T.c.map(function(c) { return '<td' + (c[2] === 'm' || c[2] === 'n' ? ' class="mono tr"' : '') + '>' + gerCelda(x, c) + '</td>'; }).join('') + '</tr>';
+    });
+    if (T.tot && lista.length) {
+      h += '</tbody><tfoot><tr style="font-weight:800;background:var(--surface2)">' + T.c.map(function(c, i) {
+        if (T.tot.indexOf(c[0]) === -1) return '<td>' + (i === 0 ? 'TOTAL' : '') + '</td>';
+        var s = 0; lista.forEach(function(x) { s += Number(x[c[0]]) || 0; });
+        return '<td class="mono tr">' + (c[2] === 'm' ? fmt(s) : gerNum(s)) + '</td>';
+      }).join('') + '</tr></tfoot>';
+    } else h += '</tbody>';
+    h += '</table></div></div>';
+  });
+  box.innerHTML = h;
+}
+function gerFiltrar(inp, ti) {
+  var q = String(inp.value || '').toLowerCase(), t = $id('ger-t' + ti); if (!t) return;
+  Array.prototype.forEach.call(t.tBodies[0].rows, function(r) { r.style.display = !q || r.textContent.toLowerCase().indexOf(q) !== -1 ? '' : 'none'; });
+}
+function gerHoja(wb, nombre, D) {
+  var filas = [[D.t], [D.exp], []];
+  D.res.forEach(function(r) { filas.push([r[0], r[1] === null ? r[3] : r[1]]); });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(filas), nombre.substring(0, 31));
+  D.tablas.forEach(function(T, i) {
+    var a = [T.c.map(function(c) { return c[1]; })];
+    (T.l || []).forEach(function(x) { a.push(T.c.map(function(c) { var v = x[c[0]]; if (c[2] === 'd') return v ? fmtD(v) : ''; if (c[2] === 'm' || c[2] === 'n') return v === '' || v === undefined ? '' : Number(v) || 0; return v === undefined || v === null ? '' : String(v); })); });
+    var n = (nombre.substring(0, 18) + ' ' + T.t).substring(0, 31).replace(/[\\\/\?\*\[\]:]/g, ' ');
+    var usadas = wb.SheetNames; while (usadas.indexOf(n) !== -1) n = n.substring(0, 29) + i;
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(a), n);
+  });
+}
+function gerExcelDet(k) {
+  var D = gerDef(k); if (!D) return;
+  var wb = XLSX.utils.book_new(); gerHoja(wb, D.t, D);
+  XLSX.writeFile(wb, 'PANEL_GERENCIAL_' + k.toUpperCase() + '_' + GER_.d0 + '_' + GER_.d1 + '.xlsx');
+}
+function gerExcel() {
+  if (!GER_.d) return;
+  var wb = XLSX.utils.book_new();
+  ['resultado', 'ventas', 'compras', 'gastos', 'combustible', 'financiero', 'iva', 'cobros', 'pagos', 'produccion', 'nosdeben', 'debemos', 'cheques', 'cajas', 'faccuenta'].forEach(function(k) { var D = gerDef(k); if (D) gerHoja(wb, D.t, D); });
+  XLSX.writeFile(wb, 'PANEL_GERENCIAL_' + GER_.d0 + '_' + GER_.d1 + '.xlsx');
 }
 
     function getIns(dt, ht) {
