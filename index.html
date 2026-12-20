@@ -4049,7 +4049,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612191249';
+var EMA_BUILD = '202612191250';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -13655,9 +13655,11 @@ async function printComprobanteRecapado(id) {
 async function renderABMArticulos() {
   var el = $id('page-abm-articulos');
   if (!el) return;
-  var [articulos, marcas, medidas] = await Promise.all([
-    ADB.getAll('bd_articulos'), ADB.getAll('marcas'), ADB.getAll('medidas')
+  var [articulos, marcas, medidas, lvVig] = await Promise.all([
+    ADB.getAll('bd_articulos'), ADB.getAll('marcas'), ADB.getAll('medidas'), ADB.getAll('lv_precios_vig').catch(function() { return []; })
   ]);
+  // 19/12/2026 (control de precios): la lista muestra el costo y el precio de la LISTA VIGENTE (lo que usan las ventas), no los campos viejos de bd_articulos
+  var lvA = {}; (lvVig || []).forEach(function(p) { lvA[String(p.ID_ARTICULO)] = p; }); ARTL_.lv = lvA;
   var mm = {}; for (var m of marcas) mm[String(m.ID_MARCA)] = m;
   var md = {}; for (var me of medidas) md[String(me.ID_MEDIDA)] = me;
   window._artMarcas  = marcas;
@@ -13738,7 +13740,7 @@ async function renderABMArticulos() {
   '<div><div class="tdim" style="font-size:11px;margin-bottom:3px">Estado</div>' + so('artl-est', 'est', [['ACT', 'Activos'], ['INA', 'Dados de baja'], ['', 'Todos']]) + '</div>' +
   '<div><button class="btn btn-s" onclick="artlLimpiar()"><i class="fas fa-eraser"></i> Limpiar</button></div></div>' +
   '<div class="fbar" id="artl-nav1" style="padding:6px 12px"></div>' +
-  '<div class="tw"><table id="tbl-arts"><thead><tr><th>ID</th><th>Código</th><th>Tipo</th><th>Nombre</th><th>Marca</th><th>Medida</th><th class="tr">P.Costo</th><th class="tr">P.Venta</th><th class="tr">Stock</th><th>Acciones</th></tr></thead><tbody id="artl-body"></tbody></table></div>' +
+  '<div class="tw"><table id="tbl-arts"><thead><tr><th>ID</th><th>Código</th><th>Tipo</th><th>Nombre</th><th>Marca</th><th>Medida</th><th class="tr">Costo sin IVA (lista vigente)</th><th class="tr">Venta sin IVA (lista vigente)</th><th class="tr">Venta con IVA</th><th class="tr">Stock</th><th>Acciones</th></tr></thead><tbody id="artl-body"></tbody></table></div>' +
   '<div class="fbar" id="artl-nav2" style="padding:6px 12px"></div></div></div>';
   artlTabla();
 }
@@ -13762,12 +13764,12 @@ function artlTabla() {
   }).sort(function(x, y) { return String(x.NOMBRE_ARTICULO || '').localeCompare(String(y.NOMBRE_ARTICULO || '')); });
   var pags = Math.max(1, Math.ceil(fil.length / ARTL_POR_PAG)); if (ARTL_.pag > pags - 1) ARTL_.pag = pags - 1; if (ARTL_.pag < 0) ARTL_.pag = 0;
   var pg = fil.slice(ARTL_.pag * ARTL_POR_PAG, (ARTL_.pag + 1) * ARTL_POR_PAG);
-  tb.innerHTML = !pg.length ? '<tr><td colspan="10" class="tc tdim" style="padding:24px">No hay artículos con esos filtros.</td></tr>' : pg.map(function(a) {
+  tb.innerHTML = !pg.length ? '<tr><td colspan="11" class="tc tdim" style="padding:24px">No hay artículos con esos filtros.</td></tr>' : pg.map(function(a) {
     var bc = a.TIPO_ARTICULO === 'RECAPADO' ? 'b-orange' : a.TIPO_ARTICULO === 'SERVICIO' ? 'b-purple' : 'b-blue', baja = artlBaja_(a);
     return '<tr' + (baja ? ' style="opacity:.55"' : '') + '><td class="mono tc" style="font-size:11px">' + a.ID_ARTICULO + '</td><td class="mono" style="font-size:11px">' + vEsc(a.CODIGO || '') + '</td>' +
       '<td><span class="badge ' + bc + '">' + vEsc(a.TIPO_ARTICULO || '') + '</span></td><td style="font-size:12px">' + vEsc(a.NOMBRE_ARTICULO || '') + '</td>' +
       '<td class="tdim" style="font-size:11px">' + vEsc(mm[String(a.ID_MARCA)] ? mm[String(a.ID_MARCA)].MARCA : '—') + '</td><td class="tdim" style="font-size:11px">' + vEsc(md[String(a.ID_MEDIDA)] ? md[String(a.ID_MEDIDA)].NOMBRE_MEDIDA : '—') + '</td>' +
-      '<td class="mono tr tred">' + fmt(a.PRECIO_COSTO || 0) + '</td><td class="mono tr tgreen">' + fmt(a.PRECIO_VENTA || 0) + '</td><td class="mono tr">' + (a.STOCK || 0) + '</td>' +
+      (function() { var lp = (ARTL_.lv || {})[String(a.ID_ARTICULO)]; return lp ? '<td class="mono tr tred">' + fmt(lp.COSTO_SIN_IVA || 0) + '</td><td class="mono tr tgreen">' + fmt(lp.PRECIO_SIN_IVA || 0) + '</td><td class="mono tr">' + fmt(lp.PRECIO_CON_IVA || 0) + '</td>' : '<td class="tr tdim" colspan="3" style="font-size:11px">sin precio en la lista vigente</td>'; })() + '<td class="mono tr">' + (a.STOCK || 0) + '</td>' +
       '<td style="white-space:nowrap"><button class="btn btn-xs btn-w" onclick="editArticulo(' + a.ID_ARTICULO + ')" title="Editar"><i class="fas fa-pencil-alt"></i></button>' +
       (baja ? '' : ' <button class="btn btn-xs btn-d" onclick="delArticulo(' + a.ID_ARTICULO + ')" title="Dar de baja (queda guardado)"><i class="fas fa-ban"></i></button>') + '</td></tr>';
   }).join('');
