@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpt201220286"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpt201220288"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4049,7 +4049,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612201256';
+var EMA_BUILD = '202612201257';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -18533,7 +18533,7 @@ function puLoteBotones() {
   } else if (PU_.est) ests = [String(PU_.est)];
   var h = '';
   ests.forEach(function(e) {
-    if ((PU_.noLote || {})[e]) return;
+    if ((PU_.noLote || {})[e] || (PU_.d.estInsp || []).indexOf(String(e)) !== -1) return;   // inspección: cubierta por cubierta
     var n = puLoteCands(e).length; if (n < 2) return;
     h += '<button class="pu-btn" style="width:100%;background:#16a34a;color:#fff;font-size:20px;margin:4px 0" onclick="puPasarCarga(\'' + e + '\')">⚡ Pasar las ' + n + ' cubiertas de esta carga por ' + puEsc(puNomEst(e)) + '<div style="font-size:13px;font-weight:500;opacity:.9">Todo como la receta · el material se descuenta normal</div></button>';
   });
@@ -18575,16 +18575,18 @@ function puLoteConsumos(f, est) {
 async function puPasarCargaGo(est, cs, oper) {
   var body = $id('pu-body'), ok = [], mano = [], err = [];
   var paso = function(i) { if (body) body.innerHTML = '<div class="pu-reg" style="text-align:center;font-size:22px;padding:30px">⚡ Pasando por ' + puEsc(puNomEst(est)) + '…<div style="font-size:40px;font-weight:800;margin:10px 0">' + i + ' de ' + cs.length + '</div><div class="tdim">No cierres esta pantalla</div></div>'; };
+  // Si el servidor no contesta (corte o «Error del servidor»), se reintenta hasta 3 veces con la MISMA clave: si ya había quedado registrada, el servidor contesta «ya estaba» y no la carga dos veces
+  var conReintento = async function(fn) { var ult; for (var k = 0; k < 3; k++) { try { return await fn(); } catch (eX) { ult = eX; await new Promise(function(r) { setTimeout(r, 1500 * (k + 1)); }); } } throw ult; };
   for (var i = 0; i < cs.length; i++) {
     var c = cs[i], id = puIdTxt(c.MARCA, c.DOT); paso(i + 1);
     try {
-      var f = await puConTiempo(gsRun('gsPC_PuestoFicha', c.ID_OT, c.ID_CUB, est), 20000);
+      var f = await conReintento(function() { return puConTiempo(gsRun('gsPC_PuestoFicha', c.ID_OT, c.ID_CUB, est), 20000); });
       if (!f || !f.ok) { err.push(id + ': ' + ((f && f.error) || 'no se pudo abrir')); continue; }
       var x = puLoteConsumos(f, est);
       if (x.mano) { mano.push(id + ': ' + x.mano); if (x.estacion) { (PU_.noLote = PU_.noLote || {})[String(est)] = 1; for (var j = i + 1; j < cs.length; j++) mano.push(puIdTxt(cs[j].MARCA, cs[j].DOT) + ': ' + x.mano); break; } continue; }
       var pay = { ID_OT: c.ID_OT, ID_CUB: c.ID_CUB, ID_ESTACION: est, RESULTADO: 'OK', OBSERVACION: '', OPERARIO: oper, CONSUMOS: x.cons, ADICIONALES: [], MINUTOS: '', AUTORIZA: null, INSPECCION: null, SOBRANTE: 'VUELVE',
         OP_KEY: 'lote-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8), FECHA_REAL: Date.now() + (PU_.dt || 0) };
-      var r = await puConTiempo(gsRun('gsPC_Registrar', pay), 25000);
+      var r = await conReintento(function() { return puConTiempo(gsRun('gsPC_Registrar', pay), 25000); });
       if (!r || !r.ok) { err.push(id + ': ' + ((r && r.error) || 'no se pudo registrar')); continue; }
       ok.push(id);
       try { puRelQuitar(c.ID_OT, c.ID_CUB, est); } catch (eR) { }
