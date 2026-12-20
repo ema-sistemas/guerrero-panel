@@ -4049,7 +4049,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612191251';
+var EMA_BUILD = '202612191252';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -28133,6 +28133,7 @@ async function renderEstadoDetallado() {
 
 // ── PANEL GERENCIAL 19/12/2026 (Anibal): todo sin IVA; cada número se toca y abre su detalle. Datos: gsGER_Panel (motor) ──
 var GER_ = { d: null, vista: '', q: '' };
+(function() { if (document.getElementById('ger-css')) return; var st = document.createElement('style'); st.id = 'ger-css'; st.textContent = '.ger-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:14px}.ger-g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}.ger-k{transition:box-shadow .15s,transform .15s}.ger-k:hover{box-shadow:0 6px 18px rgba(0,0,0,.12);transform:translateY(-1px)}@media print{.ger-g{grid-template-columns:repeat(4,1fr)}.ger-k{break-inside:avoid}}'; document.head.appendChild(st); })();
 function gerEsc(x) { return dbEsc(x); }
 function gerVar(a, b) {
   a = Number(a) || 0; b = Number(b) || 0;
@@ -28198,7 +28199,7 @@ function gerPintar() {
   var colRes = RS.RESULTADO >= 0 ? 'var(--success)' : 'var(--danger)';
   var h = '<div class="tdim mb3" style="font-size:12px">Período ' + fmtD(d.DESDE) + ' al ' + fmtD(d.HASTA) + ' · se compara con ' + fmtD(d.ANT_DESDE) + ' al ' + fmtD(d.ANT_HASTA) + ' · calculado ' + fmtDT(d.ARMADO) + '</div>';
 
-  h += '<div class="sec-div">RESULTADO DEL PERÍODO (SIN IVA)</div><div class="g4 mb3">' +
+  h += '<div class="sec-div">RESULTADO DEL PERÍODO (SIN IVA)</div><div class="ger-g mb3">' +
     gerKpi('ventas', 'Ventas', fmt(V.TOTAL), gerVar(V.TOTAL, A.VENTAS), 'var(--success)') +
     gerKpi('egresos', 'Egresos', fmt(RS.EGRESOS), gerVarEgr(RS.EGRESOS, A.EGRESOS), 'var(--danger)') +
     gerKpi('resultado', 'Resultado', fmt(RS.RESULTADO), String(RS.MARGEN).replace('.', ',') + ' % de las ventas', colRes) +
@@ -28209,36 +28210,36 @@ function gerPintar() {
   notas.push('<b>Compras</b> es lo que se compró en el período (también lo que queda en stock), no lo que se usó. Lo que costó producir está en <b>Producción</b>.');
   h += '<div class="al al-b mb4" style="font-size:12px;line-height:1.6">' + notas.map(function(n) { return '• ' + n; }).join('<br>') + '</div>';
 
-  h += '<div class="sec-div">VENTAS (SIN IVA)</div><div class="g4 mb4">' +
+  h += '<div class="sec-div">VENTAS (SIN IVA)</div><div class="ger-g mb4">' +
     gerKpi('ventas_blanco', 'Facturado', fmt(V.BLANCO), V.NFAC + ' facturas' + (V.NNC ? ' · ' + V.NNC + ' NC' : '') + (V.NND ? ' · ' + V.NND + ' ND' : '') + '<br>' + gerVar(V.BLANCO, A.BLANCO), 'var(--success)') +
     gerKpi('ventas_x', 'Ventas X', fmt(V.X), V.NX + ' comprobantes X<br>' + gerVar(V.X, A.X), 'var(--purple)') +
     gerKpi('ventas_nc', 'Notas de crédito y débito', fmt(V.NC + V.ND), 'NC ' + fmt(V.NC) + ' · ND ' + fmt(V.ND), 'var(--warn)') +
     gerKpi('faccuenta', 'Facturado a cuenta sin entregar', gerNum(H.FAC_CUENTA_CUB) + ' cubiertas', fmt(H.FAC_CUENTA_NETO) + ' sin IVA (hoy)', 'var(--orange)') + '</div>';
 
-  h += '<div class="sec-div">EGRESOS (SIN IVA)</div><div class="g4 mb3">' +
+  h += '<div class="sec-div">EGRESOS (SIN IVA)</div><div class="ger-g mb3">' +
     gerKpi('compras', 'Compras de materiales', fmt(C.MATERIALES), 'Insumos de producción ' + fmt(C.INSUMOS) + (C.ARTICULOS ? '<br>Artículos ' + fmt(C.ARTICULOS) : ''), 'var(--orange)') +
     gerKpi('compras', 'Servicios de proveedores', fmt(C.SERVICIOS), 'Total compras ' + fmt(C.COSTO) + '<br>' + gerVarEgr(C.COSTO, A.COMPRAS), 'var(--orange)') +
     gerKpi('gastos', 'Gastos', fmt(G.COSTO), G.N + ' gastos · con factura A ' + fmt(G.FA) + '<br>' + gerVarEgr(G.COSTO, A.GASTOS), 'var(--danger)') +
     gerKpi('combustible', 'Combustible', fmt(K.COSTO), gerNum(K.LITROS) + ' litros cargados' + (K.SIN_FAC ? '<br>sin facturar todavía ' + fmt(K.SIN_FAC) : ''), 'var(--warn)') + '</div>';
-  h += '<div class="g4 mb4">' +
+  h += '<div class="ger-g mb4">' +
     gerKpi('financiero', 'Financiero (descuento de cheques)', fmt(F.TOTAL), F.N + ' operaciones por ' + fmt(F.OPERADO) + ' (' + gerPct(F.TOTAL, F.OPERADO) + ')', 'var(--purple)') +
     (S.TOTAL ? gerKpi('egresos', 'Sueldos', fmt(S.TOTAL), S.N + ' pagos', 'var(--accent)') : '<div class="stat" style="border-top:3px solid var(--border)"><div class="stat-label">Sueldos</div><div class="stat-val tdim" style="font-size:16px">No se cargan</div><div class="stat-sub">No hay sueldos cargados en el sistema en este período</div></div>') +
     gerKpi('pagos', 'Pagado a proveedores', fmt(P.PLATA), P.N + ' órdenes de pago (plata que salió)<br>' + gerVar(P.PLATA, A.PAGADO), 'var(--danger)') +
     gerKpi('egresos', 'Egresos totales', fmt(RS.EGRESOS), 'compras + gastos + combustible + financiero' + (S.TOTAL ? ' + sueldos' : ''), 'var(--danger)') + '</div>';
 
-  h += '<div class="sec-div">IVA DEL PERÍODO (ESTIMADO CON LO CARGADO)</div><div class="g4 mb4">' +
+  h += '<div class="sec-div">IVA DEL PERÍODO (ESTIMADO CON LO CARGADO)</div><div class="ger-g mb4">' +
     gerKpi('iva', 'IVA de las ventas (débito)', fmt(I.DEBITO), 'facturas, NC y ND en blanco', 'var(--accent)') +
     gerKpi('iva', 'IVA de compras y gastos (crédito)', fmt(I.CREDITO), 'compras ' + fmt(I.CRED_COMPRAS) + '<br>gastos ' + fmt(I.CRED_GASTOS) + ' · combustible ' + fmt(I.CRED_COMB), 'var(--accent)') +
     gerKpi('iva', 'IVA a pagar', fmt(I.SALDO), I.SALDO >= 0 ? 'débito menos crédito' : 'saldo a favor', I.SALDO >= 0 ? 'var(--danger)' : 'var(--success)') +
     gerKpi('cobros', 'Retenciones que nos hicieron', fmt(I.RETENCIONES), 'en los cobros del período (a cuenta de impuestos)', 'var(--dim)') + '</div>';
 
-  h += '<div class="sec-div">PLATA Y DEUDAS (HOY)</div><div class="g4 mb4">' +
+  h += '<div class="sec-div">PLATA Y DEUDAS (HOY)</div><div class="ger-g mb4">' +
     gerKpi('nosdeben', 'Nos deben los clientes', fmt(H.NOS_DEBEN), H.NOS_DEBEN_L.length + ' clientes con saldo', 'var(--success)') +
     gerKpi('debemos', 'Les debemos a proveedores', fmt(H.DEBEMOS), H.DEBEMOS_L.length + ' proveedores' + (H.PROV_FAVOR ? ' · a favor nuestro ' + fmt(H.PROV_FAVOR) : ''), 'var(--danger)') +
     gerKpi('cheques', 'Cheques en cartera', fmt(H.CHEQUES), H.CHEQUES_L.length + ' cheques de terceros', 'var(--accent)') +
     gerKpi('cajas', 'Cajas y bancos', fmt(H.CAJAS), 'saldos según el sistema', 'var(--accent)') + '</div>';
 
-  h += '<div class="sec-div">PRODUCCIÓN DEL PERÍODO</div><div class="g4 mb4">' +
+  h += '<div class="sec-div">PRODUCCIÓN DEL PERÍODO</div><div class="ger-g mb4">' +
     gerKpi('produccion', 'Cubiertas terminadas', gerNum(PR.N), 'período anterior: ' + gerNum(A.CUBIERTAS) + ' cubiertas', 'var(--success)') +
     gerKpi('produccion', 'Costo de producción', fmt(PR.COSTO), 'materiales ' + fmt(PR.MAT) + '<br>herramental ' + fmt(PR.HERR) + ' · gastos fijos ' + fmt(PR.FIJOS), 'var(--orange)') +
     gerKpi('produccion', 'Costo promedio por cubierta', fmt(PR.PROM), PR.SINCOSTO ? PR.SINCOSTO + ' sin materiales cargados' : 'sin mano de obra', 'var(--orange)') +
@@ -28246,7 +28247,7 @@ function gerPintar() {
 
   // Distribución de egresos y mejores clientes
   var rub = gerRubros();
-  h += '<div class="g2 mb4"><div class="card"><div class="card-hd"><span class="card-title">En qué se fue la plata (sin IVA)</span><span class="mono tred" style="font-weight:700">' + fmt(RS.EGRESOS) + '</span></div><div class="card-body">' +
+  h += '<div class="ger-g2 mb4"><div class="card"><div class="card-hd"><span class="card-title">En qué se fue la plata (sin IVA)</span><span class="mono tred" style="font-weight:700">' + fmt(RS.EGRESOS) + '</span></div><div class="card-body">' +
     rub.filter(function(r) { return r.v; }).map(function(r) { var p = RS.EGRESOS ? Math.max(1, Math.round(r.v / RS.EGRESOS * 100)) : 0; return '<div style="margin-bottom:9px;cursor:pointer" onclick="gerVer(\'' + r.k + '\')"><div class="flex jb" style="font-size:12px"><span>' + r.n + '</span><span class="mono">' + fmt(r.v) + ' · ' + gerPct(r.v, RS.EGRESOS) + '</span></div><div style="background:var(--surface2);border-radius:4px;height:8px"><div style="background:' + r.c + ';width:' + p + '%;height:8px;border-radius:4px"></div></div></div>'; }).join('') +
     '</div></div><div class="card"><div class="card-hd"><span class="card-title">Mejores clientes del período (sin IVA)</span></div><div class="card-body">';
   var top = (V.POR_CLI || []).filter(function(x) { return x.TOTAL > 0; }).slice(0, 6), mx = top.length ? top[0].TOTAL : 1;
