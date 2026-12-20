@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpt191220284"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpt201220286"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4049,7 +4049,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612191254';
+var EMA_BUILD = '202612201255';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -6495,7 +6495,7 @@ function vbNC(idVenta) {
   VB_.editBd = ''; _vtaFormas = []; vbEditor();
 }
 async function vbAbrir(id) {
-  try { var r = await gsRun('gsVTB_Ver', id); if (!r || !r.ok) { toast((r && r.error) || 'No se pudo abrir', 'r2'); return; } VB_.bor = r.BOR; VB_.editBd = ''; _vtaFormas = []; vbEditor(); }
+  try { var r = await gsRun('gsVTB_Ver', id); if (!r || !r.ok) { toast((r && r.error) || 'No se pudo abrir', 'r2'); return; } VB_.bor = r.BOR; VB_.editBd = ''; VB_.pin = ''; _vtaFormas = []; vbEditor(); }
   catch (e) { toast(e.message || e, 'r2'); }
 }
 function vbEditor() {
@@ -6677,9 +6677,10 @@ function vbDetalleHtml() {
     '<datalist id="vb-arts">' + (_VTA.ARTICULOS || []).slice(0, 3000).map(function(a) { return '<option value="' + vEsc((a.CODIGO || a.ID) + ' — ' + a.NOMBRE) + '">'; }).join('') + '</datalist></div>' +
     '<div class="fg" style="flex:3;min-width:240px;display:none" id="vb-l-serv-w"><label class="fl">Servicio</label><input id="vb-l-serv" class="fi" placeholder="Ej: Armado y balanceo"/></div>' +
     '<div class="fg" style="max-width:90px"><label class="fl">Cantidad</label><input id="vb-l-cant" type="number" min="1" step="1" class="fi" value="1"/></div>' +
-    '<div class="fg" style="max-width:150px"><label class="fl">' + (b.TIPO_COMP === 'PRESUPUESTO' ? 'Precio final (10,5 % incluido)' : 'Precio neto s/IVA') + '</label><input id="vb-l-neto" type="number" step="0.01" class="fi"/></div>' +
-    '<div class="fg" style="max-width:90px"><label class="fl">Desc. %</label><input id="vb-l-dto" type="number" step="0.01" min="0" class="fi" value="0"/></div>' +
-    '<div class="fg" style="max-width:90px"><label class="fl">IVA %</label><select id="vb-l-iva" class="fs">' + ['21', '10.5', '27', '0'].map(function(x) { return '<option>' + x + '</option>'; }).join('') + '</select></div>' +
+    '<div class="fg" style="max-width:150px"><label class="fl">' + (b.TIPO_COMP === 'PRESUPUESTO' ? 'Precio final (10,5 % incluido)' : 'Precio neto s/IVA') + '</label><input id="vb-l-neto" type="number" step="0.01" class="fi" oninput="vbFinSync(\'neto\')"/></div>' +
+    (b.TIPO_COMP === 'PRESUPUESTO' ? '' : '<div class="fg" style="max-width:160px"><label class="fl">Precio final c/IVA</label><input id="vb-l-fin" type="number" step="0.01" class="fi" oninput="vbFinSync(\'fin\')"/></div>') +
+    '<div class="fg" style="max-width:90px"><label class="fl">Desc. %</label><input id="vb-l-dto" type="number" step="0.01" min="0" class="fi" value="0" oninput="vbFinSync(\'neto\')"/></div>' +
+    '<div class="fg" style="max-width:90px"><label class="fl">IVA %</label><select id="vb-l-iva" class="fs" onchange="vbFinSync(\'neto\')">' + ['21', '10.5', '27', '0'].map(function(x) { return '<option>' + x + '</option>'; }).join('') + '</select></div>' +
     '</div><div class="fr" style="align-items:center;flex-wrap:wrap">' +
     '<label style="display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer" title="Marca interna: el renglón es un movimiento normal (stock y cuenta corriente). Se cobra con su importe o, si también tildás Sin cargo, va en $0."><input type="checkbox" id="vb-l-dib"/> <span><b>Dibujo</b></span></label>' +
     '<label style="display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer"><input type="checkbox" id="vb-l-sc" onchange="vbLSc()"/> <span><b>Sin cargo</b> (no se cobra: sale en $0)</span></label>' +
@@ -6734,9 +6735,34 @@ function vbLArt() {
   if (!$v('vb-l-neto') || !VB_.editBd) $id('vb-l-neto').value = a.PRECIO_SIN ? (vbEsX() ? vR2(a.PRECIO_SIN * 1.105) : vR2(a.PRECIO_SIN)) : ''; // 16/12/2026: en Venta X se escribe el precio FINAL
   $id('vb-l-iva').value = (VB_.bor && VB_.bor.TIPO_COMP === 'PRESUPUESTO') ? '10.5' : String(a.IVA); // 14/12/2026: Venta X = neto + 10,5 %
   inf.textContent = (a.PRECIO ? 'Lista: ' + fmt(a.PRECIO) + ' con IVA' : 'Sin precio en la lista vigente') + (['SERVICIO', 'RECAPADO'].indexOf(a.TIPO) !== -1 ? ' · no lleva stock' : ' · stock ' + a.STOCK);
+  vbFinSync('neto');
+}
+// 20/12/2026 (Anibal): precio final con IVA ⇄ neto (se escribe cualquiera de los dos)
+function vbFinSync(src) {
+  var f = $id('vb-l-fin'); if (!f) return;
+  var iva = vNum($v('vb-l-iva')), dto = vNum($v('vb-l-dto'));
+  if (src === 'fin') { var F = vNum(f.value); $id('vb-l-neto').value = F > 0 ? vbFinalANeto(F, iva, dto) : ''; }
+  else { var n = vNum($v('vb-l-neto')); f.value = n > 0 ? vR2(vR2(n * (1 - dto / 100)) * (1 + iva / 100)) : ''; }
+}
+function vbPedirPin(r) {
+  return new Promise(function(res) {
+    var mo = document.createElement('div'); mo.className = 'mo'; mo.id = 'vb-pin-mo';
+    var cerrar = function(v) { mo.remove(); res(v); };
+    mo.innerHTML = '<div class="md"><div class="mh"><span class="mt"><i class="fas fa-lock"></i> Cambiar el precio</span><button class="mc" data-x="1">×</button></div><div class="mb2">' +
+      (/incorrecto/i.test(r.error || '') ? '<div class="al al-r mb2">PIN incorrecto</div>' : '') +
+      '<div style="font-size:15px;margin-bottom:10px">Precio que trae: <b>' + fmt(r.REF) + '</b> neto<br>Precio nuevo: <b>' + fmt(r.NUEVO) + '</b> neto</div>' +
+      '<div class="fg"><label class="fl">PIN *</label><input id="vb-pin-i" class="fi" type="password" inputmode="numeric" autocomplete="off" style="max-width:180px"/></div>' +
+      '<div class="tdim" style="font-size:12px">El cambio queda registrado con tu usuario, la fecha y los dos precios.</div></div>' +
+      '<div class="mf"><button class="btn btn-s" data-x="1">Cancelar</button><button class="btn btn-p" id="vb-pin-ok"><i class="fas fa-unlock"></i> Cambiar el precio</button></div></div>';
+    document.body.appendChild(mo);
+    var i = document.getElementById('vb-pin-i'); setTimeout(function() { i.focus(); }, 50);
+    mo.querySelectorAll('[data-x]').forEach(function(b) { b.onclick = function() { cerrar(null); }; });
+    var ok = function() { var v = i.value.trim(); if (!v) { i.focus(); return; } cerrar(v); };
+    document.getElementById('vb-pin-ok').onclick = ok; i.onkeydown = function(ev) { if (ev.key === 'Enter') ok(); };
+  });
 }
 function vbLLimpiar() {
-  VB_.editBd = ''; ['vb-l-art', 'vb-l-serv', 'vb-l-neto'].forEach(function(k) { if ($id(k)) $id(k).value = ''; }); $id('vb-l-cant').value = '1'; $id('vb-l-dto').value = '0';
+  VB_.editBd = ''; ['vb-l-art', 'vb-l-serv', 'vb-l-neto', 'vb-l-fin'].forEach(function(k) { if ($id(k)) $id(k).value = ''; }); $id('vb-l-cant').value = '1'; $id('vb-l-dto').value = '0';
   $id('vb-l-dib').checked = false; $id('vb-l-sc').checked = false; vbLSc(); $id('vb-l-info').textContent = ''; $id('vb-l-oktxt').textContent = 'Grabar renglón'; $id('vb-l-cancel').style.display = 'none'; vbPintarLineas(); vbFoco();
 }
 function vbLEditar(idBd) {
@@ -6745,6 +6771,9 @@ function vbLEditar(idBd) {
   if (l.TIPO === 'ARTICULO') { var a = vtaArt(l.ID_ARTICULO); $id('vb-l-art').value = a ? (a.CODIGO || a.ID) + ' — ' + a.NOMBRE : l.ID_ARTICULO; } else $id('vb-l-serv').value = l.NOMBRE;
   $id('vb-l-cant').value = l.CANT; $id('vb-l-neto').value = l.NETO ? (vbEsX() ? (Number(l.DTO) ? vR2(l.NETO * (1 + l.IVA / 100)) : vR2(l.NETO_U + vR2(l.NETO_U * l.IVA / 100))) : l.NETO) : ''; $id('vb-l-dto').value = l.DTO; $id('vb-l-iva').value = String(l.IVA);
   $id('vb-l-dib').checked = !!l.DIBUJO; $id('vb-l-sc').checked = !!l.SIN_CARGO; vbLSc(); if (l.SIN_CARGO) $id('vb-l-scm').value = l.MOTIVO_SC;
+  vbFinSync('neto');
+  // 20/12/2026 (Anibal): el precio que trae el renglón; cambiarlo pide PIN
+  if (!Number(l.SIN_CARGO) && Number(l.NETO) > 0 && VB_.bor.TIPO_COMP !== 'NC') $id('vb-l-info').innerHTML = '🔒 Precio que trae: <b>' + fmt(vR2(l.NETO * (1 - (Number(l.DTO) || 0) / 100))) + '</b> neto (' + fmt(vR2(vR2(l.NETO * (1 - (Number(l.DTO) || 0) / 100)) * (1 + l.IVA / 100))) + ' con IVA). Si lo cambiás pide PIN.';
   $id('vb-l-oktxt').textContent = 'Guardar cambio del renglón'; $id('vb-l-cancel').style.display = ''; vbPintarLineas();
 }
 async function vbGrabarLinea() {
@@ -6753,10 +6782,13 @@ async function vbGrabarLinea() {
   else l.NOMBRE = $v('vb-l-serv');
   // 16/12/2026 (Anibal): en la Venta X el precio que se escribe es el FINAL con el 10,5 % incluido; el sistema saca el neto
   if (vbEsX() && String(l.NETO).trim() !== '') { l.IVA = '10.5'; l.NETO = vbFinalANeto(vNum(l.NETO), 10.5, vNum(l.DTO)); }
+  l.PIN = VB_.pin || '';
   var bt = $id('vb-l-ok'); bt.disabled = true;
   try {
     var r = await gsRun('gsVTB_Linea', VB_.bor.ID_BOR, l);
     bt.disabled = false;
+    // 20/12/2026 (Anibal): cambiar el precio que trae el renglón pide PIN (queda registrado en auditoría)
+    if (r && !r.ok && r.PIDE_PIN) { VB_.pin = ''; var pin = await vbPedirPin(r); if (pin) { VB_.pin = pin; return vbGrabarLinea(); } return; }
     if (!r || !r.ok) { toast((r && r.error) || 'No se pudo grabar el renglón', 'r2'); return; }
     VB_.bor = r.BOR; vbLLimpiar(); vtaTotales();
   } catch (e) { bt.disabled = false; toast(e.message || e, 'r2'); }
@@ -18448,6 +18480,7 @@ function puLista() {
     (ids.length > 1 ? '<button class="pu-btn pu-min" onclick="puFijarOS(\'\')">Cambiar carga</button>' : '') + '</div>';
   h += puRelBanner();
   h += puPesajeBanner(ots[PU_.os] ? ots[PU_.os].nro : '');
+  h += puLoteBotones();
   h += '<div class="pu-h">1 · Elegí la cubierta</div><input class="pu-q" id="pu-q" placeholder="Marca grabada…" value="' + puEsc(PU_.q) + '" autocomplete="off" aria-label="Buscar por marca grabada">';
   if (!d.cubiertas.length) h += '<div class="card"><div class="card-body tdim">No hay cubiertas en OT abiertas. Se arma la OT en Producción por cubierta › Armar OT.</div></div>';
   if (puTodas()) {
@@ -18477,6 +18510,95 @@ function puLista() {
   }).join('') + '</div>';
   $id('pu-body').innerHTML = h;
   $id('pu-q').addEventListener('input', function() { PU_.q = this.value; var p = this.selectionStart; puLista(); var i = $id('pu-q'); i.focus(); i.setSelectionRange(p, p); });
+}
+
+// ── 20/12/2026 (Anibal): pasar TODA la carga por una estación de una vez ──
+// Mismo registro que hacerlas de a una con «✓ Todo como la receta»: el material de la receta se descuenta normal del stock, con el mismo operario.
+// La cubierta que pide algo distinto (inspección, insumo a medir, sin stock, autoclave o control final) queda para hacerla de a una, como siempre.
+function puLoteCands(est) {
+  var d = PU_.d; if (!d || !d.cubiertas) return [];
+  return d.cubiertas.filter(function(c) {
+    if (String(c.ID_OT) !== String(PU_.os) || c.ROL === 'SUPLENTE' || c.HECHA || c.BLOQUEADA || c.AUTOCLAVE || c.CONTROL) return false;
+    if (puTodas()) return !!(c.SIGUIENTE && String(c.SIGUIENTE.ID_ESTACION) === String(est));
+    return !!(c.ACA || c.LE_TOCA);
+  });
+}
+// Botones para la lista: en la tablet fija, uno para su estación; recorriendo todas, uno por estación donde hay 2 o más cubiertas esperando
+function puLoteBotones() {
+  if (!PU_.d || !PU_.d.cubiertas || !PU_.os) return '';
+  var ests = [];
+  if (puTodas()) {
+    var vis = {};
+    PU_.d.cubiertas.forEach(function(c) { if (String(c.ID_OT) === String(PU_.os) && c.SIGUIENTE && !c.AUTOCLAVE && !c.CONTROL && !c.BLOQUEADA && c.ROL !== 'SUPLENTE') { var k = String(c.SIGUIENTE.ID_ESTACION); if (!vis[k]) { vis[k] = 1; ests.push(k); } } });
+  } else if (PU_.est) ests = [String(PU_.est)];
+  var h = '';
+  ests.forEach(function(e) {
+    if ((PU_.noLote || {})[e]) return;
+    var n = puLoteCands(e).length; if (n < 2) return;
+    h += '<button class="pu-btn" style="width:100%;background:#16a34a;color:#fff;font-size:20px;margin:4px 0" onclick="puPasarCarga(\'' + e + '\')">⚡ Pasar las ' + n + ' cubiertas de esta carga por ' + puEsc(puNomEst(e)) + '<div style="font-size:13px;font-weight:500;opacity:.9">Todo como la receta · el material se descuenta normal</div></button>';
+  });
+  return h ? '<div class="pu-reg" style="border-color:#16a34a">' + h + '</div>' : '';
+}
+async function puPasarCarga(est) {
+  var cs = puLoteCands(est);
+  if (!cs.length) return toast('No hay cubiertas de esta carga esperando en ' + puNomEst(est), 'w');
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return toast('📵 Para pasar toda la carga hace falta internet', 'r2');
+  var emps = (PU_.d && PU_.d.empleados) || [];
+  var seguir = function(oper) {
+    oper = String(oper || '').trim(); if (!oper) return toast('Decí quién hizo el trabajo', 'r2');
+    PU_.oper = oper; puGuardar('pu_oper', oper);
+    uiConfirmar('Se registra ' + puNomEst(est) + ' en ' + cs.length + ' cubiertas, todo como la receta, hecho por ' + oper + '. El material se descuenta del stock. ¿Seguimos?', 'Sí, pasar las ' + cs.length).then(function(si) { if (si) puPasarCargaGo(est, cs, oper); });
+  };
+  if (emps.length) return puElegir('¿Quién hizo el trabajo en ' + puNomEst(est) + '?', emps.map(function(e) { return e.NOMBRE; }), seguir);
+  var v = await uiPedir('¿Quién hizo el trabajo en ' + puNomEst(est) + '?', { valor: PU_.oper || '', obligatorio: true });
+  if (v) seguir(v);
+}
+// Arma los consumos de una cubierta igual que «✓ Todo como la receta». Devuelve null + motivo si hay que hacerla de a una.
+function puLoteConsumos(f, est) {
+  if (f.autoclave) return { mano: 'el autoclave se carga por orden completa' };
+  if (f.control) return { mano: 'la inspección final la hace el encargado' };
+  if (f.inspeccion) return { mano: 'en esta estación se inspecciona cubierta por cubierta', estacion: 1 };
+  if (f.ciego) return { mano: 'esta estación pide medir lo que se usó', estacion: 1 };
+  var aca = function(l) { return l.ID_ESTACION ? String(l.ID_ESTACION) === String(est) : String(l.SUGERIDA) === String(est); };
+  var alts = (f.ot && f.ot.ALTERNATIVAS) || {}, cons = [], falta = [];
+  (f.lineas || []).filter(function(l) { return !l.HECHO && aca(l); }).forEach(function(l) {
+    if (l.TIPO_LINEA === 'HERRAMENTAL') { cons.push({ ID_DET: l.ID_DET, ID_PIEZA: '' }); return; }
+    if (l.ADIC || !(Number(l.CANTIDAD) > 0) || (f.medirObligatorio && l.EXTRA && l.ID_INSUMO)) { falta.push(l.NOMBRE + ' (hay que medirlo)'); return; }
+    var alt = l.ID_INSUMO ? alts[l.ID_INSUMO] : '';
+    var sinSt = !alt && l.ID_INSUMO && l.STOCK !== null && l.STOCK !== undefined && (Number(l.STOCK) <= 0 || Number(l.STOCK) < (Number(l.CANTIDAD) || 0) - 1e-9);
+    if (sinSt) { falta.push(l.NOMBRE + ' (sin stock en el sistema)'); return; }
+    cons.push({ ID_DET: l.ID_DET, ID_INSUMO: alt || '', REAL: puExacto(l.CANTIDAD), MOTIVO: alt ? 'Alternativa prevista en la carga' : '' });
+  });
+  if (falta.length) return { mano: falta.join(', ') };
+  return { cons: cons };
+}
+async function puPasarCargaGo(est, cs, oper) {
+  var body = $id('pu-body'), ok = [], mano = [], err = [];
+  var paso = function(i) { if (body) body.innerHTML = '<div class="pu-reg" style="text-align:center;font-size:22px;padding:30px">⚡ Pasando por ' + puEsc(puNomEst(est)) + '…<div style="font-size:40px;font-weight:800;margin:10px 0">' + i + ' de ' + cs.length + '</div><div class="tdim">No cierres esta pantalla</div></div>'; };
+  for (var i = 0; i < cs.length; i++) {
+    var c = cs[i], id = puIdTxt(c.MARCA, c.DOT); paso(i + 1);
+    try {
+      var f = await puConTiempo(gsRun('gsPC_PuestoFicha', c.ID_OT, c.ID_CUB, est), 20000);
+      if (!f || !f.ok) { err.push(id + ': ' + ((f && f.error) || 'no se pudo abrir')); continue; }
+      var x = puLoteConsumos(f, est);
+      if (x.mano) { mano.push(id + ': ' + x.mano); if (x.estacion) { (PU_.noLote = PU_.noLote || {})[String(est)] = 1; for (var j = i + 1; j < cs.length; j++) mano.push(puIdTxt(cs[j].MARCA, cs[j].DOT) + ': ' + x.mano); break; } continue; }
+      var pay = { ID_OT: c.ID_OT, ID_CUB: c.ID_CUB, ID_ESTACION: est, RESULTADO: 'OK', OBSERVACION: '', OPERARIO: oper, CONSUMOS: x.cons, ADICIONALES: [], MINUTOS: '', AUTORIZA: null, INSPECCION: null, SOBRANTE: 'VUELVE',
+        OP_KEY: 'lote-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8), FECHA_REAL: Date.now() + (PU_.dt || 0) };
+      var r = await puConTiempo(gsRun('gsPC_Registrar', pay), 25000);
+      if (!r || !r.ok) { err.push(id + ': ' + ((r && r.error) || 'no se pudo registrar')); continue; }
+      ok.push(id);
+      try { puRelQuitar(c.ID_OT, c.ID_CUB, est); } catch (eR) { }
+    } catch (e) { err.push(id + ': ' + (e.message || e)); }
+  }
+  try { PU_.d = await gsRun('gsPC_PuestoDatos', puTodas() ? '' : PU_.est); } catch (e2) { }
+  PU_.vista = 'lista';
+  var h = '<div class="pu-listo"><div class="big">' + (err.length || mano.length ? (ok.length ? '⚠' : '⛔') : '✅') + '</div><h2>' + puEsc(puNomEst(est)) + '</h2>' +
+    '<div style="font-size:22px"><b>' + ok.length + '</b> de ' + cs.length + ' cubiertas pasadas' + (ok.length ? ' · el material ya se descontó del stock' : '') + '</div>' +
+    (mano.length ? '<div class="pu-reg" style="text-align:left;border-color:var(--warn)"><b style="font-size:18px">Hacer de a una (' + mano.length + '):</b><div style="font-size:15px;margin-top:4px">' + mano.map(puEsc).join('<br>') + '</div></div>' : '') +
+    (err.length ? '<div class="pu-reg" style="text-align:left;border-color:var(--danger)"><b style="font-size:18px;color:var(--danger)">No se pudieron pasar (' + err.length + '):</b><div style="font-size:15px;margin-top:4px">' + err.map(puEsc).join('<br>') + '</div></div>' : '') +
+    '<button class="pu-btn" style="min-width:260px;background:var(--accent);color:#fff" onclick="PU_.vista=\'\';puLista()">Ver las cubiertas</button></div>';
+  if (body) body.innerHTML = h;
+  if (ok.length) toast(ok.length + ' cubiertas pasadas por ' + puNomEst(est), 'g');
 }
 
 // ── 2. Ficha de la cubierta ──
