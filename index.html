@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpt191220283"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpt191220284"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -2696,7 +2696,7 @@ tfoot td{border-top:2px solid var(--border);background:#eef6ff;font-weight:700;f
       </div></div>
       <div class="sb-grp" data-g="inf"><div class="sb-gh" onclick="menuGrupo('inf')"><span class="sb-gi-ic">📊</span><span class="sb-gt">Informes</span><span class="sb-car">›</span></div><div class="sb-gl">
         <div class="nav-item" data-page="estado-resultados"><span class="nav-icon"><i class="fas fa-file-invoice-dollar"></i></span> Estado de resultados</div>
-        <div class="nav-item" data-page="inteligencia"><span class="nav-icon"><i class="fas fa-brain"></i></span> Panel gerencial</div>
+        <div class="nav-item" data-page="inteligencia"><span class="nav-icon"><i class="fas fa-chart-line"></i></span> Panel gerencial</div>
         <div class="nav-item" data-page="objetivo"><span class="nav-icon"><i class="fas fa-bullseye"></i></span> Objetivo mensual</div>
         <div class="nav-item" data-page="rpt-ventas"><span class="nav-icon"><i class="fas fa-chart-line"></i></span> Ventas por tipo</div>
         <div class="nav-item" data-page="rpt-dibujos"><span class="nav-icon"><i class="fas fa-pen-nib"></i></span> Ventas con dibujo</div>
@@ -4049,7 +4049,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612191252';
+var EMA_BUILD = '202612191253';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -28131,40 +28131,116 @@ async function renderEstadoDetallado() {
       return html;
     }
 
-// ── PANEL GERENCIAL 19/12/2026 (Anibal): todo sin IVA; cada número se toca y abre su detalle. Datos: gsGER_Panel (motor) ──
-var GER_ = { d: null, vista: '', q: '' };
-(function() { if (document.getElementById('ger-css')) return; var st = document.createElement('style'); st.id = 'ger-css'; st.textContent = '.ger-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:14px}.ger-g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}.ger-k{transition:box-shadow .15s,transform .15s}.ger-k:hover{box-shadow:0 6px 18px rgba(0,0,0,.12);transform:translateY(-1px)}@media print{.ger-g{grid-template-columns:repeat(4,1fr)}.ger-k{break-inside:avoid}}'; document.head.appendChild(st); })();
+// ── PANEL GERENCIAL 19/12/2026 (Anibal): tablero con gráficos, todo sin IVA. Cada número abre una ventana con su gráfico, su ranking y (escondidos) los comprobantes.
+// Datos: gsGER_Panel (período) y gsGER_Tendencia (6 meses), del motor. Gráficos con Chart.js (se carga solo al abrir el panel).
+var GER_ = { d: null, t: null, vista: '', charts: {} };
+var GER_C = { ventas: '#16a34a', egresos: '#dc2626', compras: '#ea580c', servicios: '#f59e0b', gastos: '#e11d48', combustible: '#ca8a04', financiero: '#7c3aed', sueldos: '#0891b2', cobrado: '#2563eb', pagado: '#dc2626', neutro: '#64748b' };
+(function() {
+  if (document.getElementById('ger-css')) return;
+  var st = document.createElement('style'); st.id = 'ger-css';
+  st.textContent =
+    '.ger-wrap{max-width:1400px}' +
+    '.ger-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff;border:1px solid var(--border);border-radius:12px;padding:10px 12px;box-shadow:var(--shadow);margin-bottom:16px}' +
+    '.ger-chip{border:1px solid var(--border);background:#fff;border-radius:999px;padding:6px 14px;font-size:12px;font-weight:600;color:#334155;cursor:pointer}' +
+    '.ger-chip.on{background:#0f172a;color:#fff;border-color:#0f172a}' +
+    '.ger-bar input[type=date]{border:1px solid var(--border);border-radius:8px;padding:5px 8px;font-size:12px}' +
+    '.ger-per{font-size:12px;color:var(--dim);margin-left:auto}' +
+    '.ger-hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-bottom:14px}' +
+    '.ger-h{background:#fff;border:1px solid var(--border);border-radius:14px;padding:16px 16px 10px;box-shadow:var(--shadow);cursor:pointer;position:relative;overflow:hidden;transition:box-shadow .15s,transform .15s}' +
+    '.ger-h:hover,.ger-c.clic:hover,.ger-m:hover{box-shadow:0 8px 22px rgba(15,23,42,.12);transform:translateY(-1px)}' +
+    '.ger-h .l{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#64748b}' +
+    '.ger-h .v{font-size:26px;font-weight:800;color:#0f172a;margin:6px 0 2px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}' +
+    '.ger-h .s{font-size:12px;color:#64748b;min-height:18px}' +
+    '.ger-h canvas{height:44px!important;width:100%!important;margin-top:6px}' +
+    '.ger-h .bar{position:absolute;left:0;top:0;bottom:0;width:4px}' +
+    '.ger-dl{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;margin-right:4px}' +
+    '.ger-dl.up{background:#dcfce7;color:#15803d}.ger-dl.dn{background:#fee2e2;color:#b91c1c}.ger-dl.nd{background:#f1f5f9;color:#64748b}' +
+    '.ger-row{display:grid;gap:14px;margin-bottom:14px}' +
+    '.ger-r21{grid-template-columns:2fr 1fr}.ger-r3{grid-template-columns:repeat(3,1fr)}.ger-r1{grid-template-columns:1fr}' +
+    '@media(max-width:1100px){.ger-r21,.ger-r3{grid-template-columns:1fr}}' +
+    '.ger-c{background:#fff;border:1px solid var(--border);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow);min-width:0}' +
+    '.ger-c.clic{cursor:pointer;transition:box-shadow .15s,transform .15s}' +
+    '.ger-c h3{font-size:13px;font-weight:700;color:#0f172a;margin:0 0 2px;display:flex;justify-content:space-between;align-items:center;gap:8px}' +
+    '.ger-c h3 small{font-weight:600;color:#64748b;font-size:11px}' +
+    '.ger-c .sub{font-size:11px;color:#94a3b8;margin-bottom:10px}' +
+    '.ger-cv{position:relative;height:250px}.ger-cv.chico{height:190px}' +
+    '.ger-mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}' +
+    '.ger-m{background:#fff;border:1px solid var(--border);border-radius:12px;padding:10px 12px;cursor:pointer;transition:box-shadow .15s,transform .15s}' +
+    '.ger-m .l{font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#64748b}.ger-m .v{font-size:17px;font-weight:800;color:#0f172a;margin-top:3px;font-variant-numeric:tabular-nums}.ger-m .s{font-size:11px;color:#94a3b8}' +
+    '.ger-rk{display:flex;flex-direction:column;gap:7px}.ger-rk .it{cursor:pointer}.ger-rk .tx{display:flex;justify-content:space-between;font-size:12px;gap:8px}.ger-rk .tx b{font-variant-numeric:tabular-nums;white-space:nowrap}.ger-rk .tr2{height:7px;background:#f1f5f9;border-radius:4px;overflow:hidden;margin-top:2px}.ger-rk .tr2 div{height:7px;border-radius:4px}' +
+    '.ger-vs{display:flex;flex-direction:column;gap:10px}.ger-vs .fila{display:flex;justify-content:space-between;font-size:12px;color:#334155}.ger-vs .fila b{font-size:15px;color:#0f172a;font-variant-numeric:tabular-nums}.ger-vs .tr2{height:10px;background:#f1f5f9;border-radius:5px;overflow:hidden}.ger-vs .tr2 div{height:10px;border-radius:5px}' +
+    '.ger-nota{font-size:12px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:8px 12px;margin-bottom:14px;line-height:1.55}' +
+    '.ger-ov{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:9000;display:flex;align-items:flex-start;justify-content:center;padding:28px 14px;overflow:auto}' +
+    '.ger-mo{background:#f8fafc;border-radius:16px;width:100%;max-width:1100px;box-shadow:0 24px 60px rgba(0,0,0,.3)}' +
+    '.ger-mo .hd{display:flex;align-items:center;gap:10px;padding:14px 18px;background:#fff;border-bottom:1px solid var(--border);border-radius:16px 16px 0 0;position:sticky;top:0;z-index:2}' +
+    '.ger-mo .hd h2{font-size:17px;margin:0;flex:1;color:#0f172a}.ger-mo .hd .x{border:0;background:#f1f5f9;border-radius:8px;width:34px;height:34px;font-size:18px;cursor:pointer}' +
+    '.ger-mo .bd{padding:16px 18px}' +
+    '.ger-kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}' +
+    '.ger-kp div{background:#fff;border:1px solid var(--border);border-radius:12px;padding:10px 12px}.ger-kp .l{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#64748b}.ger-kp .v{font-size:19px;font-weight:800;color:#0f172a;margin-top:2px;font-variant-numeric:tabular-nums}' +
+    '.ger-exp{font-size:12px;color:#475569;margin:4px 0 14px}.ger-exp summary{cursor:pointer;color:var(--accent);font-weight:600}' +
+    '.ger-cmp{margin-top:6px}.ger-cmp table{font-size:12px}' +
+    '@media print{.ger-bar,.ger-ov{display:none!important}.ger-h,.ger-c,.ger-m{break-inside:avoid;box-shadow:none}}';
+  document.head.appendChild(st);
+})();
 function gerEsc(x) { return dbEsc(x); }
-function gerVar(a, b) {
-  a = Number(a) || 0; b = Number(b) || 0;
-  if (!b) return a ? '<span class="tdim">sin dato del período anterior</span>' : '';
-  var p = Math.round((a - b) / Math.abs(b) * 100), c = p >= 0 ? 'var(--success)' : 'var(--danger)';
-  return '<span style="color:' + c + ';font-weight:700">' + (p >= 0 ? '▲ ' : '▼ ') + Math.abs(p) + ' %</span> <span class="tdim">vs ' + fmt(b) + '</span>';
-}
-function gerVarEgr(a, b) {   // en egresos, subir es malo
-  a = Number(a) || 0; b = Number(b) || 0;
-  if (!b) return a ? '<span class="tdim">sin dato del período anterior</span>' : '';
-  var p = Math.round((a - b) / Math.abs(b) * 100), c = p <= 0 ? 'var(--success)' : 'var(--danger)';
-  return '<span style="color:' + c + ';font-weight:700">' + (p >= 0 ? '▲ ' : '▼ ') + Math.abs(p) + ' %</span> <span class="tdim">vs ' + fmt(b) + '</span>';
+function gerNum(n) { return new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 }).format(n || 0); }
+function gerM(n) {   // plata corta para gráficos: $ 72,3 M
+  var a = Math.abs(n || 0), s = (n < 0 ? '-' : '');
+  if (a >= 1e6) return s + '$ ' + String(Math.round(a / 1e5) / 10).replace('.', ',') + ' M';
+  if (a >= 1e3) return s + '$ ' + Math.round(a / 1e3) + ' mil';
+  return s + '$ ' + Math.round(a);
 }
 function gerPct(a, b) { return b ? String(Math.round(a / b * 1000) / 10).replace('.', ',') + ' %' : '—'; }
-function gerNum(n) { return new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 }).format(n || 0); }
+function gerDelta(a, b, malo) {   // malo = subir es malo (egresos)
+  a = Number(a) || 0; b = Number(b) || 0;
+  if (!b) return '<span class="ger-dl nd">sin dato anterior</span>';
+  var p = Math.round((a - b) / Math.abs(b) * 100), bien = malo ? p <= 0 : p >= 0;
+  return '<span class="ger-dl ' + (bien ? 'up' : 'dn') + '">' + (p >= 0 ? '▲ ' : '▼ ') + Math.abs(p) + ' %</span><span>antes ' + gerM(b) + '</span>';
+}
+function gerChartJs() {
+  if (window.Chart) return Promise.resolve();
+  if (GER_.cargaJs) return GER_.cargaJs;
+  GER_.cargaJs = new Promise(function(ok, mal) {
+    var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js';
+    s.onload = function() { ok(); }; s.onerror = function() { GER_.cargaJs = null; mal(new Error('No se pudo cargar la librería de gráficos')); };
+    document.head.appendChild(s);
+  });
+  return GER_.cargaJs;
+}
+function gerChart(id, cfg) {
+  var cv = document.getElementById(id); if (!cv || !window.Chart) return;
+  if (GER_.charts[id]) { try { GER_.charts[id].destroy(); } catch (e) { } }
+  cfg.options = cfg.options || {}; cfg.options.responsive = true; cfg.options.maintainAspectRatio = false;
+  cfg.options.animation = { duration: 350 };
+  cfg.options.plugins = cfg.options.plugins || {};
+  if (!cfg.options.plugins.tooltip) cfg.options.plugins.tooltip = { callbacks: { label: function(c) { var v = c.parsed && typeof c.parsed === 'object' ? (c.parsed.y !== undefined ? c.parsed.y : c.parsed.x) : c.parsed; return ' ' + (c.dataset.label ? c.dataset.label + ': ' : (c.label ? c.label + ': ' : '')) + (cfg._num ? gerNum(v) : fmt(v)); } } };
+  GER_.charts[id] = new Chart(cv, cfg);
+}
+function gerEjeM() { return { ticks: { callback: function(v) { return gerM(v); }, font: { size: 10 } }, grid: { color: '#eef2f7' }, border: { display: false } }; }
+// Días del período y suma por día de una lista de renglones
+function gerDias() { var d = GER_.d, out = [], t = new Date(d.DESDE), fin = new Date(d.HASTA); t.setHours(0, 0, 0, 0); while (t <= fin && out.length < 400) { out.push(fechaISO(t)); t.setDate(t.getDate() + 1); } return out; }
+function gerPorDia(listas, campo, dias) { var m = {}; dias.forEach(function(k) { m[k] = 0; }); listas.forEach(function(L) { (L || []).forEach(function(x) { var k = fechaISO(new Date(x.FECHA)); if (m[k] !== undefined) m[k] += Number(x[campo]) || 0; }); }); return dias.map(function(k) { return Math.round(m[k] * 100) / 100; }); }
+function gerAcum(a) { var s = 0; return a.map(function(v) { s += v; return Math.round(s * 100) / 100; }); }
+function gerEtiqDia(k) { return k.substring(8, 10) + '/' + k.substring(5, 7); }
+function gerRank(lista, nombre, valor, color, k, max) {
+  var L = (lista || []).filter(function(x) { return Math.abs(Number(x[valor]) || 0) >= 0.01; }).slice(0, max || 8);
+  if (!L.length) return '<div class="tdim" style="font-size:12px">Sin datos en el período.</div>';
+  var mx = Math.max.apply(null, L.map(function(x) { return Math.abs(Number(x[valor]) || 0); })) || 1;
+  return '<div class="ger-rk">' + L.map(function(x, i) { var v = Number(x[valor]) || 0; return '<div class="it"' + (k ? ' onclick="gerVer(\'' + k + '\')"' : '') + '><div class="tx"><span><b style="color:#94a3b8;margin-right:4px">' + (i + 1) + '</b>' + gerEsc(x[nombre]) + '</span><b>' + fmt(v) + '</b></div><div class="tr2"><div style="width:' + Math.max(2, Math.round(Math.abs(v) / mx * 100)) + '%;background:' + color + '"></div></div></div>'; }).join('') + '</div>';
+}
 
 async function renderPanelGerencial() {
   var el = $id('page-inteligencia');
   if (!el) return;
-  var hoy = new Date(), d0 = fechaISO(new Date(hoy.getFullYear(), hoy.getMonth(), 1)), d1 = fechaISO(hoy);
-  if (GER_.d0) { d0 = GER_.d0; d1 = GER_.d1; }
-  el.innerHTML = '<div class="page-hdr"><div><div class="page-title"><i class="fas fa-brain" style="color:var(--purple)"></i> Panel Gerencial</div><div class="page-sub">CÓMO VIENE LA EMPRESA · TODO SIN IVA · TOCÁ CADA NÚMERO PARA VER EL DETALLE</div></div>' +
+  var hoy = new Date();
+  if (!GER_.d0) { GER_.d0 = fechaISO(new Date(hoy.getFullYear(), hoy.getMonth(), 1)); GER_.d1 = fechaISO(hoy); GER_.rango = 'mes'; }
+  var chip = function(r, t) { return '<button class="ger-chip' + (GER_.rango === r ? ' on' : '') + '" onclick="gerRango(\'' + r + '\')">' + t + '</button>'; };
+  el.innerHTML = '<div class="page-hdr"><div><div class="page-title"><i class="fas fa-chart-line" style="color:var(--purple)"></i> Panel Gerencial</div><div class="page-sub">CÓMO VIENE LA EMPRESA · SIN IVA · TOCÁ CUALQUIER NÚMERO O GRÁFICO PARA VER EL DETALLE</div></div>' +
     '<div class="flex gap2 no-print"><button class="btn btn-excel" onclick="gerExcel()"><i class="fas fa-file-excel"></i> Excel</button><button class="btn btn-s" onclick="window.print()"><i class="fas fa-print"></i> Imprimir</button></div></div>' +
-    '<div class="content">' +
-    '<div class="card mb4 no-print"><div class="card-body"><div class="fr" style="align-items:end;flex-wrap:wrap">' +
-    '<div class="fg" style="margin-bottom:0"><label class="fl">Desde</label><input id="ger-d" class="fi" type="date" value="' + d0 + '"/></div>' +
-    '<div class="fg" style="margin-bottom:0"><label class="fl">Hasta</label><input id="ger-h" class="fi" type="date" value="' + d1 + '"/></div>' +
-    '<div class="fg" style="margin-bottom:0"><button class="btn btn-p" onclick="gerCargar()"><i class="fas fa-search"></i> Ver</button></div>' +
-    '<div class="flex gap2" style="flex-wrap:wrap;margin-left:8px"><button class="btn btn-s btn-sm" onclick="gerRango(\'mes\')">Este mes</button><button class="btn btn-s btn-sm" onclick="gerRango(\'mesant\')">Mes anterior</button><button class="btn btn-s btn-sm" onclick="gerRango(\'trim\')">Trimestre</button><button class="btn btn-s btn-sm" onclick="gerRango(\'anio\')">Año</button></div>' +
-    '</div></div></div>' +
-    '<div id="ger-res"><div class="tdim tc" style="padding:30px"><i class="fas fa-sync-alt fa-spin"></i> Calculando…</div></div></div>';
+    '<div class="content ger-wrap"><div class="ger-bar no-print">' + chip('mes', 'Este mes') + chip('mesant', 'Mes anterior') + chip('trim', 'Trimestre') + chip('anio', 'Año') +
+    '<span style="width:8px"></span><input type="date" id="ger-d" value="' + GER_.d0 + '"/><span class="tdim">a</span><input type="date" id="ger-h" value="' + GER_.d1 + '"/><button class="ger-chip" onclick="GER_.rango=\'\';gerCargar()"><i class="fas fa-search"></i> Ver</button>' +
+    '<span class="ger-per" id="ger-per"></span></div>' +
+    '<div id="ger-res"><div class="tdim tc" style="padding:40px"><i class="fas fa-sync-alt fa-spin"></i> Calculando…</div></div></div>';
   await gerCargar();
 }
 function gerRango(r) {
@@ -28173,102 +28249,118 @@ function gerRango(r) {
   else if (r === 'mesant') { d = new Date(h.getFullYear(), h.getMonth() - 1, 1); f = new Date(h.getFullYear(), h.getMonth(), 0); }
   else if (r === 'trim') d = new Date(h.getFullYear(), Math.floor(h.getMonth() / 3) * 3, 1);
   else d = new Date(h.getFullYear(), 0, 1);
-  $id('ger-d').value = fechaISO(d); $id('ger-h').value = fechaISO(f);
-  gerCargar();
+  GER_.d0 = fechaISO(d); GER_.d1 = fechaISO(f); GER_.rango = r;
+  renderPanelGerencial();
 }
 async function gerCargar() {
   var box = $id('ger-res'); if (!box) return;
-  box.innerHTML = '<div class="tdim tc" style="padding:30px"><i class="fas fa-sync-alt fa-spin"></i> Calculando…</div>';
-  GER_.d0 = $v('ger-d'); GER_.d1 = $v('ger-h');
+  box.innerHTML = '<div class="tdim tc" style="padding:40px"><i class="fas fa-sync-alt fa-spin"></i> Calculando…</div>';
+  GER_.d0 = $v('ger-d') || GER_.d0; GER_.d1 = $v('ger-h') || GER_.d1;
   try {
-    var d = await gsRun('gsGER_Panel', { DESDE: GER_.d0, HASTA: GER_.d1 });
+    var rs = await Promise.all([gsRun('gsGER_Panel', { DESDE: GER_.d0, HASTA: GER_.d1 }), gsRun('gsGER_Tendencia', { HASTA: GER_.d1 }), gerChartJs().catch(function(e) { return e; })]);
+    var d = rs[0];
     if (!d || !d.ok) { box.innerHTML = '<div class="al al-r">' + gerEsc((d && d.error) || 'No se pudo calcular') + '</div>'; return; }
-    GER_.d = d; GER_.vista = ''; GER_.q = '';
+    GER_.d = d; GER_.t = rs[1] && rs[1].ok ? rs[1].MESES : [];
     gerPintar();
   } catch (e) { box.innerHTML = '<div class="al al-r">Error: ' + gerEsc(e.message || e) + '</div>'; }
 }
-function gerKpi(k, titulo, valor, sub, color, extra) {
-  return '<div class="stat ger-k" style="border-top:3px solid ' + color + ';cursor:pointer" onclick="gerVer(\'' + k + '\')" title="Tocá para ver el detalle">' +
-    '<div class="stat-label">' + titulo + ' <i class="fas fa-chevron-right" style="float:right;opacity:.4"></i></div>' +
-    '<div class="stat-val" style="color:' + color + ';font-size:20px">' + valor + '</div><div class="stat-sub">' + (sub || '') + '</div>' + (extra || '') + '</div>';
+function gerHero(k, titulo, valor, sub, color, idCv) {
+  return '<div class="ger-h" onclick="gerVer(\'' + k + '\')" title="Tocá para ver el detalle"><div class="bar" style="background:' + color + '"></div><div class="l">' + titulo + '</div><div class="v" style="color:' + color + '">' + valor + '</div><div class="s">' + sub + '</div>' + (idCv ? '<canvas id="' + idCv + '"></canvas>' : '') + '</div>';
 }
-function gerPintar() {
-  var d = GER_.d, R = d.R, A = d.ANT, H = d.HOY, box = $id('ger-res');
-  if (GER_.vista) { gerDetalle(GER_.vista); return; }
-  var V = R.VENTAS, C = R.COMPRAS, G = R.GASTOS, F = R.FINANCIERO, K = R.COMBUSTIBLE, S = R.SUELDOS, I = R.IVA, RS = R.RESULTADO, CB = R.COBROS, P = R.PAGOS, PR = R.PRODUCCION;
-  var colRes = RS.RESULTADO >= 0 ? 'var(--success)' : 'var(--danger)';
-  var h = '<div class="tdim mb3" style="font-size:12px">Período ' + fmtD(d.DESDE) + ' al ' + fmtD(d.HASTA) + ' · se compara con ' + fmtD(d.ANT_DESDE) + ' al ' + fmtD(d.ANT_HASTA) + ' · calculado ' + fmtDT(d.ARMADO) + '</div>';
-
-  h += '<div class="sec-div">RESULTADO DEL PERÍODO (SIN IVA)</div><div class="ger-g mb3">' +
-    gerKpi('ventas', 'Ventas', fmt(V.TOTAL), gerVar(V.TOTAL, A.VENTAS), 'var(--success)') +
-    gerKpi('egresos', 'Egresos', fmt(RS.EGRESOS), gerVarEgr(RS.EGRESOS, A.EGRESOS), 'var(--danger)') +
-    gerKpi('resultado', 'Resultado', fmt(RS.RESULTADO), String(RS.MARGEN).replace('.', ',') + ' % de las ventas', colRes) +
-    gerKpi('cobros', 'Cobrado (plata que entró)', fmt(CB.PLATA), gerVar(CB.PLATA, A.COBRADO), 'var(--accent)') + '</div>';
-  var notas = [];
-  if (!S.TOTAL) notas.push('Los <b>sueldos</b> no se cargan en el sistema: el resultado <b>no</b> los descuenta.');
-  if (H.FAC_CUENTA_NETO > 0) notas.push('Las ventas incluyen facturas a cuenta: quedan <b>' + gerNum(H.FAC_CUENTA_CUB) + ' cubiertas</b> facturadas sin entregar (' + fmt(H.FAC_CUENTA_NETO) + ' sin IVA, proporcional).');
-  notas.push('<b>Compras</b> es lo que se compró en el período (también lo que queda en stock), no lo que se usó. Lo que costó producir está en <b>Producción</b>.');
-  h += '<div class="al al-b mb4" style="font-size:12px;line-height:1.6">' + notas.map(function(n) { return '• ' + n; }).join('<br>') + '</div>';
-
-  h += '<div class="sec-div">VENTAS (SIN IVA)</div><div class="ger-g mb4">' +
-    gerKpi('ventas_blanco', 'Facturado', fmt(V.BLANCO), V.NFAC + ' facturas' + (V.NNC ? ' · ' + V.NNC + ' NC' : '') + (V.NND ? ' · ' + V.NND + ' ND' : '') + '<br>' + gerVar(V.BLANCO, A.BLANCO), 'var(--success)') +
-    gerKpi('ventas_x', 'Ventas X', fmt(V.X), V.NX + ' comprobantes X<br>' + gerVar(V.X, A.X), 'var(--purple)') +
-    gerKpi('ventas_nc', 'Notas de crédito y débito', fmt(V.NC + V.ND), 'NC ' + fmt(V.NC) + ' · ND ' + fmt(V.ND), 'var(--warn)') +
-    gerKpi('faccuenta', 'Facturado a cuenta sin entregar', gerNum(H.FAC_CUENTA_CUB) + ' cubiertas', fmt(H.FAC_CUENTA_NETO) + ' sin IVA (hoy)', 'var(--orange)') + '</div>';
-
-  h += '<div class="sec-div">EGRESOS (SIN IVA)</div><div class="ger-g mb3">' +
-    gerKpi('compras', 'Compras de materiales', fmt(C.MATERIALES), 'Insumos de producción ' + fmt(C.INSUMOS) + (C.ARTICULOS ? '<br>Artículos ' + fmt(C.ARTICULOS) : ''), 'var(--orange)') +
-    gerKpi('compras', 'Servicios de proveedores', fmt(C.SERVICIOS), 'Total compras ' + fmt(C.COSTO) + '<br>' + gerVarEgr(C.COSTO, A.COMPRAS), 'var(--orange)') +
-    gerKpi('gastos', 'Gastos', fmt(G.COSTO), G.N + ' gastos · con factura A ' + fmt(G.FA) + '<br>' + gerVarEgr(G.COSTO, A.GASTOS), 'var(--danger)') +
-    gerKpi('combustible', 'Combustible', fmt(K.COSTO), gerNum(K.LITROS) + ' litros cargados' + (K.SIN_FAC ? '<br>sin facturar todavía ' + fmt(K.SIN_FAC) : ''), 'var(--warn)') + '</div>';
-  h += '<div class="ger-g mb4">' +
-    gerKpi('financiero', 'Financiero (descuento de cheques)', fmt(F.TOTAL), F.N + ' operaciones por ' + fmt(F.OPERADO) + ' (' + gerPct(F.TOTAL, F.OPERADO) + ')', 'var(--purple)') +
-    (S.TOTAL ? gerKpi('egresos', 'Sueldos', fmt(S.TOTAL), S.N + ' pagos', 'var(--accent)') : '<div class="stat" style="border-top:3px solid var(--border)"><div class="stat-label">Sueldos</div><div class="stat-val tdim" style="font-size:16px">No se cargan</div><div class="stat-sub">No hay sueldos cargados en el sistema en este período</div></div>') +
-    gerKpi('pagos', 'Pagado a proveedores', fmt(P.PLATA), P.N + ' órdenes de pago (plata que salió)<br>' + gerVar(P.PLATA, A.PAGADO), 'var(--danger)') +
-    gerKpi('egresos', 'Egresos totales', fmt(RS.EGRESOS), 'compras + gastos + combustible + financiero' + (S.TOTAL ? ' + sueldos' : ''), 'var(--danger)') + '</div>';
-
-  h += '<div class="sec-div">IVA DEL PERÍODO (ESTIMADO CON LO CARGADO)</div><div class="ger-g mb4">' +
-    gerKpi('iva', 'IVA de las ventas (débito)', fmt(I.DEBITO), 'facturas, NC y ND en blanco', 'var(--accent)') +
-    gerKpi('iva', 'IVA de compras y gastos (crédito)', fmt(I.CREDITO), 'compras ' + fmt(I.CRED_COMPRAS) + '<br>gastos ' + fmt(I.CRED_GASTOS) + ' · combustible ' + fmt(I.CRED_COMB), 'var(--accent)') +
-    gerKpi('iva', 'IVA a pagar', fmt(I.SALDO), I.SALDO >= 0 ? 'débito menos crédito' : 'saldo a favor', I.SALDO >= 0 ? 'var(--danger)' : 'var(--success)') +
-    gerKpi('cobros', 'Retenciones que nos hicieron', fmt(I.RETENCIONES), 'en los cobros del período (a cuenta de impuestos)', 'var(--dim)') + '</div>';
-
-  h += '<div class="sec-div">PLATA Y DEUDAS (HOY)</div><div class="ger-g mb4">' +
-    gerKpi('nosdeben', 'Nos deben los clientes', fmt(H.NOS_DEBEN), H.NOS_DEBEN_L.length + ' clientes con saldo', 'var(--success)') +
-    gerKpi('debemos', 'Les debemos a proveedores', fmt(H.DEBEMOS), H.DEBEMOS_L.length + ' proveedores' + (H.PROV_FAVOR ? ' · a favor nuestro ' + fmt(H.PROV_FAVOR) : ''), 'var(--danger)') +
-    gerKpi('cheques', 'Cheques en cartera', fmt(H.CHEQUES), H.CHEQUES_L.length + ' cheques de terceros', 'var(--accent)') +
-    gerKpi('cajas', 'Cajas y bancos', fmt(H.CAJAS), 'saldos según el sistema', 'var(--accent)') + '</div>';
-
-  h += '<div class="sec-div">PRODUCCIÓN DEL PERÍODO</div><div class="ger-g mb4">' +
-    gerKpi('produccion', 'Cubiertas terminadas', gerNum(PR.N), 'período anterior: ' + gerNum(A.CUBIERTAS) + ' cubiertas', 'var(--success)') +
-    gerKpi('produccion', 'Costo de producción', fmt(PR.COSTO), 'materiales ' + fmt(PR.MAT) + '<br>herramental ' + fmt(PR.HERR) + ' · gastos fijos ' + fmt(PR.FIJOS), 'var(--orange)') +
-    gerKpi('produccion', 'Costo promedio por cubierta', fmt(PR.PROM), PR.SINCOSTO ? PR.SINCOSTO + ' sin materiales cargados' : 'sin mano de obra', 'var(--orange)') +
-    gerKpi('rechazadas', 'Recibidas / rechazadas', gerNum(PR.RECIBIDAS) + ' / ' + gerNum(PR.RECHAZADAS), 'cascos que entraron / que no se pudieron recapar', 'var(--dim)') + '</div>';
-
-  // Distribución de egresos y mejores clientes
-  var rub = gerRubros();
-  h += '<div class="ger-g2 mb4"><div class="card"><div class="card-hd"><span class="card-title">En qué se fue la plata (sin IVA)</span><span class="mono tred" style="font-weight:700">' + fmt(RS.EGRESOS) + '</span></div><div class="card-body">' +
-    rub.filter(function(r) { return r.v; }).map(function(r) { var p = RS.EGRESOS ? Math.max(1, Math.round(r.v / RS.EGRESOS * 100)) : 0; return '<div style="margin-bottom:9px;cursor:pointer" onclick="gerVer(\'' + r.k + '\')"><div class="flex jb" style="font-size:12px"><span>' + r.n + '</span><span class="mono">' + fmt(r.v) + ' · ' + gerPct(r.v, RS.EGRESOS) + '</span></div><div style="background:var(--surface2);border-radius:4px;height:8px"><div style="background:' + r.c + ';width:' + p + '%;height:8px;border-radius:4px"></div></div></div>'; }).join('') +
-    '</div></div><div class="card"><div class="card-hd"><span class="card-title">Mejores clientes del período (sin IVA)</span></div><div class="card-body">';
-  var top = (V.POR_CLI || []).filter(function(x) { return x.TOTAL > 0; }).slice(0, 6), mx = top.length ? top[0].TOTAL : 1;
-  h += top.length ? top.map(function(x, i) { return '<div style="margin-bottom:9px;cursor:pointer" onclick="gerVer(\'ventas\')"><div class="flex jb" style="font-size:12px"><span><b style="color:var(--accent)">' + (i + 1) + '.</b> ' + gerEsc(x.CLAVE) + ' <span class="tdim">· ' + x.N + ' comprob.</span></span><span class="mono tgreen">' + fmt(x.TOTAL) + '</span></div><div style="background:var(--surface2);border-radius:3px;height:8px"><div style="width:' + Math.round(x.TOTAL / mx * 100) + '%;height:8px;background:var(--success);border-radius:3px"></div></div></div>'; }).join('') : '<p class="tdim">Sin ventas en el período.</p>';
-  h += '</div></div></div>';
-  box.innerHTML = h;
-}
+function gerMini(k, titulo, valor, sub) { return '<div class="ger-m" onclick="gerVer(\'' + k + '\')"><div class="l">' + titulo + '</div><div class="v">' + valor + '</div><div class="s">' + (sub || '') + '</div></div>'; }
 function gerRubros() {
   var R = GER_.d.R;
   return [
-    { k: 'compras', n: 'Compras de materiales', v: R.COMPRAS.MATERIALES, c: 'var(--orange)' },
-    { k: 'compras', n: 'Servicios de proveedores', v: R.COMPRAS.SERVICIOS, c: '#fb923c' },
-    { k: 'gastos', n: 'Gastos', v: R.GASTOS.COSTO, c: 'var(--danger)' },
-    { k: 'combustible', n: 'Combustible', v: R.COMBUSTIBLE.COSTO, c: 'var(--warn)' },
-    { k: 'financiero', n: 'Financiero (descuento de cheques)', v: R.FINANCIERO.TOTAL, c: 'var(--purple)' },
-    { k: 'egresos', n: 'Sueldos', v: R.SUELDOS.TOTAL, c: 'var(--accent)' }
+    { k: 'compras', n: 'Compras de materiales', v: R.COMPRAS.MATERIALES, c: GER_C.compras },
+    { k: 'compras', n: 'Servicios de proveedores', v: R.COMPRAS.SERVICIOS, c: GER_C.servicios },
+    { k: 'gastos', n: 'Gastos', v: R.GASTOS.COSTO, c: GER_C.gastos },
+    { k: 'combustible', n: 'Combustible', v: R.COMBUSTIBLE.COSTO, c: GER_C.combustible },
+    { k: 'financiero', n: 'Descuento de cheques', v: R.FINANCIERO.TOTAL, c: GER_C.financiero },
+    { k: 'egresos', n: 'Sueldos', v: R.SUELDOS.TOTAL, c: GER_C.sueldos }
   ];
 }
-function gerVer(k) { GER_.vista = k; GER_.q = ''; gerDetalle(k); window.scrollTo(0, 0); var m = $id('main'); if (m) m.scrollTop = 0; }
-function gerVolver() { GER_.vista = ''; gerPintar(); }
+function gerPintar() {
+  var d = GER_.d, R = d.R, A = d.ANT, H = d.HOY, box = $id('ger-res');
+  var V = R.VENTAS, C = R.COMPRAS, G = R.GASTOS, F = R.FINANCIERO, K = R.COMBUSTIBLE, S = R.SUELDOS, I = R.IVA, RS = R.RESULTADO, CB = R.COBROS, P = R.PAGOS, PR = R.PRODUCCION;
+  var per = $id('ger-per'); if (per) per.innerHTML = fmtD(d.DESDE) + ' al ' + fmtD(d.HASTA) + ' · contra ' + fmtD(d.ANT_DESDE) + ' al ' + fmtD(d.ANT_HASTA);
+  var colRes = RS.RESULTADO >= 0 ? GER_C.ventas : GER_C.egresos;
+  var h = '<div class="ger-hero">' +
+    gerHero('ventas', 'Ventas', fmt(V.TOTAL), gerDelta(V.TOTAL, A.VENTAS), GER_C.ventas, 'ger-sp1') +
+    gerHero('egresos', 'Egresos', fmt(RS.EGRESOS), gerDelta(RS.EGRESOS, A.EGRESOS, 1), GER_C.egresos, 'ger-sp2') +
+    gerHero('resultado', 'Resultado', fmt(RS.RESULTADO), '<span class="ger-dl ' + (RS.RESULTADO >= 0 ? 'up' : 'dn') + '">' + String(RS.MARGEN).replace('.', ',') + ' % de las ventas</span>', colRes, 'ger-sp3') +
+    gerHero('cobros', 'Cobrado', fmt(CB.PLATA), gerDelta(CB.PLATA, A.COBRADO), GER_C.cobrado, 'ger-sp4') + '</div>';
+  var notas = [];
+  if (!S.TOTAL) notas.push('Los <b>sueldos</b> no se cargan en el sistema: el resultado no los descuenta.');
+  if (H.FAC_CUENTA_NETO > 0) notas.push('Las ventas incluyen <b>' + gerNum(H.FAC_CUENTA_CUB) + ' cubiertas facturadas a cuenta sin entregar</b> (' + gerM(H.FAC_CUENTA_NETO) + ').');
+  if (!A.GASTOS && !A.COMBUSTIBLE && (G.COSTO || K.COSTO)) notas.push('En el período anterior no había gastos ni combustible cargados: la comparación de egresos no es pareja.');
+  if (notas.length) h += '<div class="ger-nota"><b>A tener en cuenta:</b> ' + notas.join(' · ') + '</div>';
 
+  h += '<div class="ger-row ger-r21"><div class="ger-c clic" onclick="gerVer(\'resultado\')"><h3>Ventas y egresos por día <small>sin IVA</small></h3><div class="sub">Barras: lo de cada día · Línea: resultado acumulado</div><div class="ger-cv"><canvas id="ger-c-dia"></canvas></div></div>' +
+    '<div class="ger-c clic" onclick="gerVer(\'egresos\')"><h3>En qué se fue la plata <small>' + gerM(RS.EGRESOS) + '</small></h3><div class="sub">Egresos sin IVA por rubro</div><div class="ger-cv"><canvas id="ger-c-egr"></canvas></div></div></div>';
+
+  h += '<div class="ger-mini">' +
+    gerMini('ventas_blanco', 'Facturado en blanco', gerM(V.BLANCO), V.NFAC + ' facturas') +
+    gerMini('ventas_x', 'Ventas X', gerM(V.X), V.NX + ' comprobantes') +
+    gerMini('faccuenta', 'A cuenta sin entregar', gerNum(H.FAC_CUENTA_CUB) + ' cubiertas', gerM(H.FAC_CUENTA_NETO)) +
+    gerMini('compras', 'Compras', gerM(C.COSTO), 'materiales ' + gerM(C.MATERIALES)) +
+    gerMini('gastos', 'Gastos', gerM(G.COSTO), G.N + ' gastos') +
+    gerMini('combustible', 'Combustible', gerM(K.COSTO), gerNum(K.LITROS) + ' litros') +
+    gerMini('financiero', 'Descuento de cheques', gerM(F.TOTAL), gerPct(F.TOTAL, F.OPERADO) + ' de lo descontado') +
+    gerMini('pagos', 'Pagado a proveedores', gerM(P.PLATA), P.N + ' órdenes de pago') + '</div>';
+
+  h += '<div class="ger-row ger-r3">' +
+    '<div class="ger-c clic" onclick="gerVer(\'ventas\')"><h3>Mejores clientes <small>sin IVA</small></h3><div class="sub">Lo vendido en el período</div>' + gerRank((V.POR_CLI || []).filter(function(x) { return x.TOTAL > 0; }), 'CLAVE', 'TOTAL', GER_C.ventas, '', 6) + '</div>' +
+    '<div class="ger-c"><h3>La plata del período</h3><div class="sub">Lo que entró y salió de verdad (sin conciliación)</div><div class="ger-vs">' + gerVs([['Cobrado a clientes', CB.PLATA, GER_C.cobrado, 'cobros'], ['Pagado a proveedores', P.PLATA, GER_C.pagado, 'pagos'], ['Retenciones que nos hicieron', CB.RET, GER_C.neutro, 'cobros']]) + '</div></div>' +
+    '<div class="ger-c"><h3>Deudas y plata <small>hoy</small></h3><div class="sub">Saldos al día de hoy</div><div class="ger-vs">' + gerVs([['Nos deben los clientes', H.NOS_DEBEN, GER_C.ventas, 'nosdeben'], ['Les debemos a proveedores', H.DEBEMOS, GER_C.egresos, 'debemos'], ['Cheques en cartera', H.CHEQUES, GER_C.cobrado, 'cheques'], ['Cajas y bancos (según el sistema)', H.CAJAS, GER_C.neutro, 'cajas']]) + '</div></div></div>';
+
+  h += '<div class="ger-row ger-r3">' +
+    '<div class="ger-c clic" onclick="gerVer(\'iva\')"><h3>IVA del período <small>estimado</small></h3><div class="sub">Débito de ventas contra crédito de compras, gastos y combustible</div><div class="ger-cv chico"><canvas id="ger-c-iva"></canvas></div><div style="display:flex;justify-content:space-between;font-size:12px;margin-top:6px"><span>A pagar</span><b style="font-size:16px;color:' + (I.SALDO >= 0 ? GER_C.egresos : GER_C.ventas) + '">' + fmt(I.SALDO) + '</b></div></div>' +
+    '<div class="ger-c clic" onclick="gerVer(\'produccion\')"><h3>Producción <small>' + gerNum(PR.N) + ' terminadas</small></h3><div class="sub">Cubiertas terminadas por día · costo promedio ' + fmt(PR.PROM) + '</div><div class="ger-cv chico"><canvas id="ger-c-prod"></canvas></div><div style="display:flex;justify-content:space-between;font-size:12px;margin-top:6px"><span>Recibidas ' + gerNum(PR.RECIBIDAS) + ' · rechazadas ' + gerNum(PR.RECHAZADAS) + '</span><b>' + fmt(PR.COSTO) + '</b></div></div>' +
+    '<div class="ger-c clic" onclick="gerVer(\'compras\')"><h3>Compras por tipo <small>' + gerM(C.COSTO) + '</small></h3><div class="sub">Sin IVA, según los renglones de cada factura</div><div class="ger-cv chico"><canvas id="ger-c-cmp"></canvas></div></div></div>';
+
+  h += '<div class="ger-row ger-r1"><div class="ger-c"><h3>Últimos 6 meses <small>sin IVA</small></h3><div class="sub">Ventas, compras y cobrado por mes. Gastos y combustible se cargan en el sistema desde diciembre 2026.</div><div class="ger-cv"><canvas id="ger-c-tend"></canvas></div></div></div>';
+  box.innerHTML = h;
+  if (!window.Chart) { box.insertAdjacentHTML('afterbegin', '<div class="al al-w mb3">No se pudieron cargar los gráficos (sin conexión a la librería). Los números están bien; los gráficos aparecen al volver a entrar.</div>'); return; }
+  gerGraficos();
+}
+function gerVs(filas) {
+  var mx = Math.max.apply(null, filas.map(function(f) { return Math.abs(f[1]) || 0; })) || 1;
+  return filas.map(function(f) { return '<div style="cursor:pointer" onclick="gerVer(\'' + f[3] + '\')"><div class="fila"><span>' + f[0] + '</span><b>' + fmt(f[1]) + '</b></div><div class="tr2"><div style="width:' + Math.max(2, Math.round(Math.abs(f[1]) / mx * 100)) + '%;background:' + f[2] + '"></div></div></div>'; }).join('');
+}
+function gerGraficos() {
+  var d = GER_.d, R = d.R, dias = gerDias(), et = dias.map(gerEtiqDia);
+  var ven = gerPorDia([R.VENTAS.ITEMS], 'NETO', dias), egr = gerPorDia([R.COMPRAS.ITEMS, R.GASTOS.ITEMS, R.FINANCIERO.ITEMS, R.COMBUSTIBLE.ITEMS], 'COSTO', dias);
+  var res = gerAcum(ven.map(function(v, i) { return v - egr[i]; })), cob = gerPorDia([R.COBROS.ITEMS], 'PLATA', dias);
+  var spark = function(id, data, color) { gerChart(id, { type: 'line', data: { labels: et, datasets: [{ data: data, borderColor: color, backgroundColor: color + '22', fill: true, tension: .35, pointRadius: 0, borderWidth: 2 }] }, options: { plugins: { legend: { display: false }, tooltip: { enabled: false } }, scales: { x: { display: false }, y: { display: false } }, events: [] } }); };
+  spark('ger-sp1', gerAcum(ven), GER_C.ventas); spark('ger-sp2', gerAcum(egr), GER_C.egresos); spark('ger-sp3', res, R.RESULTADO.RESULTADO >= 0 ? GER_C.ventas : GER_C.egresos); spark('ger-sp4', gerAcum(cob), GER_C.cobrado);
+  gerChart('ger-c-dia', { data: { labels: et, datasets: [
+    { type: 'bar', label: 'Ventas', data: ven, backgroundColor: GER_C.ventas, borderRadius: 3, order: 2 },
+    { type: 'bar', label: 'Egresos', data: egr, backgroundColor: GER_C.egresos + 'cc', borderRadius: 3, order: 2 },
+    { type: 'line', label: 'Resultado acumulado', data: res, borderColor: '#0f172a', backgroundColor: '#0f172a', pointRadius: 0, borderWidth: 2, tension: .3, order: 1 }] },
+    options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } }, scales: { x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 0, autoSkip: true } }, y: gerEjeM() } } });
+  var rub = gerRubros().filter(function(r) { return r.v > 0; });
+  gerChart('ger-c-egr', { type: 'doughnut', data: { labels: rub.map(function(r) { return r.n; }), datasets: [{ data: rub.map(function(r) { return r.v; }), backgroundColor: rub.map(function(r) { return r.c; }), borderWidth: 2, borderColor: '#fff' }] },
+    options: { cutout: '62%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 }, generateLabels: function(ch) { var ds = ch.data.datasets[0], tot = ds.data.reduce(function(a, b) { return a + b; }, 0); return ch.data.labels.map(function(l, i) { return { text: l + ' · ' + gerPct(ds.data[i], tot), fillStyle: ds.backgroundColor[i], strokeStyle: '#fff', index: i }; }); } } } } } });
+  var I = R.IVA;
+  gerChart('ger-c-iva', { type: 'bar', data: { labels: ['Débito (ventas)', 'Crédito'], datasets: [
+    { label: 'Ventas', data: [I.DEBITO, 0], backgroundColor: GER_C.cobrado, borderRadius: 4 },
+    { label: 'Compras', data: [0, I.CRED_COMPRAS], backgroundColor: GER_C.compras, borderRadius: 4 },
+    { label: 'Gastos', data: [0, I.CRED_GASTOS], backgroundColor: GER_C.gastos, borderRadius: 4 },
+    { label: 'Combustible', data: [0, I.CRED_COMB], backgroundColor: GER_C.combustible, borderRadius: 4 }] },
+    options: { indexAxis: 'y', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } }, scales: { x: Object.assign(gerEjeM(), { stacked: true }), y: { stacked: true, grid: { display: false }, ticks: { font: { size: 11 } } } } } });
+  var prodDia = dias.map(function(k) { return 0; }), ix = {}; dias.forEach(function(k, i) { ix[k] = i; });
+  (R.PRODUCCION.ITEMS || []).forEach(function(x) { var i = ix[fechaISO(new Date(x.FECHA))]; if (i !== undefined) prodDia[i]++; });
+  var cfgP = { type: 'bar', data: { labels: et, datasets: [{ label: 'Cubiertas', data: prodDia, backgroundColor: GER_C.ventas, borderRadius: 3 }] }, options: { plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 0, autoSkip: true } }, y: { ticks: { precision: 0, font: { size: 10 } }, grid: { color: '#eef2f7' }, border: { display: false } } } }, _num: 1 };
+  gerChart('ger-c-prod', cfgP);
+  var cat = (R.COMPRAS.POR_CAT || []).filter(function(x) { return x.COSTO > 0; }), pal = [GER_C.compras, GER_C.servicios, '#0d9488', '#6366f1', '#a3a3a3', '#be185d'];
+  gerChart('ger-c-cmp', { type: 'doughnut', data: { labels: cat.map(function(x) { return x.CLAVE; }), datasets: [{ data: cat.map(function(x) { return x.COSTO; }), backgroundColor: cat.map(function(x, i) { return x.CLAVE === 'Servicios' ? GER_C.servicios : pal[i % pal.length]; }), borderWidth: 2, borderColor: '#fff' }] }, options: { cutout: '60%', plugins: { legend: { position: 'right', labels: { boxWidth: 10, font: { size: 11 } } } } } });
+  var T = GER_.t || [], mesTxt = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  gerChart('ger-c-tend', { data: { labels: T.map(function(m) { return mesTxt[Number(m.MES.substring(5, 7)) - 1] + ' ' + m.MES.substring(2, 4); }), datasets: [
+    { type: 'bar', label: 'Ventas', data: T.map(function(m) { return m.VENTAS; }), backgroundColor: GER_C.ventas, borderRadius: 4 },
+    { type: 'bar', label: 'Compras', data: T.map(function(m) { return m.COMPRAS; }), backgroundColor: GER_C.compras, borderRadius: 4 },
+    { type: 'line', label: 'Cobrado', data: T.map(function(m) { return m.COBRADO; }), borderColor: GER_C.cobrado, backgroundColor: GER_C.cobrado, tension: .3, borderWidth: 2, pointRadius: 3 }] },
+    options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } }, scales: { x: { grid: { display: false } }, y: gerEjeM() } } });
+}
 // Definición de cada detalle: explicación, resumen y tablas (columnas: [campo, título, tipo]; tipo m = plata, d = fecha, n = número)
 var GER_COL = {
   ventas: [['FECHA', 'Fecha', 'd'], ['TIPO', 'Comprobante'], ['NRO', 'Número'], ['CLIENTE', 'Cliente'], ['NETO', 'Sin IVA', 'm'], ['IVA', 'IVA', 'm'], ['TOTAL', 'Total', 'm'], ['SALDO', 'Debe hoy', 'm']],
@@ -28352,35 +28444,92 @@ function gerCelda(x, c) {
   if (c[2] === 'n') return v === '' || v === undefined ? '' : gerNum(v);
   return gerEsc(v === undefined || v === null ? '' : v);
 }
-function gerDetalle(k) {
-  var box = $id('ger-res'), D = gerDef(k), d = GER_.d;
-  if (!D) { gerVolver(); return; }
-  var h = '<div class="flex jb mb3 no-print" style="align-items:center;flex-wrap:wrap;gap:8px"><button class="btn btn-s" onclick="gerVolver()"><i class="fas fa-arrow-left"></i> Volver al panel</button><button class="btn btn-excel" onclick="gerExcelDet(\'' + k + '\')"><i class="fas fa-file-excel"></i> Excel de este detalle</button></div>';
-  h += '<div class="card mb4"><div class="card-hd"><span class="card-title" style="font-size:16px">' + gerEsc(D.t) + '</span><span class="tdim" style="font-size:12px">' + fmtD(d.DESDE) + ' al ' + fmtD(d.HASTA) + '</span></div><div class="card-body">' +
-    '<div class="al al-b mb3" style="font-size:12px">' + D.exp + '</div><table style="max-width:620px"><tbody>' +
-    D.res.map(function(r) { return '<tr' + (r[2] ? ' style="font-weight:800;background:var(--surface2)"' : '') + '><td>' + r[0] + '</td><td class="mono tr">' + (r[1] === null ? gerEsc(r[3]) : fmt(r[1])) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+// ── Ventana de detalle: números clave, gráfico, ranking y comprobantes (escondidos) ──
+function gerVer(k) {
+  var D = gerDef(k); if (!D) return;
+  GER_.vista = k;
+  var ov = $id('ger-ov');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'ger-ov'; ov.className = 'ger-ov'; ov.onclick = function(e) { if (e.target === ov) gerCerrar(); }; document.body.appendChild(ov); document.addEventListener('keydown', gerEsc_); }
+  var d = GER_.d, S = gerEspec(k), kp = [];
+  D.res.forEach(function(r) { if (r[2]) kp.push(r); }); D.res.forEach(function(r) { if (!r[2] && kp.length < 4) kp.push(r); });
+  var h = '<div class="ger-mo"><div class="hd"><h2>' + gerEsc(D.t) + ' <span class="tdim" style="font-size:12px;font-weight:500">· ' + fmtD(d.DESDE) + ' al ' + fmtD(d.HASTA) + '</span></h2>' +
+    '<button class="btn btn-excel btn-sm" onclick="gerExcelDet(\'' + k + '\')"><i class="fas fa-file-excel"></i> Excel</button><button class="x" onclick="gerCerrar()" title="Cerrar (Esc)">×</button></div><div class="bd">';
+  h += '<div class="ger-kp">' + kp.map(function(r) { return '<div><div class="l">' + r[0] + '</div><div class="v">' + (r[1] === null ? gerEsc(r[3]) : fmt(r[1])) + '</div></div>'; }).join('') + '</div>';
+  var hayG = !!S.graf, hayR = !!S.rank;
+  if (hayG || hayR) {
+    h += '<div class="ger-row ' + (hayG && hayR ? 'ger-r21' : 'ger-r1') + '" style="margin-bottom:12px">';
+    if (hayG) h += '<div class="ger-c"><h3>' + S.gt + '</h3><div class="sub">' + (S.gs || '') + '</div><div class="ger-cv"><canvas id="ger-mc"></canvas></div></div>';
+    if (hayR) h += '<div class="ger-c"><h3>' + S.rt + '</h3><div class="sub">' + (S.rs || '') + '</div><div style="max-height:270px;overflow:auto;padding-right:4px">' + gerRank(S.rank.l, S.rank.n, S.rank.v, S.rank.c, '', S.rank.max || 10) + '</div></div>';
+    h += '</div>';
+  }
+  h += '<details class="ger-exp"><summary>¿Cómo se calcula?</summary><div style="margin-top:6px">' + D.exp + '</div><table style="max-width:560px;margin-top:8px;font-size:12px"><tbody>' + D.res.map(function(r) { return '<tr' + (r[2] ? ' style="font-weight:800"' : '') + '><td>' + r[0] + '</td><td class="mono tr">' + (r[1] === null ? gerEsc(r[3]) : fmt(r[1])) + '</td></tr>'; }).join('') + '</tbody></table></details>';
   D.tablas.forEach(function(T, ti) {
-    var lista = T.l || [];
-    h += '<div class="card mb4"><div class="card-hd"><span class="card-title">' + gerEsc(T.t) + ' <span class="tdim">(' + lista.length + ')</span></span>' + (T.busca ? '<input class="fi no-print" style="max-width:240px" placeholder="Buscar…" oninput="gerFiltrar(this,' + ti + ')"/>' : '') + '</div><div class="tw"><table id="ger-t' + ti + '"><thead><tr>' +
-      T.c.map(function(c) { return '<th' + (c[2] === 'm' || c[2] === 'n' ? ' class="tr"' : '') + '>' + c[1] + '</th>'; }).join('') + '</tr></thead><tbody>';
-    if (!lista.length) h += '<tr><td colspan="' + T.c.length + '" class="tdim tc">No hay movimientos en el período.</td></tr>';
-    lista.forEach(function(x) {
-      h += '<tr' + (T.click && x._k ? ' style="cursor:pointer" onclick="gerVer(\'' + x._k + '\')"' : '') + '>' + T.c.map(function(c) { return '<td' + (c[2] === 'm' || c[2] === 'n' ? ' class="mono tr"' : '') + '>' + gerCelda(x, c) + '</td>'; }).join('') + '</tr>';
-    });
-    if (T.tot && lista.length) {
-      h += '</tbody><tfoot><tr style="font-weight:800;background:var(--surface2)">' + T.c.map(function(c, i) {
-        if (T.tot.indexOf(c[0]) === -1) return '<td>' + (i === 0 ? 'TOTAL' : '') + '</td>';
-        var s = 0; lista.forEach(function(x) { s += Number(x[c[0]]) || 0; });
-        return '<td class="mono tr">' + (c[2] === 'm' ? fmt(s) : gerNum(s)) + '</td>';
-      }).join('') + '</tr></tfoot>';
-    } else h += '</tbody>';
-    h += '</table></div></div>';
+    var n = (T.l || []).length, abierto = S.abrir === ti;
+    h += '<details class="ger-c ger-cmp" style="margin-bottom:10px"' + (abierto ? ' open' : '') + '><summary style="cursor:pointer;font-weight:700;font-size:13px">' + (T.busca ? '<i class="fas fa-list"></i> Ver ' : '') + gerEsc(T.t) + ' <span class="tdim">(' + n + ')</span></summary>' + gerTablaHtml(T, ti) + '</details>';
   });
-  box.innerHTML = h;
+  h += '</div></div>';
+  ov.innerHTML = h;
+  if (S.rank && S.rank.clic) Array.prototype.forEach.call(ov.querySelectorAll('.ger-rk .it'), function(el, i) { var x = (S.rank.l || []).filter(function(y) { return Math.abs(Number(y[S.rank.v]) || 0) >= 0.01; })[i]; if (x && x._k) { el.style.cursor = 'pointer'; el.onclick = function() { gerVer(x._k); }; } });
+  if (S.graf && window.Chart) S.graf('ger-mc');
+  ov.scrollTop = 0;
+}
+function gerEsc_(e) { if (e.key === 'Escape') gerCerrar(); }
+function gerCerrar() { var ov = $id('ger-ov'); if (ov) { if (GER_.charts['ger-mc']) { try { GER_.charts['ger-mc'].destroy(); } catch (e) { } delete GER_.charts['ger-mc']; } ov.remove(); } document.removeEventListener('keydown', gerEsc_); GER_.vista = ''; }
+function gerVolver() { gerCerrar(); }
+function gerTablaHtml(T, ti) {
+  var lista = T.l || [], h = '';
+  if (T.busca) h += '<div style="margin:8px 0"><input class="fi" style="max-width:260px" placeholder="Buscar…" oninput="gerFiltrar(this,' + ti + ')"/></div>';
+  h += '<div class="tw" style="margin-top:8px"><table id="ger-t' + ti + '"><thead><tr>' + T.c.map(function(c) { return '<th' + (c[2] === 'm' || c[2] === 'n' ? ' class="tr"' : '') + '>' + c[1] + '</th>'; }).join('') + '</tr></thead><tbody>';
+  if (!lista.length) h += '<tr><td colspan="' + T.c.length + '" class="tdim tc">No hay movimientos.</td></tr>';
+  lista.forEach(function(x) { h += '<tr' + (T.click && x._k ? ' style="cursor:pointer" onclick="gerVer(\'' + x._k + '\')"' : '') + '>' + T.c.map(function(c) { return '<td' + (c[2] === 'm' || c[2] === 'n' ? ' class="mono tr"' : '') + '>' + gerCelda(x, c) + '</td>'; }).join('') + '</tr>'; });
+  h += '</tbody>';
+  if (T.tot && lista.length) h += '<tfoot><tr style="font-weight:800;background:var(--surface2)">' + T.c.map(function(c, i) { if (T.tot.indexOf(c[0]) === -1) return '<td>' + (i === 0 ? 'TOTAL' : '') + '</td>'; var s = 0; lista.forEach(function(x) { s += Number(x[c[0]]) || 0; }); return '<td class="mono tr">' + (c[2] === 'm' ? fmt(s) : gerNum(s)) + '</td>'; }).join('') + '</tr></tfoot>';
+  return h + '</table></div>';
 }
 function gerFiltrar(inp, ti) {
   var q = String(inp.value || '').toLowerCase(), t = $id('ger-t' + ti); if (!t) return;
   Array.prototype.forEach.call(t.tBodies[0].rows, function(r) { r.style.display = !q || r.textContent.toLowerCase().indexOf(q) !== -1 ? '' : 'none'; });
+}
+function gerAgrupar(lista, campoN, campoV) { var m = {}; (lista || []).forEach(function(x) { var k = x[campoN] || '(sin dato)'; m[k] = (m[k] || 0) + (Number(x[campoV]) || 0); }); return Object.keys(m).map(function(k) { return { N: k, V: Math.round(m[k] * 100) / 100 }; }).sort(function(a, b) { return Math.abs(b.V) - Math.abs(a.V); }); }
+function gerBarDia(listas, campo, color, label, num) {
+  return function(id) { var dias = gerDias(), v = gerPorDia(listas, campo, dias); gerChart(id, { type: 'bar', data: { labels: dias.map(gerEtiqDia), datasets: [{ label: label, data: v, backgroundColor: color, borderRadius: 3 }] }, options: { plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 0, autoSkip: true } }, y: num ? { ticks: { precision: 0 }, grid: { color: '#eef2f7' } } : gerEjeM() } }, _num: num }); };
+}
+function gerDona(lista, campoN, campoV, colores) {
+  return function(id) { var L = (lista || []).filter(function(x) { return Math.abs(Number(x[campoV]) || 0) >= 0.01; }), pal = colores || ['#2563eb', '#16a34a', '#ea580c', '#7c3aed', '#ca8a04', '#e11d48', '#0d9488', '#64748b', '#be185d', '#0891b2'];
+    gerChart(id, { type: 'doughnut', data: { labels: L.map(function(x) { return x[campoN]; }), datasets: [{ data: L.map(function(x) { return x[campoV]; }), backgroundColor: L.map(function(x, i) { return pal[i % pal.length]; }), borderWidth: 2, borderColor: '#fff' }] }, options: { cutout: '60%', plugins: { legend: { position: 'right', labels: { boxWidth: 10, font: { size: 11 } } } } } }); };
+}
+function gerBarH(lista, campoN, campoV, color, max) {
+  return function(id) { var L = (lista || []).slice(0, max || 12); gerChart(id, { type: 'bar', data: { labels: L.map(function(x) { var s = String(x[campoN] || ''); return s.length > 28 ? s.substring(0, 28) + '…' : s; }), datasets: [{ data: L.map(function(x) { return x[campoV]; }), backgroundColor: color, borderRadius: 4 }] }, options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: gerEjeM(), y: { grid: { display: false }, ticks: { font: { size: 11 } } } } } }); };
+}
+// Qué gráfico y qué ranking muestra cada detalle
+function gerEspec(k) {
+  var d = GER_.d, R = d.R, H = d.HOY, V = R.VENTAS, C = R.COMPRAS, G = R.GASTOS, K = R.COMBUSTIBLE, PR = R.PRODUCCION;
+  if (k.indexOf('ventas') === 0) {
+    var it = k === 'ventas' ? V.ITEMS : V.ITEMS.filter(function(x) { return k === 'ventas_blanco' ? x.CLASE !== 'X' : k === 'ventas_x' ? x.CLASE === 'X' : (x.CLASE === 'NC' || x.CLASE === 'ND'); });
+    return { gt: 'Por día', gs: 'Sin IVA', graf: gerBarDia([it], 'NETO', GER_C.ventas, 'Ventas'), rt: 'Por cliente', rs: 'Sin IVA', rank: { l: gerAgrupar(it, 'CLIENTE', 'NETO'), n: 'N', v: 'V', c: GER_C.ventas } };
+  }
+  if (k === 'compras') return { gt: 'Por tipo de compra', gs: 'Sin IVA', graf: gerDona(C.POR_CAT, 'CLAVE', 'COSTO', [GER_C.compras, GER_C.servicios, '#0d9488', '#6366f1', '#64748b']), rt: 'Por proveedor', rs: 'Sin IVA', rank: { l: C.POR_PROV, n: 'CLAVE', v: 'COSTO', c: GER_C.compras } };
+  if (k === 'gastos') return { gt: 'Por tipo de gasto', gs: 'Sin IVA', graf: gerDona(G.POR_TIPO, 'CLAVE', 'COSTO'), rt: 'Los gastos más grandes', rs: 'Sin IVA', rank: { l: G.ITEMS.map(function(x) { return { N: (x.DESC || x.TIPO) + (x.PROV ? ' · ' + x.PROV : ''), V: x.COSTO }; }).sort(function(a, b) { return b.V - a.V; }), n: 'N', v: 'V', c: GER_C.gastos } };
+  if (k === 'combustible') return { gt: 'Costo por día', gs: 'Sin IVA (facturas de la estación el día de la factura)', graf: gerBarDia([K.ITEMS], 'COSTO', GER_C.combustible, 'Combustible'), rt: 'Por vehículo', rs: 'Importe de los remitos y tickets', rank: { l: K.POR_VEH, n: 'CLAVE', v: 'IMPORTE', c: GER_C.combustible } };
+  if (k === 'financiero') return { gt: 'Costo por día', gs: '', graf: gerBarDia([R.FINANCIERO.ITEMS], 'COSTO', GER_C.financiero, 'Costo'), rt: 'Por financiera', rs: 'Costo del descuento', rank: { l: gerAgrupar(R.FINANCIERO.ITEMS, 'ENTIDAD', 'COSTO'), n: 'N', v: 'V', c: GER_C.financiero } };
+  if (k === 'iva') { var I = R.IVA; return { gt: 'Débito contra crédito', gs: 'Estimado con lo cargado', graf: function(id) { gerChart(id, { type: 'bar', data: { labels: ['Débito (ventas)', 'Crédito', 'A pagar'], datasets: [{ label: 'Ventas', data: [I.DEBITO, 0, 0], backgroundColor: GER_C.cobrado }, { label: 'Compras', data: [0, I.CRED_COMPRAS, 0], backgroundColor: GER_C.compras }, { label: 'Gastos', data: [0, I.CRED_GASTOS, 0], backgroundColor: GER_C.gastos }, { label: 'Combustible', data: [0, I.CRED_COMB, 0], backgroundColor: GER_C.combustible }, { label: 'A pagar', data: [0, 0, I.SALDO], backgroundColor: GER_C.egresos }] }, options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } }, scales: { x: { stacked: true, grid: { display: false } }, y: Object.assign(gerEjeM(), { stacked: true }) } } }); } }; }
+  if (k === 'cobros') return { gt: 'Cómo nos pagaron', gs: 'Incluye conciliación y retenciones (no son plata)', graf: gerDona(R.COBROS.POR_FORMA, 'CLAVE', 'TOTAL'), rt: 'Plata que entró por cliente', rs: 'Efectivo, transferencia y cheques', rank: { l: R.COBROS.POR_CLI, n: 'CLAVE', v: 'PLATA', c: GER_C.cobrado } };
+  if (k === 'pagos') return { gt: 'Plata que salió por día', gs: 'Órdenes de pago (sin el sistema anterior)', graf: gerBarDia([R.PAGOS.ITEMS], 'PLATA', GER_C.pagado, 'Pagado'), rt: 'Por proveedor', rs: 'Plata que salió', rank: { l: R.PAGOS.POR_PROV, n: 'CLAVE', v: 'PLATA', c: GER_C.pagado } };
+  if (k === 'egresos' || k === 'resultado') {
+    var rub = gerRubros().filter(function(r) { return r.v > 0; });
+    var graf = k === 'egresos' ? function(id) { gerChart(id, { type: 'doughnut', data: { labels: rub.map(function(r) { return r.n; }), datasets: [{ data: rub.map(function(r) { return r.v; }), backgroundColor: rub.map(function(r) { return r.c; }), borderWidth: 2, borderColor: '#fff' }] }, options: { cutout: '60%', plugins: { legend: { position: 'right', labels: { boxWidth: 10 } } } } }); }
+      : function(id) { var dias = gerDias(), ven = gerPorDia([R.VENTAS.ITEMS], 'NETO', dias), egr = gerPorDia([R.COMPRAS.ITEMS, R.GASTOS.ITEMS, R.FINANCIERO.ITEMS, R.COMBUSTIBLE.ITEMS], 'COSTO', dias), res = gerAcum(ven.map(function(v, i) { return v - egr[i]; }));
+        gerChart(id, { data: { labels: dias.map(gerEtiqDia), datasets: [{ type: 'bar', label: 'Ventas', data: ven, backgroundColor: GER_C.ventas, borderRadius: 3, order: 2 }, { type: 'bar', label: 'Egresos', data: egr, backgroundColor: GER_C.egresos + 'cc', borderRadius: 3, order: 2 }, { type: 'line', label: 'Resultado acumulado', data: res, borderColor: '#0f172a', pointRadius: 0, borderWidth: 2, tension: .3, order: 1 }] }, options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } }, scales: { x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 0 } }, y: gerEjeM() } } }); };
+    return { gt: k === 'egresos' ? 'En qué se fue la plata' : 'Ventas, egresos y resultado acumulado', gs: 'Sin IVA', graf: graf, rt: 'Por rubro', rs: 'Tocá un rubro para ver su detalle', rank: { l: rub.map(function(r) { return { N: r.n, V: r.v, _k: r.k }; }), n: 'N', v: 'V', c: GER_C.egresos, clic: 1 } };
+  }
+  if (k === 'nosdeben') return { gt: 'Los 12 que más deben', graf: gerBarH(H.NOS_DEBEN_L, 'NOMBRE', 'SALDO', GER_C.ventas), rt: 'Todos', rank: { l: H.NOS_DEBEN_L, n: 'NOMBRE', v: 'SALDO', c: GER_C.ventas, max: 100 } };
+  if (k === 'debemos') return { gt: 'Los 12 a los que más les debemos', graf: gerBarH(H.DEBEMOS_L, 'NOMBRE', 'SALDO', GER_C.egresos), rt: 'Todos', rank: { l: H.DEBEMOS_L, n: 'NOMBRE', v: 'SALDO', c: GER_C.egresos, max: 100 } };
+  if (k === 'cheques') return { gt: 'Por fecha de cobro', gs: 'Importe que se puede cobrar cada día', graf: function(id) { var g = gerAgrupar(H.CHEQUES_L.map(function(x) { return { F: x.COBRO ? fechaISO(new Date(x.COBRO)) : '', I: x.IMPORTE }; }), 'F', 'I').sort(function(a, b) { return a.N < b.N ? -1 : 1; }); gerChart(id, { type: 'bar', data: { labels: g.map(function(x) { return x.N ? gerEtiqDia(x.N) + '/' + x.N.substring(2, 4) : 'sin fecha'; }), datasets: [{ data: g.map(function(x) { return x.V; }), backgroundColor: GER_C.cobrado, borderRadius: 4 }] }, options: { plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: gerEjeM() } } }); }, rt: 'Por emisor', rank: { l: gerAgrupar(H.CHEQUES_L, 'EMISOR', 'IMPORTE'), n: 'N', v: 'V', c: GER_C.cobrado } };
+  if (k === 'cajas') return { gt: 'Saldo de cada caja y banco', gs: 'Según los movimientos del sistema', graf: gerBarH(H.CAJAS_L.slice().sort(function(a, b) { return b.SALDO - a.SALDO; }), 'CAJA', 'SALDO', GER_C.neutro) };
+  if (k === 'faccuenta') return { gt: 'Entregadas y que faltan', gs: 'Cubiertas por factura a cuenta', graf: function(id) { var L = H.FAC_CUENTA_L; gerChart(id, { type: 'bar', data: { labels: L.map(function(x) { return x.CLIENTE + ' · ' + x.FACTURA; }), datasets: [{ label: 'Entregadas', data: L.map(function(x) { return x.ENTREGADAS; }), backgroundColor: GER_C.ventas }, { label: 'Faltan', data: L.map(function(x) { return x.QUEDAN; }), backgroundColor: '#f59e0b' }] }, options: { indexAxis: 'y', plugins: { legend: { position: 'bottom' } }, scales: { x: { stacked: true, ticks: { precision: 0 } }, y: { stacked: true, grid: { display: false } } } }, _num: 1 }); }, abrir: 0 };
+  if (k === 'produccion') return { gt: 'Cubiertas terminadas por día', gs: 'Costo promedio ' + fmt(PR.PROM), graf: gerBarDia([PR.ITEMS.map(function(x) { return { FECHA: x.FECHA, U: 1 }; })], 'U', GER_C.ventas, 'Cubiertas', 1), rt: 'Costo por cliente', rs: 'Cubiertas terminadas', rank: { l: PR.POR_CLI.map(function(x) { return { N: x.CLAVE + ' · ' + x.N + ' cub.', V: x.COSTO }; }), n: 'N', v: 'V', c: GER_C.compras } };
+  if (k === 'rechazadas') return { gt: 'Por motivo', graf: function(id) { var g = gerAgrupar(PR.RECH_ITEMS.map(function(x) { return { M: x.MOTIVO || '(sin motivo)', U: 1 }; }), 'M', 'U'); gerChart(id, { type: 'bar', data: { labels: g.map(function(x) { return x.N; }), datasets: [{ data: g.map(function(x) { return x.V; }), backgroundColor: GER_C.egresos, borderRadius: 4 }] }, options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { ticks: { precision: 0 } }, y: { grid: { display: false } } } }, _num: 1 }); }, abrir: 0 };
+  return {};
 }
 function gerHoja(wb, nombre, D) {
   var filas = [[D.t], [D.exp], []];
