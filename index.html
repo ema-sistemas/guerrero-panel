@@ -4049,7 +4049,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612191253';
+var EMA_BUILD = '202612191254';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -28164,10 +28164,10 @@ var GER_C = { ventas: '#16a34a', egresos: '#dc2626', compras: '#ea580c', servici
     '.ger-c h3 small{font-weight:600;color:#64748b;font-size:11px}' +
     '.ger-c .sub{font-size:11px;color:#94a3b8;margin-bottom:10px}' +
     '.ger-cv{position:relative;height:250px}.ger-cv.chico{height:190px}' +
-    '.ger-mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}' +
+    '.ger-mini{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}@media(max-width:900px){.ger-mini{grid-template-columns:repeat(2,1fr)}}' +
     '.ger-m{background:#fff;border:1px solid var(--border);border-radius:12px;padding:10px 12px;cursor:pointer;transition:box-shadow .15s,transform .15s}' +
     '.ger-m .l{font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#64748b}.ger-m .v{font-size:17px;font-weight:800;color:#0f172a;margin-top:3px;font-variant-numeric:tabular-nums}.ger-m .s{font-size:11px;color:#94a3b8}' +
-    '.ger-rk{display:flex;flex-direction:column;gap:7px}.ger-rk .it{cursor:pointer}.ger-rk .tx{display:flex;justify-content:space-between;font-size:12px;gap:8px}.ger-rk .tx b{font-variant-numeric:tabular-nums;white-space:nowrap}.ger-rk .tr2{height:7px;background:#f1f5f9;border-radius:4px;overflow:hidden;margin-top:2px}.ger-rk .tr2 div{height:7px;border-radius:4px}' +
+    '.ger-rk{display:flex;flex-direction:column;gap:7px}.ger-rk .it{cursor:pointer}.ger-rk .tx{display:flex;justify-content:space-between;font-size:12px;gap:8px}.ger-rk .tx span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.ger-rk .tx b{font-variant-numeric:tabular-nums;white-space:nowrap}.ger-rk .tr2{height:7px;background:#f1f5f9;border-radius:4px;overflow:hidden;margin-top:2px}.ger-rk .tr2 div{height:7px;border-radius:4px}' +
     '.ger-vs{display:flex;flex-direction:column;gap:10px}.ger-vs .fila{display:flex;justify-content:space-between;font-size:12px;color:#334155}.ger-vs .fila b{font-size:15px;color:#0f172a;font-variant-numeric:tabular-nums}.ger-vs .tr2{height:10px;background:#f1f5f9;border-radius:5px;overflow:hidden}.ger-vs .tr2 div{height:10px;border-radius:5px}' +
     '.ger-nota{font-size:12px;color:#92400e;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:8px 12px;margin-bottom:14px;line-height:1.55}' +
     '.ger-ov{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:9000;display:flex;align-items:flex-start;justify-content:center;padding:28px 14px;overflow:auto}' +
@@ -28176,7 +28176,7 @@ var GER_C = { ventas: '#16a34a', egresos: '#dc2626', compras: '#ea580c', servici
     '.ger-mo .hd h2{font-size:17px;margin:0;flex:1;color:#0f172a}.ger-mo .hd .x{border:0;background:#f1f5f9;border-radius:8px;width:34px;height:34px;font-size:18px;cursor:pointer}' +
     '.ger-mo .bd{padding:16px 18px}' +
     '.ger-kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}' +
-    '.ger-kp div{background:#fff;border:1px solid var(--border);border-radius:12px;padding:10px 12px}.ger-kp .l{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#64748b}.ger-kp .v{font-size:19px;font-weight:800;color:#0f172a;margin-top:2px;font-variant-numeric:tabular-nums}' +
+    '.ger-kp>div{background:#fff;border:1px solid var(--border);border-radius:12px;padding:10px 12px}.ger-kp .l{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#64748b}.ger-kp .v{font-size:19px;font-weight:800;color:#0f172a;margin-top:2px;font-variant-numeric:tabular-nums}' +
     '.ger-exp{font-size:12px;color:#475569;margin:4px 0 14px}.ger-exp summary{cursor:pointer;color:var(--accent);font-weight:600}' +
     '.ger-cmp{margin-top:6px}.ger-cmp table{font-size:12px}' +
     '@media print{.ger-bar,.ger-ov{display:none!important}.ger-h,.ger-c,.ger-m{break-inside:avoid;box-shadow:none}}';
@@ -28226,7 +28226,7 @@ function gerRank(lista, nombre, valor, color, k, max) {
   var L = (lista || []).filter(function(x) { return Math.abs(Number(x[valor]) || 0) >= 0.01; }).slice(0, max || 8);
   if (!L.length) return '<div class="tdim" style="font-size:12px">Sin datos en el período.</div>';
   var mx = Math.max.apply(null, L.map(function(x) { return Math.abs(Number(x[valor]) || 0); })) || 1;
-  return '<div class="ger-rk">' + L.map(function(x, i) { var v = Number(x[valor]) || 0; return '<div class="it"' + (k ? ' onclick="gerVer(\'' + k + '\')"' : '') + '><div class="tx"><span><b style="color:#94a3b8;margin-right:4px">' + (i + 1) + '</b>' + gerEsc(x[nombre]) + '</span><b>' + fmt(v) + '</b></div><div class="tr2"><div style="width:' + Math.max(2, Math.round(Math.abs(v) / mx * 100)) + '%;background:' + color + '"></div></div></div>'; }).join('') + '</div>';
+  return '<div class="ger-rk">' + L.map(function(x, i) { var v = Number(x[valor]) || 0; return '<div class="it"' + (k ? ' onclick="gerVer(\'' + k + '\')"' : '') + ' title="' + gerEsc(x[nombre]) + '"><div class="tx"><span><b style="color:#94a3b8;margin-right:4px">' + (i + 1) + '</b>' + gerEsc(x[nombre]) + '</span><b>' + fmt(v) + '</b></div><div class="tr2"><div style="width:' + Math.max(2, Math.round(Math.abs(v) / mx * 100)) + '%;background:' + color + '"></div></div></div>'; }).join('') + '</div>';
 }
 
 async function renderPanelGerencial() {
@@ -28318,7 +28318,7 @@ function gerPintar() {
     '<div class="ger-c clic" onclick="gerVer(\'produccion\')"><h3>Producción <small>' + gerNum(PR.N) + ' terminadas</small></h3><div class="sub">Cubiertas terminadas por día · costo promedio ' + fmt(PR.PROM) + '</div><div class="ger-cv chico"><canvas id="ger-c-prod"></canvas></div><div style="display:flex;justify-content:space-between;font-size:12px;margin-top:6px"><span>Recibidas ' + gerNum(PR.RECIBIDAS) + ' · rechazadas ' + gerNum(PR.RECHAZADAS) + '</span><b>' + fmt(PR.COSTO) + '</b></div></div>' +
     '<div class="ger-c clic" onclick="gerVer(\'compras\')"><h3>Compras por tipo <small>' + gerM(C.COSTO) + '</small></h3><div class="sub">Sin IVA, según los renglones de cada factura</div><div class="ger-cv chico"><canvas id="ger-c-cmp"></canvas></div></div></div>';
 
-  h += '<div class="ger-row ger-r1"><div class="ger-c"><h3>Últimos 6 meses <small>sin IVA</small></h3><div class="sub">Ventas, compras y cobrado por mes. Gastos y combustible se cargan en el sistema desde diciembre 2026.</div><div class="ger-cv"><canvas id="ger-c-tend"></canvas></div></div></div>';
+  h += '<div class="ger-row ger-r1"><div class="ger-c"><h3>Últimos 6 meses <small>sin IVA</small></h3><div class="sub">Ventas, compras y cobrado por mes. Los cobros están en el sistema desde septiembre; gastos y combustible, desde diciembre.</div><div class="ger-cv"><canvas id="ger-c-tend"></canvas></div></div></div>';
   box.innerHTML = h;
   if (!window.Chart) { box.insertAdjacentHTML('afterbegin', '<div class="al al-w mb3">No se pudieron cargar los gráficos (sin conexión a la librería). Los números están bien; los gráficos aparecen al volver a entrar.</div>'); return; }
   gerGraficos();
@@ -28336,8 +28336,8 @@ function gerGraficos() {
   gerChart('ger-c-dia', { data: { labels: et, datasets: [
     { type: 'bar', label: 'Ventas', data: ven, backgroundColor: GER_C.ventas, borderRadius: 3, order: 2 },
     { type: 'bar', label: 'Egresos', data: egr, backgroundColor: GER_C.egresos + 'cc', borderRadius: 3, order: 2 },
-    { type: 'line', label: 'Resultado acumulado', data: res, borderColor: '#0f172a', backgroundColor: '#0f172a', pointRadius: 0, borderWidth: 2, tension: .3, order: 1 }] },
-    options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } }, scales: { x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 0, autoSkip: true } }, y: gerEjeM() } } });
+    { type: 'line', label: 'Resultado acumulado (eje derecho)', data: res, borderColor: '#0f172a', backgroundColor: '#0f172a', pointRadius: 0, borderWidth: 2, borderDash: [5, 4], tension: .3, order: 1, yAxisID: 'y2' }] },
+    options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } }, scales: { x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 0, autoSkip: true } }, y: gerEjeM(), y2: Object.assign(gerEjeM(), { position: 'right', grid: { display: false } }) } } });
   var rub = gerRubros().filter(function(r) { return r.v > 0; });
   gerChart('ger-c-egr', { type: 'doughnut', data: { labels: rub.map(function(r) { return r.n; }), datasets: [{ data: rub.map(function(r) { return r.v; }), backgroundColor: rub.map(function(r) { return r.c; }), borderWidth: 2, borderColor: '#fff' }] },
     options: { cutout: '62%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 }, generateLabels: function(ch) { var ds = ch.data.datasets[0], tot = ds.data.reduce(function(a, b) { return a + b; }, 0); return ch.data.labels.map(function(l, i) { return { text: l + ' · ' + gerPct(ds.data[i], tot), fillStyle: ds.backgroundColor[i], strokeStyle: '#fff', index: i }; }); } } } } } });
@@ -28353,12 +28353,12 @@ function gerGraficos() {
   var cfgP = { type: 'bar', data: { labels: et, datasets: [{ label: 'Cubiertas', data: prodDia, backgroundColor: GER_C.ventas, borderRadius: 3 }] }, options: { plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 0, autoSkip: true } }, y: { ticks: { precision: 0, font: { size: 10 } }, grid: { color: '#eef2f7' }, border: { display: false } } } }, _num: 1 };
   gerChart('ger-c-prod', cfgP);
   var cat = (R.COMPRAS.POR_CAT || []).filter(function(x) { return x.COSTO > 0; }), pal = [GER_C.compras, GER_C.servicios, '#0d9488', '#6366f1', '#a3a3a3', '#be185d'];
-  gerChart('ger-c-cmp', { type: 'doughnut', data: { labels: cat.map(function(x) { return x.CLAVE; }), datasets: [{ data: cat.map(function(x) { return x.COSTO; }), backgroundColor: cat.map(function(x, i) { return x.CLAVE === 'Servicios' ? GER_C.servicios : pal[i % pal.length]; }), borderWidth: 2, borderColor: '#fff' }] }, options: { cutout: '60%', plugins: { legend: { position: 'right', labels: { boxWidth: 10, font: { size: 11 } } } } } });
+  gerChart('ger-c-cmp', { type: 'doughnut', data: { labels: cat.map(function(x) { return x.CLAVE; }), datasets: [{ data: cat.map(function(x) { return x.COSTO; }), backgroundColor: cat.map(function(x, i) { return x.CLAVE === 'Servicios' ? GER_C.servicios : pal[i % pal.length]; }), borderWidth: 2, borderColor: '#fff' }] }, options: { cutout: '60%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } } } });
   var T = GER_.t || [], mesTxt = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   gerChart('ger-c-tend', { data: { labels: T.map(function(m) { return mesTxt[Number(m.MES.substring(5, 7)) - 1] + ' ' + m.MES.substring(2, 4); }), datasets: [
     { type: 'bar', label: 'Ventas', data: T.map(function(m) { return m.VENTAS; }), backgroundColor: GER_C.ventas, borderRadius: 4 },
     { type: 'bar', label: 'Compras', data: T.map(function(m) { return m.COMPRAS; }), backgroundColor: GER_C.compras, borderRadius: 4 },
-    { type: 'line', label: 'Cobrado', data: T.map(function(m) { return m.COBRADO; }), borderColor: GER_C.cobrado, backgroundColor: GER_C.cobrado, tension: .3, borderWidth: 2, pointRadius: 3 }] },
+    { type: 'line', label: 'Cobrado', data: T.map(function(m) { return m.COBRADO || null; }), spanGaps: false, borderColor: GER_C.cobrado, backgroundColor: GER_C.cobrado, tension: .3, borderWidth: 2, pointRadius: 3 }] },
     options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } }, scales: { x: { grid: { display: false } }, y: gerEjeM() } } });
 }
 // Definición de cada detalle: explicación, resumen y tablas (columnas: [campo, título, tipo]; tipo m = plata, d = fecha, n = número)
@@ -28519,7 +28519,7 @@ function gerEspec(k) {
     var rub = gerRubros().filter(function(r) { return r.v > 0; });
     var graf = k === 'egresos' ? function(id) { gerChart(id, { type: 'doughnut', data: { labels: rub.map(function(r) { return r.n; }), datasets: [{ data: rub.map(function(r) { return r.v; }), backgroundColor: rub.map(function(r) { return r.c; }), borderWidth: 2, borderColor: '#fff' }] }, options: { cutout: '60%', plugins: { legend: { position: 'right', labels: { boxWidth: 10 } } } } }); }
       : function(id) { var dias = gerDias(), ven = gerPorDia([R.VENTAS.ITEMS], 'NETO', dias), egr = gerPorDia([R.COMPRAS.ITEMS, R.GASTOS.ITEMS, R.FINANCIERO.ITEMS, R.COMBUSTIBLE.ITEMS], 'COSTO', dias), res = gerAcum(ven.map(function(v, i) { return v - egr[i]; }));
-        gerChart(id, { data: { labels: dias.map(gerEtiqDia), datasets: [{ type: 'bar', label: 'Ventas', data: ven, backgroundColor: GER_C.ventas, borderRadius: 3, order: 2 }, { type: 'bar', label: 'Egresos', data: egr, backgroundColor: GER_C.egresos + 'cc', borderRadius: 3, order: 2 }, { type: 'line', label: 'Resultado acumulado', data: res, borderColor: '#0f172a', pointRadius: 0, borderWidth: 2, tension: .3, order: 1 }] }, options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } }, scales: { x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 0 } }, y: gerEjeM() } } }); };
+        gerChart(id, { data: { labels: dias.map(gerEtiqDia), datasets: [{ type: 'bar', label: 'Ventas', data: ven, backgroundColor: GER_C.ventas, borderRadius: 3, order: 2 }, { type: 'bar', label: 'Egresos', data: egr, backgroundColor: GER_C.egresos + 'cc', borderRadius: 3, order: 2 }, { type: 'line', label: 'Resultado acumulado (eje derecho)', data: res, borderColor: '#0f172a', pointRadius: 0, borderWidth: 2, borderDash: [5, 4], tension: .3, order: 1, yAxisID: 'y2' }] }, options: { interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } }, scales: { x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 0 } }, y: gerEjeM(), y2: Object.assign(gerEjeM(), { position: 'right', grid: { display: false } }) } } }); };
     return { gt: k === 'egresos' ? 'En qué se fue la plata' : 'Ventas, egresos y resultado acumulado', gs: 'Sin IVA', graf: graf, rt: 'Por rubro', rs: 'Tocá un rubro para ver su detalle', rank: { l: rub.map(function(r) { return { N: r.n, V: r.v, _k: r.k }; }), n: 'N', v: 'V', c: GER_C.egresos, clic: 1 } };
   }
   if (k === 'nosdeben') return { gt: 'Los 12 que más deben', graf: gerBarH(H.NOS_DEBEN_L, 'NOMBRE', 'SALDO', GER_C.ventas), rt: 'Todos', rank: { l: H.NOS_DEBEN_L, n: 'NOMBRE', v: 'SALDO', c: GER_C.ventas, max: 100 } };
