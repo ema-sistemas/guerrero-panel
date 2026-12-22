@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rem221220293"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "fel221220294"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4049,7 +4049,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612221612';
+var EMA_BUILD = '202612221622';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -6419,7 +6419,7 @@ function vbLista() {
   var f = VB_.f;
   el.innerHTML =
     '<div class="page-hdr"><div><div class="page-title"><i class="fas fa-shopping-cart" style="color:var(--accent)"></i> Ventas</div>' +
-    '<div class="page-sub">Mostrador: cubiertas nuevas, insumos, recapados armados y servicios · Punto de venta ' + vEsc(_VTA.PUNTO_VENTA) + ' (numeración interna hasta la factura electrónica)</div></div>' +
+    '<div class="page-sub">Mostrador: cubiertas nuevas, insumos, recapados armados y servicios · Punto de venta ' + vEsc(_VTA.PUNTO_VENTA) + ' (factura electrónica ARCA)</div></div>' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
     '<button class="btn btn-s" style="font-size:15px;padding:10px 14px" onclick="vrRemitos()"><i class="fas fa-truck"></i> Remitos de venta</button>' +
     '<button class="btn btn-s" style="font-size:15px;padding:10px 14px" onclick="feAbrir()"><i class="fas fa-qrcode"></i> Factura electrónica</button>' +
@@ -6434,7 +6434,7 @@ function vbLista() {
     [['', 'Todos'], ['CARGA', 'En carga'], ['DEBE', 'Con saldo'], ['COBRADO', 'Cobrados'], ['ANULADA', 'Anulados']].map(function(o) { return '<option value="' + o[0] + '"' + (f.estado === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
     '</div></div></div>' +
     '<div class="card"><div class="card-hd"><span class="card-title">Comprobantes</span><span class="badge b-blue" id="vb-cnt"></span><span class="mono" style="margin-left:auto" id="vb-tot"></span></div>' +
-    '<div class="tw tw-cards"><table><thead><tr><th>Fecha</th><th>N°</th><th>Tipo</th><th>Cliente</th><th class="tr">Total</th><th class="tr">Debe</th><th>Estado</th><th></th></tr></thead><tbody id="vb-body"></tbody></table></div></div></div>';
+    '<div class="tw tw-cards"><table><thead><tr><th>Acciones</th><th>Fecha</th><th>N°</th><th>Tipo</th><th>Cliente</th><th class="tr">Total</th><th class="tr">Debe</th><th>Estado</th></tr></thead><tbody id="vb-body"></tbody></table></div></div></div>';
   vbGrilla();
 }
 function vbFilas() {
@@ -6480,10 +6480,10 @@ function vbGrilla() {
       (x.ESTADO !== 'ANULADA' && x.TIPO === 'PRESUPUESTO' ? ' <button class="btn btn-xs btn-w" onclick="vtxAbrir(\'' + x.ID + '\')" title="Editar la Venta X (pide PIN)"><i class="fas fa-pen"></i> Editar</button>' : '') + // 16/12/2026: solo Venta X
       (x.ESTADO !== 'ANULADA' && x.TIPO !== 'NC' && x.TIPO !== 'ND' ? ' <button class="btn btn-xs btn-s" onclick="vbNC(\'' + x.ID + '\')" title="Nota de crédito">NC</button>' : '') +
       (x.ESTADO !== 'ANULADA' ? ' <button class="btn btn-xs btn-s" onclick="vtaAnularPedir(\'' + x.ID + '\')" title="Anular"><i class="fas fa-ban"></i></button>' : '');
-    return '<tr' + (x.ESTADO === 'ANULADA' ? ' style="opacity:.55"' : '') + '><td class="mono" style="font-size:12px">' + (x.FECHA ? fmtD(x.FECHA) : '') + '</td><td class="mono" style="font-size:11px">' + vEsc(x.NRO) + '</td>' +
+    return '<tr' + (x.ESTADO === 'ANULADA' ? ' style="opacity:.55"' : '') + '><td style="white-space:nowrap">' + bt + '</td><td class="mono" style="font-size:12px">' + (x.FECHA ? fmtD(x.FECHA) : '') + '</td><td class="mono" style="font-size:11px">' + vEsc(x.NRO) + '</td>' +
       '<td><span class="badge ' + (x.TIPO === 'NC' ? 'b-warn' : x.TIPO === 'PRESUPUESTO' ? 'b-gray' : 'b-blue') + '" style="font-size:9px">' + vEsc(x.TIPO_TXT) + '</span></td>' +
       '<td style="font-size:12px">' + vEsc(x.CLIENTE) + '</td><td class="mono tr" style="font-weight:700">' + (x.TIPO === 'NC' ? '-' : '') + fmt(x.TOTAL) + '</td>' +
-      '<td class="mono tr">' + (x.CARGA || x.TIPO === 'NC' || x.ESTADO === 'ANULADA' ? '' : fmt(x.SALDO)) + '</td><td>' + est(x) + '</td><td style="white-space:nowrap">' + bt + '</td></tr>';
+      '<td class="mono tr">' + (x.CARGA || x.TIPO === 'NC' || x.ESTADO === 'ANULADA' ? '' : fmt(x.SALDO)) + '</td><td>' + est(x) + '</td></tr>';
   }).join('');
 }
 
@@ -7124,7 +7124,7 @@ async function vpPagina() {
       [['TODOS', 'Todos'], ['EMITIDO', 'Vigentes'], ['VENCIDO', 'Vencidos'], ['ACEPTADO', 'Pasados a venta'], ['ANULADO', 'Anulados']].map(function(o) { return '<option value="' + o[0] + '"' + (F.est === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
     '<div><button class="btn btn-s" onclick="vpLimpiar()"><i class="fas fa-eraser"></i> Limpiar</button></div></div>' +
     '<div class="fbar" id="vp-nav1" style="padding:6px 12px"></div>' +
-    '<div class="tw"><table><thead><tr><th>Fecha</th><th>N°</th><th>Cliente</th><th class="tr">Total</th><th>Válido hasta</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="vp-body"><tr><td colspan="7" class="tc tdim" style="padding:16px">Cargando…</td></tr></tbody></table></div>' +
+    '<div class="tw"><table><thead><tr><th>Acciones</th><th>Fecha</th><th>N°</th><th>Cliente</th><th class="tr">Total</th><th>Válido hasta</th><th>Estado</th></tr></thead><tbody id="vp-body"><tr><td colspan="7" class="tc tdim" style="padding:16px">Cargando…</td></tr></tbody></table></div>' +
     '<div class="fbar" id="vp-nav2" style="padding:6px 12px"></div></div></div>';
   try {
     var r = await gsRun('gsVP_Lista');
@@ -7150,15 +7150,15 @@ function vpTabla() {
   tb.innerHTML = !pg.length ? '<tr><td colspan="7" class="tc tdim" style="padding:16px">' + (VP_.lista.length ? 'No hay presupuestos con esos filtros.' : 'Todavía no hay presupuestos. Tocá «Nuevo presupuesto».') + '</td></tr>' :
     pg.map(function(p) {
       var vivo = p.ESTADO === 'EMITIDO' || p.ESTADO === 'VENCIDO', col = { EMITIDO: 'b-green', VENCIDO: 'b-yellow', ACEPTADO: 'b-blue', ANULADO: 'b-red' }[p.ESTADO] || '';
-      return '<tr' + (p.ESTADO === 'ANULADO' ? ' style="opacity:.55"' : '') + '><td class="mono" style="font-size:12px">' + fmtD(p.FECHA) + '</td><td class="mono" style="font-size:12px"><b>' + vEsc(p.NRO) + '</b></td>' +
-        '<td style="font-size:12px">' + vEsc(p.CLIENTE) + '</td><td class="mono tr" style="font-weight:700">' + fmt(p.TOTAL) + '</td><td class="mono" style="font-size:12px">' + fmtD(p.VENCE) + '</td>' +
-        '<td><span class="badge ' + col + '" style="font-size:10px">' + (VP_EST_TXT[p.ESTADO] || p.ESTADO) + '</span></td>' +
+      return '<tr' + (p.ESTADO === 'ANULADO' ? ' style="opacity:.55"' : '') + '>' +
         '<td style="white-space:nowrap"><button class="btn btn-xs btn-info" title="Ver" onclick="vpVer(' + p.ID_VP + ')"><i class="fas fa-eye"></i></button> ' +
         '<button class="btn btn-xs btn-s" title="Imprimir o guardar en PDF para mandar" onclick="vpImprimir(' + p.ID_VP + ')"><i class="fas fa-print"></i></button> ' +
         '<button class="btn btn-xs btn-s" title="Copiar en un presupuesto nuevo (para cambiar algo)" onclick="vpCopiar(' + p.ID_VP + ')"><i class="fas fa-copy"></i></button>' +
         (vivo ? ' <button class="btn btn-xs btn-w" title="Modificar (mismo número)" onclick="vpModificar(' + p.ID_VP + ')"><i class="fas fa-pen"></i></button>' +
           ' <button class="btn btn-xs btn-g" title="El cliente aceptó: pasar a venta" onclick="vpPasarPedir(' + p.ID_VP + ')"><i class="fas fa-cart-arrow-down"></i></button>' +
-          ' <button class="btn btn-xs btn-d" title="Anular" onclick="vpAnular(' + p.ID_VP + ')"><i class="fas fa-ban"></i></button>' : '') + '</td></tr>';
+          ' <button class="btn btn-xs btn-d" title="Anular" onclick="vpAnular(' + p.ID_VP + ')"><i class="fas fa-ban"></i></button>' : '') + '</td><td class="mono" style="font-size:12px">' + fmtD(p.FECHA) + '</td><td class="mono" style="font-size:12px"><b>' + vEsc(p.NRO) + '</b></td>' +
+        '<td style="font-size:12px">' + vEsc(p.CLIENTE) + '</td><td class="mono tr" style="font-weight:700">' + fmt(p.TOTAL) + '</td><td class="mono" style="font-size:12px">' + fmtD(p.VENCE) + '</td>' +
+        '<td><span class="badge ' + col + '" style="font-size:10px">' + (VP_EST_TXT[p.ESTADO] || p.ESTADO) + '</span></td></tr>';
     }).join('');
   var nav = fil.length ? '<span class="tdim" style="font-size:12px">' + fil.length + ' presupuesto' + (fil.length === 1 ? '' : 's') + ' · página ' + (VP_.pag + 1) + ' de ' + pags + '</span>' +
     '<span style="margin-left:auto;display:flex;gap:6px"><button class="btn btn-xs btn-s"' + (VP_.pag <= 0 ? ' disabled' : '') + ' onclick="vpPag(-1)"><i class="fas fa-chevron-left"></i></button><button class="btn btn-xs btn-s"' + (VP_.pag >= pags - 1 ? ' disabled' : '') + ' onclick="vpPag(1)"><i class="fas fa-chevron-right"></i></button></span>' : '';
@@ -7365,7 +7365,7 @@ async function vrRemitos() {
       [['TODOS', 'Todos'], ['VENTA', 'Venta'], ['PRODUCCION', 'Producción']].map(function(o) { return '<option value="' + o[0] + '"' + (F.ori === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
     '<div><button class="btn btn-s" onclick="vrlLimpiar()"><i class="fas fa-eraser"></i> Limpiar</button></div></div>' +
     '<div class="fbar" id="vrl-nav1" style="padding:6px 12px"></div>' +
-    '<div class="tw"><table><thead><tr><th>Fecha</th><th>Remito</th><th>Origen</th><th>Cliente</th><th>Qué se entregó</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="vrl-body"><tr><td colspan="7" class="tc tdim" style="padding:16px">Cargando…</td></tr></tbody></table></div>' +
+    '<div class="tw"><table><thead><tr><th>Acciones</th><th>Fecha</th><th>Remito</th><th>Origen</th><th>Cliente</th><th>Qué se entregó</th><th>Estado</th></tr></thead><tbody id="vrl-body"><tr><td colspan="7" class="tc tdim" style="padding:16px">Cargando…</td></tr></tbody></table></div>' +
     '<div class="fbar" id="vrl-nav2" style="padding:6px 12px"></div></div></div>';
   try {
     var r = await gsRun('gsFP_RemitosVenta');
@@ -7451,9 +7451,8 @@ function vrlTabla() {
         (x.EDITABLE && tienePermiso('VENTAS', 'EDITAR') ? '<button class="btn btn-xs btn-p" title="Editar productos y cantidades" onclick="vrEditar(' + x.ID_REMITO + ')"><i class="fas fa-pen"></i> Editar</button> ' : '') +
         (e === 'SIN' ? '<button class="btn btn-xs btn-g" title="Facturar los remitos de este cliente" onclick="vbNuevoDesdeRem(\'' + x.ID_CLIENTE + '\')"><i class="fas fa-file-invoice"></i></button> ' : '') +
         (!an && !x.FACTURA && x.ORIGEN !== 'PRODUCCION' ? '<button class="btn btn-xs btn-d" title="Anular (la mercadería vuelve al stock)" onclick="vrAnular(' + x.ID_REMITO + ',\'' + vEsc(x.NRO) + '\')"><i class="fas fa-ban"></i></button>' : '');
-      return '<tr' + (an ? ' style="opacity:.55"' : '') + '><td class="mono" style="font-size:12px">' + vrFecha(x.FECHA) + '</td><td class="mono" style="font-size:12px"><b>' + vEsc(x.NRO) + '</b></td>' +
-        '<td style="font-size:12px">' + (x.ORIGEN === 'PRODUCCION' ? 'Producción' : 'Venta') + '</td><td style="font-size:12px">' + vEsc(x.CLIENTE) + '</td><td style="font-size:12px">' + items + '</td><td>' + est + '</td>' +
-        '<td style="white-space:nowrap">' + acc + '</td></tr>';
+      return '<tr' + (an ? ' style="opacity:.55"' : '') + '><td style="white-space:nowrap">' + acc + '</td><td class="mono" style="font-size:12px">' + vrFecha(x.FECHA) + '</td><td class="mono" style="font-size:12px"><b>' + vEsc(x.NRO) + '</b></td>' +
+        '<td style="font-size:12px">' + (x.ORIGEN === 'PRODUCCION' ? 'Producción' : 'Venta') + '</td><td style="font-size:12px">' + vEsc(x.CLIENTE) + '</td><td style="font-size:12px">' + items + '</td><td>' + est + '</td></tr>';
     }).join('');
   var nav = fil.length ? '<span class="tdim" style="font-size:12px">' + fil.length + ' remito' + (fil.length === 1 ? '' : 's') + ' · página ' + (VRL_.pag + 1) + ' de ' + pags + '</span>' +
     '<span style="margin-left:auto;display:flex;gap:6px"><button class="btn btn-xs btn-s"' + (VRL_.pag <= 0 ? ' disabled' : '') + ' onclick="vrlPag(-1)"><i class="fas fa-chevron-left"></i></button><button class="btn btn-xs btn-s"' + (VRL_.pag >= pags - 1 ? ' disabled' : '') + ' onclick="vrlPag(1)"><i class="fas fa-chevron-right"></i></button></span>' : '';
@@ -7707,47 +7706,86 @@ async function feImprimir(r) {
   pcImprimir(tit + ' ' + fe.LETRA + ' ' + v.NRO_COMP, css + copia('Original') + copia('Duplicado'), false);
 }
 
-// ── Ventana de factura electrónica: comprobantes, configuración y ARCA ──
+// ── Factura electrónica: pantalla con el mismo formato que Remitos y Presupuestos (22/12/2026) ──
+var FEL_ = { f: { desde: '', hasta: '', q: '', tipo: 'TODOS', est: 'TODOS' }, pag: 0, lista: null }, FEL_POR_PAG = 25;
 async function feAbrir(tab) {
-  FE_.tab = tab || FE_.tab || 'comp';
+  FE_.tab = tab || 'comp';
+  var el = $id('page-ventas'); if (!el) return;
   try { FE_.cfg = await gsRun('gsFE_Config'); } catch (e) { toast(e.message || e, 'r2'); return; }
-  if ($id('fe-cuerpo') && typeof closeModal === 'function') closeModal();
+  VB_.bor = null;
   var p = {}; (FE_.cfg.PARAM || []).forEach(function(x) { p[x.CLAVE] = x.VALOR; });
   var tabs = [['comp', 'Comprobantes'], ['cfg', 'Configuración'], ['arca', 'Conexión con ARCA']];
-  var amb = p.AMBIENTE, ambTxt = { NO: 'Apagada (numeración interna)', SIMULADO: 'SIMULADO · prueba sin ARCA', HOMO: 'HOMOLOGACIÓN de ARCA (sin validez fiscal)', PROD: 'PRODUCCIÓN' }[amb] || amb;
-  showModal('<div class="mh"><h3><i class="fas fa-qrcode"></i> Factura electrónica</h3><button class="btn btn-s btn-sm" onclick="closeModal()"><i class="fas fa-times"></i></button></div><div class="mb">' +
-    '<div style="padding:8px 12px;border-radius:8px;margin-bottom:10px;background:' + (amb === 'PROD' ? 'rgba(22,163,74,.1)' : 'rgba(217,119,6,.1)') + ';font-size:13px">Modo: <b>' + vEsc(ambTxt) + '</b>' + (p.CUIT ? ' · CUIT ' + vEsc(feCuitF(p.CUIT)) : ' · sin CUIT cargado') + '</div>' +
-    '<div id="fe-tabs" style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap">' + tabs.map(function(t) { return '<button data-t="' + t[0] + '" class="btn ' + (FE_.tab === t[0] ? 'btn-p' : 'btn-s') + ' btn-sm" onclick="feTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') + '</div>' +
-    '<div id="fe-cuerpo">Cargando…</div></div><div class="mf"><button class="btn btn-s" onclick="closeModal()">Cerrar</button></div>', 'md-lg');
+  var amb = p.AMBIENTE, ambTxt = { NO: 'APAGADA (NUMERACIÓN INTERNA)', SIMULADO: 'SIMULADO · PRUEBA SIN ARCA', HOMO: 'HOMOLOGACIÓN · SIN VALIDEZ FISCAL', PROD: 'PRODUCCIÓN' }[amb] || amb;
+  el.innerHTML =
+    '<div class="page-hdr"><div><div class="page-title"><i class="fas fa-qrcode" style="color:var(--accent)"></i> Factura electrónica</div>' +
+    '<div class="page-sub">MODO: ' + vEsc(ambTxt) + (p.CUIT ? ' · CUIT ' + vEsc(feCuitF(p.CUIT)) : ' · SIN CUIT CARGADO') + '</div></div>' +
+    '<div id="fe-tabs" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-s" onclick="vbLista()"><i class="fas fa-arrow-left"></i> Ventas</button>' +
+    tabs.map(function(t) { return '<button data-t="' + t[0] + '" class="btn ' + (FE_.tab === t[0] ? 'btn-p' : 'btn-s') + '" onclick="feTab(\'' + t[0] + '\')">' + t[1] + '</button>'; }).join('') + '</div></div>' +
+    '<div class="content" id="fe-cuerpo">Cargando…</div>';
   feTab(FE_.tab);
 }
-// Cambio de pestaña sin volver a abrir la ventana
+// Cambio de pestaña
 function feTab(t) {
   FE_.tab = t; var p = {}; ((FE_.cfg && FE_.cfg.PARAM) || []).forEach(function(x) { p[x.CLAVE] = x.VALOR; });
-  var bar = $id('fe-tabs'); if (bar) [].forEach.call(bar.querySelectorAll('button'), function(b) { b.className = 'btn ' + (b.getAttribute('data-t') === t ? 'btn-p' : 'btn-s') + ' btn-sm'; });
-  $id('fe-cuerpo').innerHTML = 'Cargando…';
-  if (t === 'comp') feTabComp(); else if (t === 'cfg') feTabCfg(p); else feTabArca(p);
+  var bar = $id('fe-tabs'); if (bar) [].forEach.call(bar.querySelectorAll('button[data-t]'), function(b) { b.className = 'btn ' + (b.getAttribute('data-t') === t ? 'btn-p' : 'btn-s'); });
+  if (t === 'comp') { feTabComp(); return; }
+  $id('fe-cuerpo').innerHTML = '<div class="card"><div class="card-body" id="fe-panel"></div></div>';
+  if (t === 'cfg') feTabCfg(p); else feTabArca(p);
 }
 async function feTabComp() {
-  var c = $id('fe-cuerpo');
+  var F = FEL_.f, sel = function(id, k, ops) { return '<select id="' + id + '" class="fs" onchange="felSet(\'' + k + '\',this.value)">' + ops.map(function(o) { return '<option value="' + o[0] + '"' + (F[k] === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; };
+  $id('fe-cuerpo').innerHTML = '<div class="card"><div class="fbar" style="gap:10px;flex-wrap:wrap;align-items:flex-end">' +
+    '<div><div class="tdim" style="font-size:11px;margin-bottom:3px">Desde</div><input id="fel-desde" type="date" class="fi" style="width:150px" value="' + F.desde + '" onchange="felSet(\'desde\',this.value)"></div>' +
+    '<div><div class="tdim" style="font-size:11px;margin-bottom:3px">Hasta</div><input id="fel-hasta" type="date" class="fi" style="width:150px" value="' + F.hasta + '" onchange="felSet(\'hasta\',this.value)"></div>' +
+    '<div style="flex:1;min-width:220px"><div class="tdim" style="font-size:11px;margin-bottom:3px">Buscar</div><input id="fel-q" class="fi" style="width:100%" placeholder="Cliente, CUIT, N° de comprobante o CAE" value="' + vEsc(F.q) + '" oninput="felSet(\'q\',this.value)"></div>' +
+    '<div><div class="tdim" style="font-size:11px;margin-bottom:3px">Tipo</div>' + sel('fel-tipo', 'tipo', [['TODOS', 'Todos'], ['F', 'Facturas'], ['NC', 'Notas de crédito'], ['ND', 'Notas de débito']]) + '</div>' +
+    '<div><div class="tdim" style="font-size:11px;margin-bottom:3px">Estado</div>' + sel('fel-est', 'est', [['TODOS', 'Todos'], ['REGISTRADO', 'Registrados'], ['FALTA', 'Sin terminar'], ['RECHAZADO', 'Rechazados por ARCA'], ['ANULADO', 'Anulados']]) + '</div>' +
+    '<div><button class="btn btn-s" onclick="felLimpiar()"><i class="fas fa-eraser"></i> Limpiar</button></div></div>' +
+    '<div class="fbar" id="fel-nav1" style="padding:6px 12px"></div>' +
+    '<div class="tw"><table><thead><tr><th>Acciones</th><th>Fecha</th><th>Comprobante</th><th>Cliente</th><th class="tr">Total</th><th>CAE</th><th>Estado</th></tr></thead><tbody id="fel-body"><tr><td colspan="7" class="tc tdim" style="padding:16px">Cargando…</td></tr></tbody></table></div>' +
+    '<div class="fbar" id="fel-nav2" style="padding:6px 12px"></div></div>';
   try {
-    var r = await gsRun('gsFE_Lista', {});
-    var f = r.filas || [];
-    if (!f.length) { c.innerHTML = '<div class="tdim">Todavía no se envió ningún comprobante.</div>'; return; }
-    c.innerHTML = '<div style="overflow:auto"><table class="tbl" style="width:100%;font-size:13px"><thead><tr><th>Fecha</th><th>Comprobante</th><th>Cliente</th><th class="r">Total</th><th>CAE</th><th>Estado</th><th></th></tr></thead><tbody>' +
-      f.map(function(x) { return '<tr><td>' + fmtD(x.FECHA) + '</td><td>' + vEsc(x.TIPO) + ' ' + vEsc(x.NRO_COMP || '(sin número)') + '<div class="tdim" style="font-size:11px">' + vEsc(x.AMBIENTE) + (x.INTENTOS > 1 ? ' · ' + x.INTENTOS + ' intentos' : '') + '</div></td><td>' + vEsc(x.CLIENTE) + '</td><td class="r mono">' + fmt(x.TOTAL) + '</td>' +
-        '<td class="mono" style="font-size:12px">' + vEsc(x.CAE || '') + (x.CAE_VTO ? '<div class="tdim">vence ' + vEsc(feF(x.CAE_VTO)) + '</div>' : '') + '</td><td><b style="color:' + (FE_EST_COLOR[x.ESTADO] || 'inherit') + '">' + vEsc(x.ESTADO) + '</b>' +
-        (x.ERRORES ? '<div style="font-size:11px;color:var(--danger);max-width:260px">' + vEsc(x.ERRORES) + '</div>' : '') + (x.OBS ? '<div class="tdim" style="font-size:11px;max-width:260px">' + vEsc(x.OBS) + '</div>' : '') + '</td>' +
-        '<td>' + (x.ID_VENTA ? '<button class="btn btn-xs btn-s" onclick="vtaImprimir(\'' + x.ID_VENTA + '\')" title="Imprimir"><i class="fas fa-print"></i></button>' : (['PENDIENTE', 'ERROR', 'AUTORIZADO', 'RECHAZADO'].indexOf(x.ESTADO) !== -1 ? '<button class="btn btn-xs btn-s" onclick="closeModal();vbAbrir(' + x.ID_BOR + ')">Abrir carga</button>' : '')) + '</td></tr>'; }).join('') +
-      '</tbody></table></div>';
-  } catch (e) { c.innerHTML = '<div style="color:var(--danger)">' + vEsc(e.message || e) + '</div>'; }
+    var r = await gsRun('gsFE_Lista', {}); if (!$id('fel-body')) return;
+    if (!r || !r.ok) { $id('fel-body').innerHTML = '<tr><td colspan="7"><div class="al al-r">' + vEsc((r && r.error) || 'No se pudieron leer los comprobantes') + '</div></td></tr>'; return; }
+    FEL_.lista = r.filas || []; felTabla();
+  } catch (e) { if ($id('fel-body')) $id('fel-body').innerHTML = '<tr><td colspan="7"><div class="al al-r">' + vEsc(e.message || e) + '</div></td></tr>'; }
+}
+function felSet(k, v) { FEL_.f[k] = v; FEL_.pag = 0; felTabla(); }
+function felLimpiar() { FEL_.f = { desde: '', hasta: '', q: '', tipo: 'TODOS', est: 'TODOS' }; FEL_.pag = 0; feTabComp(); }
+function felPag(d) { FEL_.pag += d; felTabla(); }
+function felTabla() {
+  var tb = $id('fel-body'); if (!tb || !FEL_.lista) return;
+  var F = FEL_.f, q = (F.q || '').toLowerCase().trim(), qn = q.replace(/[^0-9]/g, '');
+  var d0 = F.desde ? new Date(F.desde + 'T00:00:00').getTime() : 0, d1 = F.hasta ? new Date(F.hasta + 'T23:59:59').getTime() : 0;
+  var fil = FEL_.lista.filter(function(x) {
+    if (d0 && x.FECHA < d0) return false; if (d1 && x.FECHA > d1) return false;
+    var t = String(x.TIPO_COMP || ''), g = t.indexOf('NC') === 0 ? 'NC' : (t.indexOf('ND') === 0 ? 'ND' : 'F');
+    if (F.tipo !== 'TODOS' && g !== F.tipo) return false;
+    if (F.est === 'FALTA' ? ['PENDIENTE', 'ERROR', 'AUTORIZADO'].indexOf(x.ESTADO) === -1 : (F.est !== 'TODOS' && x.ESTADO !== F.est)) return false;
+    return !q || (x.TIPO + ' ' + x.NRO_COMP + ' ' + x.CLIENTE + ' ' + x.CAE).toLowerCase().indexOf(q) !== -1 || (qn.length > 5 && String(x.DOC || '').indexOf(qn) !== -1);
+  });
+  var pags = Math.max(1, Math.ceil(fil.length / FEL_POR_PAG)); if (FEL_.pag > pags - 1) FEL_.pag = pags - 1; if (FEL_.pag < 0) FEL_.pag = 0;
+  var pg = fil.slice(FEL_.pag * FEL_POR_PAG, (FEL_.pag + 1) * FEL_POR_PAG), col = { REGISTRADO: 'b-green', RECHAZADO: 'b-red', ERROR: 'b-red', ANULADO: 'b-gray' };
+  tb.innerHTML = !pg.length ? '<tr><td colspan="7" class="tc tdim" style="padding:16px">' + (FEL_.lista.length ? 'No hay comprobantes con esos filtros.' : 'Todavía no se envió ningún comprobante.') + '</td></tr>' :
+    pg.map(function(x) {
+      var acc = x.ID_VENTA ? '<button class="btn btn-xs btn-info" title="Ver" onclick="vtaVerDetalle(\'' + x.ID_VENTA + '\')"><i class="fas fa-eye"></i></button> <button class="btn btn-xs btn-s" title="Imprimir / PDF" onclick="vtaImprimir(\'' + x.ID_VENTA + '\')"><i class="fas fa-print"></i></button>' :
+        (['PENDIENTE', 'ERROR', 'AUTORIZADO', 'RECHAZADO'].indexOf(x.ESTADO) !== -1 ? '<button class="btn btn-xs btn-p" title="Abrir el comprobante en carga para terminarlo" onclick="vbAbrir(' + x.ID_BOR + ')"><i class="fas fa-pen"></i> Seguir</button>' : '');
+      return '<tr' + (x.ESTADO === 'ANULADO' ? ' style="opacity:.55"' : '') + '><td style="white-space:nowrap">' + acc + '</td><td class="mono" style="font-size:12px">' + fmtD(x.FECHA) + '</td>' +
+        '<td style="font-size:12px">' + vEsc(x.TIPO) + ' <b class="mono">' + vEsc(x.NRO_COMP || '(sin número)') + '</b>' + (x.AMBIENTE !== 'PROD' ? ' <span class="badge b-orange">' + vEsc(x.AMBIENTE) + ' sin validez</span>' : '') + '</td>' +
+        '<td style="font-size:12px">' + vEsc(x.CLIENTE) + '</td><td class="mono tr" style="font-weight:700">' + fmt(x.TOTAL) + '</td>' +
+        '<td class="mono" style="font-size:12px;white-space:nowrap">' + vEsc(x.CAE || '') + (x.CAE_VTO ? ' <span class="tdim">vto. ' + vEsc(feF(x.CAE_VTO)) + '</span>' : '') + '</td>' +
+        '<td><span class="badge ' + (col[x.ESTADO] || 'b-orange') + '" title="' + vEsc(x.OBS || '') + '">' + vEsc(x.ESTADO) + '</span>' + (x.ERRORES ? '<div style="font-size:11px;color:var(--danger)">' + vEsc(x.ERRORES) + '</div>' : '') + '</td></tr>';
+    }).join('');
+  var nav = fil.length ? '<span class="tdim" style="font-size:12px">' + fil.length + ' comprobante' + (fil.length === 1 ? '' : 's') + ' · página ' + (FEL_.pag + 1) + ' de ' + pags + '</span>' +
+    '<span style="margin-left:auto;display:flex;gap:6px"><button class="btn btn-xs btn-s"' + (FEL_.pag <= 0 ? ' disabled' : '') + ' onclick="felPag(-1)"><i class="fas fa-chevron-left"></i></button><button class="btn btn-xs btn-s"' + (FEL_.pag >= pags - 1 ? ' disabled' : '') + ' onclick="felPag(1)"><i class="fas fa-chevron-right"></i></button></span>' : '';
+  $id('fel-nav1').innerHTML = nav; $id('fel-nav2').innerHTML = nav;
 }
 function feTabCfg(p) {
   var ed = FE_.cfg.ADMIN;
-  $id('fe-cuerpo').innerHTML = (ed ? '' : '<div class="tdim mb2">Solo un administrador puede cambiar estos datos.</div>') +
+  $id('fe-panel').innerHTML = (ed ? '' : '<div class="tdim mb2">Solo un administrador puede cambiar estos datos.</div>') +
     (FE_.cfg.PARAM || []).map(function(x) {
-      var inp = x.CLAVE === 'AMBIENTE' ? '<select id="fe-p-AMBIENTE" class="inp"' + (ed ? '' : ' disabled') + '>' + ['NO', 'SIMULADO', 'HOMO', 'PROD'].map(function(o) { return '<option' + (o === x.VALOR ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select>' :
-        '<input id="fe-p-' + x.CLAVE + '" class="inp" value="' + vEsc(x.VALOR) + '"' + (ed ? '' : ' disabled') + '>';
+      var inp = x.CLAVE === 'AMBIENTE' ? '<select id="fe-p-AMBIENTE" class="fs"' + (ed ? '' : ' disabled') + '>' + ['NO', 'SIMULADO', 'HOMO', 'PROD'].map(function(o) { return '<option' + (o === x.VALOR ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select>' :
+        '<input id="fe-p-' + x.CLAVE + '" class="fi" value="' + vEsc(x.VALOR) + '"' + (ed ? '' : ' disabled') + '>';
       return '<div style="display:grid;grid-template-columns:180px 1fr;gap:8px;align-items:center;margin-bottom:8px"><label style="font-weight:600;font-size:13px">' + vEsc(x.CLAVE.replace(/_/g, ' ')) + '</label><div>' + inp + '<div class="tdim" style="font-size:11px">' + vEsc(x.DESCRIPCION) + '</div></div></div>';
     }).join('') +
     '<div class="sec-div">PUNTOS DE VENTA (por sucursal)</div>' + (FE_.cfg.PV || []).map(function(s) { return '<div style="font-size:13px">' + vEsc(s.NOMBRE) + ': <b>' + (s.PV ? String(s.PV).padStart(5, '0') : 'sin punto de venta') + '</b></div>'; }).join('') +
@@ -7758,21 +7796,21 @@ async function feGuardarCfg() {
   var l = (FE_.cfg.PARAM || []).map(function(x) { return { CLAVE: x.CLAVE, VALOR: $v('fe-p-' + x.CLAVE) }; });
   var amb = $v('fe-p-AMBIENTE');
   if (amb === 'PROD' && !(await uiConfirmar('Vas a pasar a PRODUCCIÓN: desde ahora cada factura que se confirme se informa a ARCA con validez fiscal y no se puede anular (solo nota de crédito). ¿Seguir?', 'Sí, producción'))) return;
-  try { var r = await gsRun('gsFE_GuardarParam', l); if (!r || !r.ok) { toast((r && r.error) || 'No se pudo guardar', 'r2'); return; } toast(r.CAMBIOS.length ? 'Guardado: ' + r.CAMBIOS.join(' · ') : 'Sin cambios', 'g'); closeModal(); feAbrir('cfg'); }
+  try { var r = await gsRun('gsFE_GuardarParam', l); if (!r || !r.ok) { toast((r && r.error) || 'No se pudo guardar', 'r2'); return; } toast(r.CAMBIOS.length ? 'Guardado: ' + r.CAMBIOS.join(' · ') : 'Sin cambios', 'g'); feAbrir('cfg'); }
   catch (e) { toast(e.message || e, 'r2'); }
 }
 function feTabArca(p) {
   var ed = FE_.cfg.ADMIN, b = function(acc, txt, ic) { return '<button class="btn btn-s btn-sm" onclick="feArca(\'' + acc + '\')"' + (ed ? '' : ' disabled') + '><i class="fas fa-' + ic + '"></i> ' + txt + '</button>'; };
-  $id('fe-cuerpo').innerHTML =
-    '<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">Ambiente para estas pruebas: <select id="fe-a-amb" class="inp" style="width:auto"><option value="HOMO">Homologación</option><option value="PROD">Producción</option></select></div>' +
+  $id('fe-panel').innerHTML =
+    '<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">Ambiente para estas pruebas: <select id="fe-a-amb" class="fs" style="width:auto"><option value="HOMO">Homologación</option><option value="PROD">Producción</option></select></div>' +
     '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">' + b('dummy', 'Estado de ARCA', 'heart-pulse') + b('estado', 'Certificado cargado', 'id-card') + b('login', 'Probar conexión con el certificado', 'plug') + b('ultimo', 'Último número autorizado', 'hashtag') + b('param', 'Condiciones IVA (tabla ARCA)', 'table') + '</div>' +
     '<div class="sec-div">CERTIFICADO</div><ol style="font-size:13px;margin:0 0 8px 18px;padding:0">' +
     '<li>Cargá y guardá el CUIT en Configuración.</li><li>Tocá <b>Generar pedido de certificado</b>: el sistema crea la clave (queda guardada cifrada en el servidor) y te da el texto del pedido.</li>' +
     '<li>Homologación: en ARCA con clave fiscal → Administrador de Relaciones → adherí <b>WSASS – Autogestión Certificados Homologación</b>. En WSASS: <b>Nuevo certificado</b>, pegá el pedido y descargá el certificado. Después <b>Crear autorización a servicio</b>: el servicio <b>wsfe</b> para el CUIT de la empresa.</li>' +
     '<li>Producción: Administración de Certificados Digitales (clave fiscal de la S.R.L.) y delegar <b>wsfe</b> en el Administrador de Relaciones.</li><li>Pegá acá abajo el certificado y tocá <b>Cargar certificado</b>. Después <b>Probar conexión</b>.</li></ol>' +
     '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">' + b('csr', 'Generar pedido de certificado', 'key') + '</div>' +
-    '<textarea id="fe-a-csr" class="inp" rows="4" readonly style="width:100%;box-sizing:border-box;font-family:monospace;font-size:11px" placeholder="Acá aparece el pedido de certificado para copiar"></textarea>' +
-    '<textarea id="fe-a-cert" class="inp mt2" rows="4" placeholder="Pegá el certificado que te dio ARCA (-----BEGIN CERTIFICATE----- …)" style="width:100%;box-sizing:border-box;font-family:monospace;font-size:11px"></textarea>' +
+    '<textarea id="fe-a-csr" class="fi" rows="4" readonly style="width:100%;box-sizing:border-box;font-family:monospace;font-size:11px" placeholder="Acá aparece el pedido de certificado para copiar"></textarea>' +
+    '<textarea id="fe-a-cert" class="fi mt2" rows="4" placeholder="Pegá el certificado que te dio ARCA (-----BEGIN CERTIFICATE----- …)" style="width:100%;box-sizing:border-box;font-family:monospace;font-size:11px"></textarea>' +
     '<div class="mt2">' + b('cert', 'Cargar certificado', 'upload') + '</div><div id="fe-a-res" class="mt2" style="font-size:13px"></div>';
 }
 async function feArca(acc) {
