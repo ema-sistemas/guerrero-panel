@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "fel221220294"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "cbu221220295"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4049,7 +4049,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612221622';
+var EMA_BUILD = '202612221628';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -7683,10 +7683,10 @@ async function feImprimir(r) {
   var copia = function(cual) {
     return '<div class="vh">' + (prueba ? '<div class="vag">COMPROBANTE DE PRUEBA (' + vEsc(fe.AMBIENTE) + ') · SIN VALIDEZ FISCAL</div>' : '') + (an ? '<div class="vag">ANULADA · ' + vEsc(v.MOTIVO_ANULACION || '') + '</div>' : '') +
       '<div class="vb vc"><div><img src="' + logo + '" crossorigin="anonymous" style="height:76px"/><div class="vm" style="margin-top:6px">' + vEsc(em.DOMICILIO || '') + '<br>E-Mail: ventas@vulcantreadsrl.com.ar</div><div class="vm" style="margin-top:8px;text-decoration:underline">I.V.A. ' + vEsc(em.COND_IVA === 'IVA RESPONSABLE INSCRIPTO' ? 'Responsable Inscripto' : em.COND_IVA) + '</div></div>' +
-      '<div class="vl"><span class="le">' + vEsc(fe.LETRA) + '</span><small>Cod.' + String(fe.COD_CBTE).padStart(3, '0') + '</small>' + (esA ? '<div class="vm" style="margin-top:6px">Operacion Sujeta a Retencion</div>' : '') + '</div>' +
+      '<div class="vl"><span class="le">' + vEsc(fe.LETRA) + '</span><small>Cod.' + String(fe.COD_CBTE).padStart(3, '0') + '</small>' + (/A51$|A53$/.test(v.TIPO_COMP) ? '<div class="vm" style="margin-top:6px">Operacion Sujeta a Retencion</div>' : '') /* 22/12/2026: la leyenda es solo de los tipos 51 y 53 */ + '</div>' +
       '<div><div class="vt">' + tit + '</div><div class="vn">' + vEsc(nro[0] || '') + ' ' + vEsc(nro[1] || '') + ' <span style="font-size:12px;font-weight:400">(' + cual + ')</span></div>' +
       '<div style="font-size:13px;margin-left:30px"><span class="vk">Fecha:</span> <b style="font-size:15px">' + fmtD(v.FECHA) + '</b> &nbsp; ' + hora + '<br><span class="vk">Hoja:</span> <b>1</b> de <b>1</b></div>' +
-      '<div class="vk" style="margin-top:6px;font-weight:700"><u>C.B.U. N°:</u> ' + (fce && fce.CBU ? '<span style="font-family:Arial;font-size:12px">' + vEsc(fce.CBU) + '</span>' : '') + '</div><div class="vk" style="font-weight:700"><u>Fecha Vcmto. p/Pago:</u> ' + (fce && fce.VTO ? '<span style="font-family:Arial;font-size:12px">' + vEsc(feF(fce.VTO)) + '</span>' : '') + '</div>' +
+      '<div class="vk" style="margin-top:6px;font-weight:700"><u>C.B.U. N°:</u> ' + ((fce && fce.CBU) || (!nc && em.CBU) ? '<span style="font-family:Arial;font-size:12px">' + vEsc((fce && fce.CBU) || em.CBU) + '</span>' : '') + '</div><div class="vk" style="font-weight:700"><u>Fecha Vcmto. p/Pago:</u> ' + (fce && fce.VTO ? '<span style="font-family:Arial;font-size:12px">' + vEsc(feF(fce.VTO)) + '</span>' : '') + '</div>' +
       '<div style="font-size:11px">C.U.I.T.: ' + vEsc(feCuitF(em.CUIT)) + '<br>Ing.Brutos: ' + vEsc(em.IIBB || '') + '<br>Inicio de Actividades: ' + vEsc(ini) + '</div></div></div>' +
       '<div class="vr"><div class="vb c"><div><span>Razón Social:</span> <b style="font-size:15px">' + vEsc(v.CLIENTE) + '</b></div><div><span>Domicilio:</span> ' + vEsc(v.CLI_DIR || '') + '</div>' +
       '<div><span>Localidad:</span> ' + vEsc(v.CLI_LOC || '') + ' &nbsp; &nbsp; ' + vEsc(v.CLI_CP || '') + '</div><div><span>Provincia:</span> ' + vEsc(v.CLI_PROV || '') + '</div>' +
