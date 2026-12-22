@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rpt201220288"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "fce221220290"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4049,7 +4049,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612201257';
+var EMA_BUILD = '202612221109';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -6372,7 +6372,7 @@ async function sbMigrar() {
 // → renglones (cada uno se graba al agregarlo) → entrega y cobro → Confirmar (recién ahí: número, stock y cuenta corriente).
 var _VTA = null, ventaItems = [], _vtaFormas = [];
 var VB_ = { f: { desde: '', hasta: '', cli: '', tipo: '', estado: '' }, bor: null, editBd: '' };
-var VTA_TIPO_TXT = { FACTURA_A: 'Factura A', FACTURA_B: 'Factura B', PRESUPUESTO: 'Venta X (sin factura)', NC_A: 'NC A', NC_B: 'NC B', NC_INTERNA: 'NC X (sin factura)', ND_A: 'ND A', ND_B: 'ND B', FACTURA_A51: 'Factura A (op. sujeta a retención)', NC_A53: 'NC A (op. sujeta a retención)', FCE_A: 'Factura de Crédito Electrónica A' };
+var VTA_TIPO_TXT = { FACTURA_A: 'Factura A', FACTURA_B: 'Factura B', PRESUPUESTO: 'Venta X (sin factura)', NC_A: 'NC A', NC_B: 'NC B', NC_INTERNA: 'NC X (sin factura)', ND_A: 'ND A', ND_B: 'ND B', FACTURA_A51: 'Factura A (op. sujeta a retención)', NC_A53: 'NC A (op. sujeta a retención)', FCE_A: 'Factura de Crédito Electrónica A', NC_FCE_A: 'NC de Factura de Crédito A', ND_FCE_A: 'ND de Factura de Crédito A' };
 var COB_FORMA_TXT = { EFECTIVO: 'Efectivo', TRANSFERENCIA: 'Transferencia', TARJETA: 'Tarjeta', CHEQUE_TERCERO: 'Cheque', RETENCION: 'Retención', SISTEMA_VIEJO: 'Sistema viejo', REDONDEO: 'Redondeo' };
 function vEsc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function vNum(v) { var n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isNaN(n) ? 0 : n; }
@@ -6516,12 +6516,15 @@ function vbEditor() {
     '<div class="fr" style="flex-wrap:wrap"><div class="fg" style="flex:2;min-width:220px"><label class="fl">Cliente *</label><input id="vb-cli-q" class="fi" placeholder="Buscar por nombre o CUIT…" oninput="vbCliFiltrar()" value=""/>' +
     '<select id="vb-cli" class="fs mt1" onchange="vbCliCambio()"></select></div>' +
     '<div class="fg" style="flex:2;min-width:220px" id="vb-cli-info"></div></div>' +
+    // 22/12/2026: factura de crédito MiPyME (cliente «empresa grande» y total desde el mínimo)
+    '<div id="vb-fce-w" style="display:none" class="al al-b mb2"><div id="vb-fce-txt" style="font-size:13px"></div><div class="fr" style="margin-top:6px;align-items:flex-end"><div class="fg" style="max-width:220px"><label class="fl">Vencimiento del pago (factura de crédito)</label><input id="vb-fce-vto" type="date" class="fi" value="' + vEsc((b.FCE && b.FCE.VTO_CARGADO) ? b.FCE.VTO : '') + '"/></div><div class="tdim" style="font-size:12px;padding-bottom:8px">Vacío = ' + ((b.FCE && b.FCE.DIAS) || 30) + ' días desde la fecha de la factura. ARCA no deja cambiarlo después.</div></div></div>' +
     '<div id="vb-rem-w" style="display:none"><div id="vr-pend"></div><div class="tr" style="margin-top:10px"><button class="btn btn-p" id="vr-ok" onclick="vbArmarRem()" disabled style="font-size:16px;padding:10px 18px"><i class="fas fa-check"></i> Armar el comprobante con los remitos tildados</button></div></div>' +
     '<div id="vb-nc-w"' + (nc ? '' : ' style="display:none"') + '><div class="fr" style="flex-wrap:wrap"><div class="fg" style="flex:2"><label class="fl" id="vb-nc-lbl">' + (nd ? 'Factura a la que se le hace la nota de débito *' : 'Venta a la que se le hace la NC *') + '</label><select id="vb-nc-origen" class="fs" onchange="vbNcOrigenCambio()"></select><div id="vb-ncx-aviso" class="tdim" style="font-size:12px;margin-top:4px"></div></div>' +
     '<div class="fg" id="vb-nc-tipo-w"' + (nd ? ' style="display:none"' : '') + '><label class="fl">Tipo de NC</label><select id="vb-nc-tipo" class="fs" onchange="vbTipoCambio()"><option value="DEVOLUCION"' + (b.NC_TIPO !== 'IMPORTE' ? ' selected' : '') + '>Devolución de mercadería (vuelve el stock)</option><option value="IMPORTE"' + (b.NC_TIPO === 'IMPORTE' ? ' selected' : '') + '>Por importe</option></select></div></div>' +
     '<div class="fr" id="vb-ncimp-w"' + (imp ? '' : ' style="display:none"') + '><div class="fg" style="flex:2"><label class="fl">Concepto *</label><input id="vb-nc-concepto" class="fi" value="' + vEsc(b.NC_CONCEPTO || '') + '" placeholder="Ej: Bonificación"/></div>' +
     '<div class="fg"><label class="fl">Importe con IVA *</label><input id="vb-nc-importe" type="number" step="0.01" class="fi" value="' + (b.NC_IMPORTE || '') + '"/></div>' +
-    '<div class="fg"><label class="fl">IVA %</label><select id="vb-nc-iva" class="fs">' + ['21', '10.5', '0'].map(function(x) { return '<option' + (String(b.NC_IVA || '21') === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div></div></div>' +
+    '<div class="fg"><label class="fl">IVA %</label><select id="vb-nc-iva" class="fs">' + ['21', '10.5', '0'].map(function(x) { return '<option' + (String(b.NC_IVA || '21') === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div></div>' +
+    '<div class="fr" id="vb-fce-anul-w" style="display:none"><div class="fg" style="flex:2"><label class="fl">Nota de una factura de crédito *</label><select id="vb-fce-anul" class="fs"><option value="N"' + ((b.FCE && b.FCE.ANUL === 'S') ? '' : ' selected') + '>Ajuste: el cliente aceptó (o todavía no contestó) la factura de crédito</option><option value="S"' + ((b.FCE && b.FCE.ANUL === 'S') ? ' selected' : '') + '>Anulación: el cliente RECHAZÓ la factura de crédito en ARCA (va por todo lo que queda)</option></select></div></div></div>' +
     '<div class="fg"><label class="fl">Observaciones</label><input id="vb-obs" class="fi" value="' + vEsc(b.OBS || '') + '" placeholder="Opcional"/></div>' +
     '<button class="btn btn-p" id="vb-enc-ok" onclick="vbGrabarEnc()"><i class="fas fa-save"></i> ' + (nuevo ? 'Grabar encabezado y pasar al detalle' : 'Guardar cambios del encabezado') + '</button></div></div>' +
     (nuevo ? '' : vbDetalleHtml() + vbCobroHtml()) +
@@ -6631,10 +6634,13 @@ function vbCliCambio() {
   var c = vtaCli($v('vb-cli')), info = $id('vb-cli-info'), t = $v('vb-tipo');
   if (info) info.innerHTML = !c ? '<div class="tdim" style="padding-top:22px">Elegí el cliente</div>' :
     '<div style="padding-top:18px;font-size:13px"><b>' + vEsc(c.NOMBRE) + '</b><br>' + vEsc(c.COND_NOMBRE || 'Sin condición de IVA') + (c.CUIT ? ' · CUIT ' + vEsc(c.CUIT) : '') +
-    (t === 'FACTURA' ? ' · corresponde <b>factura ' + c.LETRA + '</b>' : '') + '<br>Debe: <b>' + fmt((_VTA.VENTAS || []).filter(function(v) { return String(v.CLIENTE) === String(c.ID_CLIENTE) && v.ESTADO !== 'ANULADA'; }).reduce(function(s, v) { return s + v.SALDO; }, 0)) + '</b></div>';
+    (t === 'FACTURA' ? ' · corresponde <b>factura ' + c.LETRA + '</b>' + (c.FCE && c.LETRA === 'A' ? ' · <b>empresa grande</b> (factura de crédito desde el mínimo)' : '') : '') + '<br>Debe: <b>' + fmt((_VTA.VENTAS || []).filter(function(v) { return String(v.CLIENTE) === String(c.ID_CLIENTE) && v.ESTADO !== 'ANULADA'; }).reduce(function(s, v) { return s + v.SALDO; }, 0)) + '</b></div>';
+  var fw = $id('vb-fce-w');
+  if (fw) { var esF = !!(c && c.FCE && c.LETRA === 'A' && t === 'FACTURA'), bf = (VB_.bor && VB_.bor.FCE) || {}; fw.style.display = esF ? '' : 'none';
+    if (esF) $id('vb-fce-txt').innerHTML = (bf.ES_FACTURA ? '<b>Este comprobante sale como FACTURA DE CRÉDITO ELECTRÓNICA MiPyME</b> (ARCA código 201)' : '<b>' + vEsc(c.NOMBRE) + '</b> es empresa grande: si el total llega ' + (bf.MIN ? 'a ' + fmt(bf.MIN) : 'al mínimo de ARCA para la factura de crédito') + ', la factura sale como <b>factura de crédito</b> (ARCA código 201)') + ', con el CBU de Vulcan y la fecha de vencimiento del pago. El cliente la acepta o la rechaza en ARCA.'; }
   var o = $id('vb-nc-origen');
   if (o) {
-    var b = VB_.bor, esND = $v('vb-tipo') === 'ND', vs = c ? (_VTA.VENTAS || []).filter(function(v) { return String(v.CLIENTE) === String(c.ID_CLIENTE) && v.ESTADO !== 'ANULADA' && (esND ? /^FACTURA_/.test(v.TIPO_COMP) : v.TIPO_COMP.indexOf('NC') !== 0 && v.TIPO_COMP.indexOf('ND') !== 0); }) : [];
+    var b = VB_.bor, esND = $v('vb-tipo') === 'ND', vs = c ? (_VTA.VENTAS || []).filter(function(v) { return String(v.CLIENTE) === String(c.ID_CLIENTE) && v.ESTADO !== 'ANULADA' && (esND ? /^(FACTURA_|FCE_A$)/.test(v.TIPO_COMP) : v.TIPO_COMP.indexOf('NC') !== 0 && v.TIPO_COMP.indexOf('ND') !== 0); }) : [];
     o.innerHTML = '<option value="">' + (c ? (vs.length ? '— Elegir —' : 'Este cliente no tiene ventas') : '— Elegí primero el cliente —') + '</option>' +
       vs.map(function(v) { return '<option value="' + v.ID_VENTA + '"' + (String(b.ID_COMP_ORIGEN) === String(v.ID_VENTA) ? ' selected' : '') + '>' + (VTA_TIPO_TXT[v.TIPO_COMP] || v.TIPO_COMP) + ' ' + vEsc(v.NRO_COMP) + ' · ' + fmtD(v.FECHA) + ' · ' + fmt(v.TOTAL) + '</option>'; }).join('');
     vbNcOrigenCambio();
@@ -6645,7 +6651,8 @@ function vbNcOrigenCambio() {
   var o = $id('vb-nc-origen'), av = $id('vb-ncx-aviso'), iv = $id('vb-nc-iva'); if (!o) return;
   var v = (_VTA.VENTAS || []).filter(function(x) { return String(x.ID_VENTA) === String(o.value); })[0], esX = !!(v && v.TIPO_COMP === 'PRESUPUESTO' && $v('vb-tipo') === 'NC');
   if (iv) { if (esX) { iv.value = '10.5'; iv.disabled = true; } else iv.disabled = false; }
-  if (av) av.innerHTML = esX ? '<b>NC X</b>: es sobre una Venta X, así que no va a ARCA. Descuenta de la cuenta corriente del cliente y lleva el IVA incluido, igual que la Venta X.' : '';
+  if (av) av.innerHTML = esX ? '<b>NC X</b>: es sobre una Venta X, así que no va a ARCA. Descuenta de la cuenta corriente del cliente y lleva el IVA incluido, igual que la Venta X.' : (v && v.TIPO_COMP === 'FCE_A' ? 'Es una <b>factura de crédito</b>: la nota sale como nota de factura de crédito (ARCA código ' + ($v('vb-tipo') === 'ND' ? '202' : '203') + '), asociada a esa factura.' : '');
+  var aw = $id('vb-fce-anul-w'); if (aw) aw.style.display = (v && v.TIPO_COMP === 'FCE_A') ? '' : 'none';
 }
 function vbTipoCambio() {
   var t = $v('vb-tipo'), nd = t === 'ND', nc = t === 'NC' || nd;
@@ -6656,7 +6663,8 @@ function vbTipoCambio() {
 }
 async function vbGrabarEnc() {
   var b = VB_.bor, d = { ID_BOR: b.ID_BOR || '', TIPO_COMP: $v('vb-tipo'), FECHA: $v('vb-fecha'), ID_CLIENTE: $v('vb-cli'), TIPO_ENTREGA: 'REMITO', OBS: $v('vb-obs'),
-    ID_COMP_ORIGEN: $v('vb-nc-origen'), NC_TIPO: $v('vb-tipo') === 'ND' ? 'IMPORTE' : $v('vb-nc-tipo'), NC_IMPORTE: $v('vb-nc-importe'), NC_IVA: $v('vb-nc-iva'), NC_CONCEPTO: $v('vb-nc-concepto') };
+    ID_COMP_ORIGEN: $v('vb-nc-origen'), NC_TIPO: $v('vb-tipo') === 'ND' ? 'IMPORTE' : $v('vb-nc-tipo'), NC_IMPORTE: $v('vb-nc-importe'), NC_IVA: $v('vb-nc-iva'), NC_CONCEPTO: $v('vb-nc-concepto'),
+    FCE_VTO: ($id('vb-fce-w') && $id('vb-fce-w').style.display !== 'none') ? $v('vb-fce-vto') : '', FCE_ANUL: ($id('vb-fce-anul-w') && $id('vb-fce-anul-w').style.display !== 'none') ? $v('vb-fce-anul') : 'N' };
   if (!d.ID_CLIENTE) { toast('Elegí el cliente', 'r2'); return; }
   var bt = $id('vb-enc-ok'); bt.disabled = true;
   try {
@@ -6830,6 +6838,8 @@ async function vbConfirmar() {
   if (sinP.length) { toast('Falta el precio de: ' + sinP.join(', ') + '. Tocá ✏ en el renglón, escribí el precio neto (o marcalo sin cargo) y grabalo.', 'r2'); return; }
   var cob = 0; formas.forEach(function(f) { cob += Number(f.IMPORTE) || 0; });
   var txt = '¿Confirmar ' + vbComp(b) + ' a ' + (b.CLIENTE || '') + ' por ' + fmt(b.TOTAL) + '?' + (b.TIPO_COMP === 'NC' ? ' Descuenta de la cuenta corriente.' : ' Se cobra ahora ' + fmt(cob) + ' y queda en cuenta corriente ' + fmt(vR2(b.TOTAL - cob)) + '.') + (b.TIPO_COMP === 'NC' ? ' Después no se modifica: si hace falta, se anula.' : ' Después no se modifica: se anula o se hace nota de crédito.');
+  if (b.FCE && b.FCE.ES_FACTURA) txt += ' Sale como FACTURA DE CRÉDITO ELECTRÓNICA MiPyME con vencimiento del pago el ' + feF(b.FCE.VTO || '') + ' (después no se cambia).';
+  if (b.FCE && b.FCE.ES_NOTA) txt += b.FCE.ANUL === 'S' ? ' Es una nota de ANULACIÓN de la factura de crédito (el cliente la rechazó).' : ' Es una nota de ajuste de la factura de crédito (no es anulación).';
   if (!(await uiConfirmar(txt, 'Sí, confirmar'))) return;
   var bt = $id('vb-conf'); bt.disabled = true; bt.innerHTML = 'Confirmando…';
   try {
@@ -7601,7 +7611,8 @@ function feBarras(cuit, cod, pv, cae, vto) {
 }
 async function feImprimir(r) {
   var v = r.VENTA, fe = v.FE, an = v.ESTADO === 'ANULADA', esA = fe.LETRA === 'A', nc = /^NC/.test(v.TIPO_COMP);
-  var tit = (nc ? 'NOTA DE CREDITO' : (/^ND/.test(v.TIPO_COMP) ? 'NOTA DE DEBITO' : 'FACTURA')), qr = '';
+  var tit = (nc ? 'NOTA DE CREDITO' : (/^ND/.test(v.TIPO_COMP) ? 'NOTA DE DEBITO' : 'FACTURA')), qr = '', fce = fe.FCE || null;
+  if (fce) tit = v.TIPO_COMP === 'FCE_A' ? 'FACTURA CREDITO' : (nc ? 'NOTA DE CREDITO FCE' : 'NOTA DE DEBITO FCE'); // 22/12/2026: como la factura de crédito del sistema anterior
   try { if (fe.QR) { await feLibQR(); qr = feQRsvg(fe.QR, 110); } } catch (e) { qr = ''; }
   var prueba = fe.AMBIENTE ? fe.AMBIENTE !== 'PROD' : !(fe.CAE || v.CAE), /* 19/12/2026: factura con CAE cargada de ARCA (sin ambiente) no es de prueba */ em = fe.EMISOR, nro = String(v.NRO_COMP || '').split('-'); if (nro[0] && nro[0].length === 5 && nro[0].charAt(0) === '0') nro[0] = nro[0].slice(1);
   var logo = (window.EMA_CONFIG && EMA_CONFIG.logo_b64) || 'https://sistema.vulcantreadsrl.com.ar/logo_vulcan.jpg?v=4';
@@ -7634,7 +7645,7 @@ async function feImprimir(r) {
       '<div class="vl"><span class="le">' + vEsc(fe.LETRA) + '</span><small>Cod.' + String(fe.COD_CBTE).padStart(3, '0') + '</small>' + (esA ? '<div class="vm" style="margin-top:6px">Operacion Sujeta a Retencion</div>' : '') + '</div>' +
       '<div><div class="vt">' + tit + '</div><div class="vn">' + vEsc(nro[0] || '') + ' ' + vEsc(nro[1] || '') + ' <span style="font-size:12px;font-weight:400">(' + cual + ')</span></div>' +
       '<div style="font-size:13px;margin-left:30px"><span class="vk">Fecha:</span> <b style="font-size:15px">' + fmtD(v.FECHA) + '</b> &nbsp; ' + hora + '<br><span class="vk">Hoja:</span> <b>1</b> de <b>1</b></div>' +
-      '<div class="vk" style="margin-top:6px;font-weight:700;text-decoration:underline">C.B.U. N°:</div><div class="vk" style="font-weight:700;text-decoration:underline">Fecha Vcmto. p/Pago:</div>' +
+      '<div class="vk" style="margin-top:6px;font-weight:700"><u>C.B.U. N°:</u> ' + (fce && fce.CBU ? '<span style="font-family:Arial;font-size:12px">' + vEsc(fce.CBU) + '</span>' : '') + '</div><div class="vk" style="font-weight:700"><u>Fecha Vcmto. p/Pago:</u> ' + (fce && fce.VTO ? '<span style="font-family:Arial;font-size:12px">' + vEsc(feF(fce.VTO)) + '</span>' : '') + '</div>' +
       '<div style="font-size:11px">C.U.I.T.: ' + vEsc(feCuitF(em.CUIT)) + '<br>Ing.Brutos: ' + vEsc(em.IIBB || '') + '<br>Inicio de Actividades: ' + vEsc(ini) + '</div></div></div>' +
       '<div class="vr"><div class="vb c"><div><span>Razón Social:</span> <b style="font-size:15px">' + vEsc(v.CLIENTE) + '</b></div><div><span>Domicilio:</span> ' + vEsc(v.CLI_DIR || '') + '</div>' +
       '<div><span>Localidad:</span> ' + vEsc(v.CLI_LOC || '') + ' &nbsp; &nbsp; ' + vEsc(v.CLI_CP || '') + '</div><div><span>Provincia:</span> ' + vEsc(v.CLI_PROV || '') + '</div>' +
@@ -13184,6 +13195,7 @@ function buildABMForm(page, d) {
       '<div class="fg"><label class="fl">Condición IVA *</label><select id="abm-cond-iva" class="fs"><option value="">— Cargando... —</option></select></div></div>' +
       '<div class="fg"><label class="fl">Dirección</label><input id="abm-dir" class="fi" value="' + v('DIRECCION') + '"/></div>' +
       '<div class="fg"><label class="fl">Forma de pago</label><input id="abm-cli-pago" class="fi" value="' + v('CONDICION_PAGO') + '" placeholder="Ej: 0-30-60-90, contado, 30 días"/></div>' +
+      '<label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;cursor:pointer;margin:4px 0 10px"><input type="checkbox" id="abm-fce"' + (Number(v('FCE')) === 1 ? ' checked' : '') + '/> <span><b>Empresa grande: factura de crédito MiPyME</b><br><span class="tdim">Desde el monto mínimo, la factura A a este cliente sale como factura de crédito (ARCA código 201). Marcalo solo si ARCA lo tiene como empresa grande (si no, ARCA la rechaza).</span></span></label>' +
       '<div class="fg"><label class="fl">Observaciones</label><textarea id="abm-obs" class="fta" rows="2" placeholder="Notas internas...">' + v('OBSERVACIONES') + '</textarea></div>';
   }
   if (page === 'abm-vehiculos') {
@@ -13339,6 +13351,7 @@ async function saveABM() {
         CUIT_DNI:         $v('abm-cuit').trim(),
         ID_CONDICION_IVA: parseInt($v('abm-cond-iva'))||3,
         CONDICION_PAGO:   $v('abm-cli-pago').trim(),
+        FCE:              ($id('abm-fce') && $id('abm-fce').checked) ? 1 : 0,
         OBSERVACIONES:    ($id('abm-obs')||{}).value||'',
         ACTIVO:           1
       });
@@ -30767,7 +30780,7 @@ function docsRes() {
   });
   if ((!DC_.tipo || DC_.tipo === 'FAC') && DC_.vta && DC_.vta.VENTAS) {
     var cliN = {}; (DC_.vta.CLIENTES || []).forEach(function(c) { cliN[String(c.ID_CLIENTE)] = c; });
-    var txt = { FACTURA_A: 'Factura A', FACTURA_B: 'Factura B', NC_A: 'Nota de crédito A', NC_B: 'Nota de crédito B', ND_A: 'Nota de débito A', ND_B: 'Nota de débito B', PRESUPUESTO: 'Venta X (sin factura)', NC_INTERNA: 'NC X (sin factura)' };
+    var txt = { FACTURA_A: 'Factura A', FACTURA_B: 'Factura B', NC_A: 'Nota de crédito A', NC_B: 'Nota de crédito B', ND_A: 'Nota de débito A', ND_B: 'Nota de débito B', PRESUPUESTO: 'Venta X (sin factura)', NC_INTERNA: 'NC X (sin factura)', FCE_A: 'Factura de crédito A', NC_FCE_A: 'NC de factura de crédito A', ND_FCE_A: 'ND de factura de crédito A' };
     DC_.vta.VENTAS.forEach(function(v) {
       if (v.ESTADO === 'ANULADA') return;
       var c = cliN[String(v.CLIENTE)] || {}, nom = c.NOMBRE || String(v.CLIENTE);
