@@ -3362,11 +3362,22 @@ function motorSupabase() {
 }
 
 // Llamada al servidor de Supabase (misma función, mismos permisos, misma respuesta que Google)
+// 22/12/2026: confirmar una factura va en dos pedidos (ARCA y después grabar) para no pasar el límite del servidor (error 546).
+// Si igual se corta, se reintenta solo una vez: el servidor primero se fija si ARCA ya la autorizó y usa ese mismo número y CAE.
 function sbLlamar(fn, args) {
+  var conf = fn === 'gsApi' && args && args[1] === 'gsVTB_Confirmar';
+  var seguir = function(r) { return r && r.__seguir === 'gsFE_Resultado' ? sbPedir(fn, [args[0], 'gsFE_Resultado', [r.ref]]) : r; };
+  if (!conf) return sbPedir(fn, args);
+  return sbPedir(fn, args).then(seguir).catch(function(e) {
+    if (String((e && e.message) || e).indexOf('(546)') === -1) throw e;
+    return new Promise(function(ok) { setTimeout(ok, 1500); }).then(function() { return sbPedir(fn, args); }).then(seguir);
+  });
+}
+function sbPedir(fn, args) {
   return fetch(window.EMA_SB.url + '/functions/v1/gs', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'apikey': window.EMA_SB.key },
-    body: JSON.stringify({ esquema: window.EMA_SB.esquema, v: window.EMA_SB.v || '', pv: (typeof EMA_BUILD !== 'undefined' && EMA_BUILD.indexOf('__') !== 0) ? EMA_BUILD : '', fn: fn, args: args })
+    body: JSON.stringify({ esquema: window.EMA_SB.esquema, v: window.EMA_SB.v || '', pv: (typeof EMA_BUILD !== 'undefined' && EMA_BUILD.indexOf('__') !== 0) ? EMA_BUILD : '', partes: 1, fn: fn, args: args })
   }).then(function(r) {
     return r.text().then(function(t) {
       var d = null;
@@ -4049,7 +4060,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612221705';
+var EMA_BUILD = '202612221800';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
