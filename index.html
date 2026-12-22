@@ -4049,7 +4049,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612221655';
+var EMA_BUILD = '202612221700';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -6476,7 +6476,7 @@ function vbGrilla() {
       '<button class="btn btn-xs btn-s" onclick="vbDescartarPedir(' + x.ID + ')" title="Descartar"><i class="fas fa-times"></i></button>';
     else bt = '<button class="btn btn-xs btn-info" onclick="vtaVerDetalle(\'' + x.ID + '\')" title="Ver"><i class="fas fa-eye"></i></button> ' +
       '<button class="btn btn-xs btn-s" onclick="vtaImprimir(\'' + x.ID + '\')" title="Imprimir / PDF"><i class="fas fa-print"></i></button>' +
-      (x.ESTADO !== 'ANULADA' && x.TIPO !== 'NC' && x.TIPO !== 'ND' ? (x.ENT === 'PENDIENTE' ? ' <button class="btn btn-xs btn-g" onclick="vbGenerarRemito(\'' + x.ID + '\')" title="Remito total o parcial: descuenta el stock"><i class="fas fa-truck"></i> Generar remito</button>' : ' <button class="btn btn-xs btn-s" onclick="vbGenerarRemito(\'' + x.ID + '\')" title="Ver los remitos y lo entregado de esta factura"><i class="fas fa-truck"></i></button>') : '') +
+      (x.ESTADO !== 'ANULADA' && x.TIPO !== 'NC' && x.TIPO !== 'ND' ? (x.ENT === 'PENDIENTE' ? ' <button class="btn btn-xs btn-g" onclick="vbGenerarRemito(\'' + x.ID + '\')" title="Hacer el remito (total o parcial) o imprimir los que ya tiene"><i class="fas fa-truck"></i> Hacer / imprimir remito</button>' : ' <button class="btn btn-xs btn-s" onclick="vbGenerarRemito(\'' + x.ID + '\')" title="Ver e imprimir los remitos de esta factura"><i class="fas fa-truck"></i> Remito</button>') : '') +
       (x.ESTADO !== 'ANULADA' && x.TIPO === 'PRESUPUESTO' ? ' <button class="btn btn-xs btn-w" onclick="vtxAbrir(\'' + x.ID + '\')" title="Editar la Venta X (pide PIN)"><i class="fas fa-pen"></i> Editar</button>' : '') + // 16/12/2026: solo Venta X
       (x.ESTADO !== 'ANULADA' && x.TIPO !== 'NC' && x.TIPO !== 'ND' ? ' <button class="btn btn-xs btn-s" onclick="vbNC(\'' + x.ID + '\')" title="Nota de crédito">NC</button>' : '') +
       (x.ESTADO !== 'ANULADA' ? ' <button class="btn btn-xs btn-s" onclick="vtaAnularPedir(\'' + x.ID + '\')" title="Anular"><i class="fas fa-ban"></i></button>' : '');
@@ -6571,7 +6571,7 @@ async function vbGenerarRemito(id) {
   showModal('<div class="mh"><span class="mt"><i class="fas fa-truck"></i> Entregas de ' + vEsc((VTA_TIPO_TXT[r.TIPO] || r.TIPO) + ' ' + r.NRO) + '</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2">' +
     '<div class="mb3"><b>' + vEsc(r.CLIENTE) + '</b></div>' +
     '<div class="sec-div">REMITOS YA ASOCIADOS</div>' +
-    (r.REMITOS.length ? r.REMITOS.map(function(x) { return '<div class="flex jb" style="font-size:13px"><span><b>' + vEsc(x.NRO) + '</b> · ' + fmtD(x.FECHA) + ' · ' + (x.ORIGEN === 'PC_REMITO' ? 'producción' : 'mercadería') + ' · ' + vEsc(x.ESTADO.toLowerCase()) + '</span><span>' + x.UNIDADES + ' u.</span></div>'; }).join('') : '<div class="al al-w" style="font-size:13px">Esta factura todavía <b>no tiene ningún remito</b>.</div>') +
+    (r.REMITOS.length ? r.REMITOS.map(function(x) { return '<div class="flex jb" style="font-size:13px"><span><b>' + vEsc(x.NRO) + '</b> · ' + fmtD(x.FECHA) + ' · ' + (x.ORIGEN === 'PC_REMITO' ? 'producción' : 'mercadería') + ' · ' + vEsc(x.ESTADO.toLowerCase()) + '</span><span style="white-space:nowrap">' + x.UNIDADES + ' u. <button class="btn btn-xs btn-p" onclick="vrpImprimir(' + x.ID_REMITO + ')"><i class="fas fa-print"></i> Imprimir</button></span></div>'; }).join('') : '<div class="al al-w" style="font-size:13px">Esta factura todavía <b>no tiene ningún remito</b>.</div>') +
     (lotes ? '<div class="sec-div mt2">RECAPADOS FACTURADOS A CUENTA</div><div style="font-size:13px">Facturadas <b>' + lotes.CANTIDAD + '</b> · entregadas antes (sistema viejo) <b>' + lotes.PREVIAS + '</b>' + (lotes.PREVIAS_ESTADO === 'A_CONFIRMAR' ? ' <span class="badge b-warn">a confirmar</span>' : '') + ' · con remitos del sistema <b>' + lotes.ENTREGADAS + '</b> · <b>quedan ' + lotes.QUEDAN + '</b></div><div class="tdim" style="font-size:12px">Las cubiertas recapadas se entregan con el remito de producción (Producción → Entregas), que queda a cuenta de esta factura.</div>' : '') +
     (!lotes ? '<div class="sec-div mt2">¿FACTURA A CUENTA DE RECAPADOS?</div><div class="tdim" style="font-size:12px;margin-bottom:6px">Si en esta factura se cobraron cubiertas que se van entregando de a poco, marcala una vez: cada remito de producción de este cliente se va a asociar solo y se lleva la cuenta de cuántas faltan.</div>' +
       '<div class="fr" style="align-items:flex-end;gap:8px"><div class="fg" style="max-width:170px"><label class="fl">Cubiertas facturadas</label><input id="fc-n" class="fi" type="number" min="1" step="1"/></div><div class="fg" style="max-width:200px"><label class="fl">Ya entregadas antes</label><input id="fc-p" class="fi" type="number" min="0" step="1" value="0"/></div><div class="fg"><label class="fl">De dónde sale (si hay entregadas)</label><input id="fc-o" class="fi" placeholder="Ej: copias de remitos contadas"/></div></div>' +
@@ -6585,6 +6585,15 @@ async function vbGenerarRemito(id) {
     (hayPend ? '<div class="fr mt3"><div class="fg" style="max-width:170px"><label class="fl">Fecha de entrega</label><input id="vrp-fecha" class="fi" type="date" value="' + fechaISO(new Date()) + '"/></div><div class="fg"><label class="fl">Observación</label><input id="vrp-obs" class="fi" placeholder="Opcional"/></div></div>' +
       '<div class="tdim" style="font-size:12px">Para una entrega parcial, bajá las cantidades a lo que se lleva ahora. Lo que falte queda pendiente para otro remito.</div>' : '') +
     '</div><div class="mf"><button class="btn btn-s" onclick="closeModal()">Cerrar</button>' + (hayPend ? '<button class="btn btn-g" id="vrp-ok" onclick="vrpGenerar()"><i class="fas fa-truck"></i> Generar remito</button>' : '') + '</div>', 'md-lg');
+}
+// 22/12/2026: imprimir el remito desde la factura (antes solo se podía desde Ventas › Remitos)
+async function vrpImprimir(id) {
+  try {
+    var hay = (window.VR_LISTA || []).some(function(x) { return String(x.ID_REMITO) === String(id); });
+    if (!hay) { var r = await gsRun('gsFP_RemitosVenta'); if (!r || !r.ok) { toast((r && r.error) || 'No se pudo leer el remito', 'r2'); return; } window.VR_LISTA = r.REMITOS; }
+    if (!(window.VR_LISTA || []).some(function(x) { return String(x.ID_REMITO) === String(id); })) { toast('No se encontró el remito', 'r2'); return; }
+    await vrImprimir(id);
+  } catch (e) { toast(e.message || e, 'r2'); }
 }
 async function fcMarcar(idVenta) {
   var n = parseInt($v('fc-n'), 10), p = parseInt($v('fc-p') || '0', 10), o = ($v('fc-o') || '').trim();
