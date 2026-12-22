@@ -6838,7 +6838,7 @@ async function vbConfirmar() {
   if (sinP.length) { toast('Falta el precio de: ' + sinP.join(', ') + '. Tocá ✏ en el renglón, escribí el precio neto (o marcalo sin cargo) y grabalo.', 'r2'); return; }
   var cob = 0; formas.forEach(function(f) { cob += Number(f.IMPORTE) || 0; });
   var txt = '¿Confirmar ' + vbComp(b) + ' a ' + (b.CLIENTE || '') + ' por ' + fmt(b.TOTAL) + '?' + (b.TIPO_COMP === 'NC' ? ' Descuenta de la cuenta corriente.' : ' Se cobra ahora ' + fmt(cob) + ' y queda en cuenta corriente ' + fmt(vR2(b.TOTAL - cob)) + '.') + (b.TIPO_COMP === 'NC' ? ' Después no se modifica: si hace falta, se anula.' : ' Después no se modifica: se anula o se hace nota de crédito.');
-  if (b.FCE && b.FCE.ES_FACTURA) txt += ' Sale como FACTURA DE CRÉDITO ELECTRÓNICA MiPyME con vencimiento del pago el ' + feF(String(b.FCE.VTO || '').replace(/-/g, '')) + ' (después no se cambia).';
+  if (b.FCE && b.FCE.ES_FACTURA) txt += ' Sale como FACTURA DE CRÉDITO ELECTRÓNICA MiPyME con vencimiento del pago el ' + feF(b.FCE.VTO || '') + ' (después no se cambia).';
   if (b.FCE && b.FCE.ES_NOTA) txt += b.FCE.ANUL === 'S' ? ' Es una nota de ANULACIÓN de la factura de crédito (el cliente la rechazó).' : ' Es una nota de ajuste de la factura de crédito (no es anulación).';
   if (!(await uiConfirmar(txt, 'Sí, confirmar'))) return;
   var bt = $id('vb-conf'); bt.disabled = true; bt.innerHTML = 'Confirmando…';
@@ -7645,7 +7645,7 @@ async function feImprimir(r) {
       '<div class="vl"><span class="le">' + vEsc(fe.LETRA) + '</span><small>Cod.' + String(fe.COD_CBTE).padStart(3, '0') + '</small>' + (esA ? '<div class="vm" style="margin-top:6px">Operacion Sujeta a Retencion</div>' : '') + '</div>' +
       '<div><div class="vt">' + tit + '</div><div class="vn">' + vEsc(nro[0] || '') + ' ' + vEsc(nro[1] || '') + ' <span style="font-size:12px;font-weight:400">(' + cual + ')</span></div>' +
       '<div style="font-size:13px;margin-left:30px"><span class="vk">Fecha:</span> <b style="font-size:15px">' + fmtD(v.FECHA) + '</b> &nbsp; ' + hora + '<br><span class="vk">Hoja:</span> <b>1</b> de <b>1</b></div>' +
-      '<div class="vk" style="margin-top:6px;font-weight:700"><u>C.B.U. N°:</u> ' + (fce && fce.CBU ? '<span style="font-family:Arial;font-size:12px">' + vEsc(fce.CBU) + '</span>' : '') + '</div><div class="vk" style="font-weight:700"><u>Fecha Vcmto. p/Pago:</u> ' + (fce && fce.VTO ? '<span style="font-family:Arial;font-size:12px">' + vEsc(feF(String(fce.VTO).replace(/-/g, ''))) + '</span>' : '') + '</div>' +
+      '<div class="vk" style="margin-top:6px;font-weight:700"><u>C.B.U. N°:</u> ' + (fce && fce.CBU ? '<span style="font-family:Arial;font-size:12px">' + vEsc(fce.CBU) + '</span>' : '') + '</div><div class="vk" style="font-weight:700"><u>Fecha Vcmto. p/Pago:</u> ' + (fce && fce.VTO ? '<span style="font-family:Arial;font-size:12px">' + vEsc(feF(fce.VTO)) + '</span>' : '') + '</div>' +
       '<div style="font-size:11px">C.U.I.T.: ' + vEsc(feCuitF(em.CUIT)) + '<br>Ing.Brutos: ' + vEsc(em.IIBB || '') + '<br>Inicio de Actividades: ' + vEsc(ini) + '</div></div></div>' +
       '<div class="vr"><div class="vb c"><div><span>Razón Social:</span> <b style="font-size:15px">' + vEsc(v.CLIENTE) + '</b></div><div><span>Domicilio:</span> ' + vEsc(v.CLI_DIR || '') + '</div>' +
       '<div><span>Localidad:</span> ' + vEsc(v.CLI_LOC || '') + ' &nbsp; &nbsp; ' + vEsc(v.CLI_CP || '') + '</div><div><span>Provincia:</span> ' + vEsc(v.CLI_PROV || '') + '</div>' +
