@@ -4049,7 +4049,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612221645';
+var EMA_BUILD = '202612221650';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -7495,6 +7495,10 @@ async function vrImprimir(id) {
   var filas = '';
   if ((x.CUBS || []).length) {
     filas = x.CUBS.map(function(t) { return remFilaCub(t, '', ''); }).join('');
+    // 22/12/2026: los renglones agregados al remito (parches, arme y desarme) salen igual que al imprimirlo desde Producción
+    var rx = null; try { rx = await gsRun('gsPC_RemitoExtras', x.ID_REMITO); } catch (eX) { rx = null; }
+    if (!rx || !rx.ok) { toast('No se pudieron leer los renglones agregados del remito. Volvé a intentar.', 'r2'); return; }
+    filas += (rx.EXTRAS || []).map(function(e) { return '<tr><td class="rk">' + (e.TIPO === 'TEXTO' ? '' : vEsc(e.ID)) + '</td><td>' + vEsc(e.NOMBRE) + (e.SIN_CARGO ? ' <span class="rs">(sin cargo)</span>' : '') + '</td><td class="rn">' + fmtN(e.CANT) + ' ' + vEsc(e.UM || 'u') + '</td></tr>'; }).join('');
   } else {
     filas = x.ITEMS.map(function(i) { var mv = vMarcaTxt(i.DIBUJO, i.SIN_CARGO); return '<tr><td class="rk">' + vEsc(i.CODIGO || '') + '</td><td>' + vEsc(i.NOMBRE) + (mv ? ' · <b>' + vEsc(mv) + '</b>' : '') + '</td><td class="rn">' + f3(i.CANT) + ' c/u</td></tr>'; }).join('');
   }
