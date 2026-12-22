@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "scg221220297"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rff221220298"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4060,7 +4060,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612221800';
+var EMA_BUILD = '202612222055';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -7468,6 +7468,7 @@ function vrlTabla() {
         (!an ? '<button class="btn btn-xs btn-s" title="Imprimir remito" onclick="vrImprimir(' + x.ID_REMITO + ')"><i class="fas fa-print"></i></button> ' : '') +
         (!an && !x.FOTO_FIRMA ? '<button class="btn btn-xs btn-s" title="Cargar foto del remito firmado" onclick="vrFoto(' + x.ID_REMITO + ')"><i class="fas fa-camera"></i></button> ' : '') +
         (x.FOTO_FIRMA ? '<button class="btn btn-xs btn-s" title="Ver remito firmado" onclick="asVerImg(' + Number(x.FOTO_FIRMA) + ',\'Remito ' + vEsc(x.NRO) + '\')"><i class="fas fa-image"></i></button> ' : '') +
+        (!an && x.FOTO_FIRMA ? '<button class="btn btn-xs btn-s" title="Reemplazar la foto del remito firmado (pide PIN)" onclick="vrFotoCambiar(' + x.ID_REMITO + ')"><i class="fas fa-camera-rotate"></i> Reemplazar foto</button> ' : '') +
         (x.EDITABLE && tienePermiso('VENTAS', 'EDITAR') ? '<button class="btn btn-xs btn-p" title="Editar productos y cantidades" onclick="vrEditar(' + x.ID_REMITO + ')"><i class="fas fa-pen"></i> Editar</button> ' : '') +
         (e === 'SIN' ? '<button class="btn btn-xs btn-g" title="Facturar los remitos de este cliente" onclick="vbNuevoDesdeRem(\'' + x.ID_CLIENTE + '\')"><i class="fas fa-file-invoice"></i></button> ' : '') +
         (!an && !x.FACTURA && x.ORIGEN !== 'PRODUCCION' ? '<button class="btn btn-xs btn-d" title="Anular (la mercadería vuelve al stock)" onclick="vrAnular(' + x.ID_REMITO + ',\'' + vEsc(x.NRO) + '\')"><i class="fas fa-ban"></i></button>' : '');
@@ -7508,6 +7509,43 @@ function vrFoto(id) {
     }; im.src = rd.result; }; rd.readAsDataURL(f);
   };
   inp.click();
+}
+// 22/12/2026 (Anibal): reemplazar la foto del remito firmado cuando se cargó una equivocada. Pide PIN; la anterior queda guardada
+async function vrFotoCambiar(id) {
+  var x = (VRL_.lista || []).filter(function(r) { return String(r.ID_REMITO) === String(id); })[0]; if (!x) return;
+  var nueva = '', o = showModal('<div class="mh"><span class="mt">Reemplazar la foto · Remito ' + vEsc(x.NRO) + '</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2">' +
+    '<div style="font-size:14px;margin-bottom:10px">' + vEsc(x.CLIENTE) + '</div>' +
+    '<div class="fr mb3"><div><div class="fl">Foto que tiene ahora</div><div id="vrc-act" class="tdim">Cargando…</div></div><div><div class="fl">Foto nueva</div><div id="vrc-nue" class="tdim">Todavía no elegiste la foto</div></div></div>' +
+    '<div class="fg"><label class="fl">Elegí la foto del remito firmado *</label><input id="vrc-f" class="fi" type="file" accept="image/*"/></div>' +
+    '<div class="fg"><label class="fl">PIN *</label><input id="vrc-pin" class="fi" type="password" inputmode="numeric" autocomplete="off" style="max-width:180px"/></div>' +
+    '<div id="vrc-msg"></div><div class="tdim" style="font-size:12px">La foto anterior no se borra. Queda registrado quién la cambió.</div></div>' +
+    '<div class="mf"><button class="btn btn-s" onclick="closeModal()">Cancelar</button><button class="btn btn-p" id="vrc-ok"><i class="fas fa-camera-rotate"></i> Reemplazar</button></div>', 'md-lg');
+  var q = function(k) { return o.querySelector('#' + k); }, est = 'max-width:100%;max-height:38vh;border-radius:8px';
+  var err = function(t) { q('vrc-msg').innerHTML = '<div class="al al-r mb2">' + vEsc(t) + '</div>'; };
+  asImg('vt_as_img_get', { tok: SES.token, nid: Number(x.FOTO_FIRMA) }).then(function(r) { q('vrc-act').innerHTML = r && r.ok ? '<img src="' + r.data + '" style="' + est + '">' : vEsc((r && r.error) || 'No se pudo ver'); }, function(e) { q('vrc-act').textContent = e.message; });
+  q('vrc-f').onchange = function() {
+    nueva = ''; var f = this.files && this.files[0]; if (!f) return;
+    var rd = new FileReader(); rd.onload = function() { var im = new Image();
+      im.onerror = function() { err('Ese archivo no es una foto que se pueda leer'); };
+      im.onload = function() { nueva = asComprimir(im, 1600, 0.72); q('vrc-msg').innerHTML = ''; q('vrc-nue').innerHTML = '<img src="' + nueva + '" style="' + est + '">'; };
+      im.src = rd.result; }; rd.readAsDataURL(f);
+  };
+  q('vrc-ok').onclick = async function() {
+    var b = this, pin = q('vrc-pin').value.trim();
+    if (!nueva) { err('Elegí la foto nueva'); return; }
+    if (!pin) { err('Poné el PIN'); q('vrc-pin').focus(); return; }
+    b.disabled = true;
+    try {
+      // primero el PIN: si está mal no se sube nada
+      var c = await gsRun('gsPC_RemitoFoto', x.ID_REMITO, '', '', pin);
+      if (!c || !c.ok) { err((c && c.error) || 'No se pudo'); b.disabled = false; return; }
+      var up = await asImg('vt_as_img_put', { tok: SES.token, tipo: 'REMITO', ref: x.NRO, data: nueva });
+      if (!up || !up.ok) { err((up && up.error) || 'No se pudo subir la foto'); b.disabled = false; return; }
+      var r = await gsRun('gsPC_RemitoFoto', x.ID_REMITO, up.id, '', pin);
+      if (!r || !r.ok) { err((r && r.error) || 'No se pudo'); b.disabled = false; return; }
+      closeModal(); toast(x.NRO + ': foto reemplazada ✓', 'g'); vrRemitos();
+    } catch (e) { err(e.message); b.disabled = false; }
+  };
 }
 async function vrImprimir(id) {
   var x = (window.VR_LISTA || []).filter(function(r) { return String(r.ID_REMITO) === String(id); })[0]; if (!x) return;

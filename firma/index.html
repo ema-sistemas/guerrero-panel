@@ -31,6 +31,7 @@ img.pv { width: 100%; border-radius: 10px; margin-top: 12px; border: 1px solid #
 #cam .bar button { flex: 1; font-size: 20px; font-weight: 700; padding: 18px; border: 0; border-radius: 12px; }
 #cam .tomar { background: #1d4ed8; color: #fff; }
 .w.ancho { max-width: 900px; padding: 8px; }
+.aviso { margin-top: 14px; padding: 12px; border-radius: 10px; background: #fef3c7; color: #78350f; font-size: 15px; line-height: 1.45; }
 .big.wa { background: #15803d; }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -132,7 +133,9 @@ function pintar(r) {
   if (!r || !r.ok) { $('caja').innerHTML = '<h1>No se encontró el remito</h1><div class="err">' + esc((r && r.error) || 'El código no es válido.') + '</div>'; return; }
   var lis = (r.items || []).map(function(x) { if (x.art) return '<div class="cub"><b>' + esc(x.marca) + '</b> <span class="dim">× ' + esc(x.cant) + '</span></div>'; return '<div class="cub"><span class="lb">Marca grabada</span> <b>' + esc(x.marca) + '</b> · <span class="lb">DOT</span> <b>' + (x.dot ? esc(x.dot) : 'sin DOT') + '</b><br><span class="dim">' + esc(x.medida) + (x.resultado && x.resultado !== 'TERMINADA' ? ' · se devuelve sin trabajo' : ' · terminada') + '</span></div>'; }).join('');
   var cab = '<h1>Remito ' + esc(r.nro) + '</h1><div class="dat"><b>' + esc(r.cliente) + '</b><br>' + esc(r.n) + (r.cubs ? (r.n == 1 ? ' cubierta' : ' cubiertas') : (r.n == 1 ? ' artículo' : ' artículos')) + '</div>' + (lis ? '<div class="lst">' + lis + '</div>' : '');
-  if (r.entregado) { $('caja').innerHTML = cab + '<div class="ok">✓ Ya está entregado</div><div class="dim" style="text-align:center">La foto del remito firmado ya se cargó.</div>' + botonCompartir(r, ''); return; }
+  if (r.entregado) { $('caja').innerHTML = cab + '<div class="ok">✓ Este remito ya tiene la foto cargada</div><div class="dim" style="text-align:center">' + (r.foto_fecha ? 'Se cargó el ' + esc(r.foto_fecha) + '. ' : '') + 'No hace falta sacarla de nuevo.</div>' +
+    (/^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(r.foto || '') ? '<div class="lb" style="margin-top:14px">Foto cargada</div><img class="pv" src="' + r.foto + '" alt="Foto cargada del remito">' : '') +
+    '<div class="aviso"><b>¿Esa foto no es la de este remito firmado?</b><br>Desde el QR no se puede cambiar. Mandale la foto buena a la oficina: la cambian en el sistema, en Ventas → Remitos → «Reemplazar foto» (con PIN).</div>' + botonCompartir(r, ''); return; }
   $('caja').innerHTML = cab +
     '<div class="dim">Sacale una foto al remito <b>firmado por el cliente</b>, que se lea bien la firma.</div>' +
     '<input type="file" id="f" accept="image/*" capture="environment" style="display:none">' +
