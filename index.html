@@ -4049,7 +4049,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612221628';
+var EMA_BUILD = '202612221634';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -7703,7 +7703,7 @@ async function feImprimir(r) {
       (!esA ? '<div class="vk" style="font-size:9px;margin-top:4px">Régimen de Transparencia Fiscal al Consumidor (Ley 27.743): IVA contenido ' + f2(i21 + i105) + '</div>' : '') + '</div></div>' +
       '<div class="vpie"><div>' + (qr || '') + '</div><div class="vk" style="font-size:11px;text-align:center">C.A.E. &nbsp;' + vEsc(fe.CAE) + ' * Vto. ' + vEsc(feF(fe.CAE_VTO)) + '<br>' + feBarras(em.CUIT, fe.COD_CBTE, String(v.NRO_COMP || '').split('-')[0], fe.CAE, fe.CAE_VTO) + (prueba ? '<br>PRUEBA — SIN VALIDEZ FISCAL' : '') + '</div></div></div>';
   };
-  pcImprimir(tit + ' ' + fe.LETRA + ' ' + v.NRO_COMP, css + copia('Original') + copia('Duplicado'), false);
+  pcImprimir(tit + ' ' + fe.LETRA + ' ' + v.NRO_COMP, css + copia('Original'), false); // 22/12/2026: solo el original
 }
 
 // ── Factura electrónica: pantalla con el mismo formato que Remitos y Presupuestos (22/12/2026) ──
