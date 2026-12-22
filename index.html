@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rem221220291"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "pre221220292"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4049,7 +4049,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612221548';
+var EMA_BUILD = '202612221558';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -23707,7 +23707,7 @@ function mtPresPrecio(i, q, v) {
   var l = MT_.lin[i], x = mtNum(v), pl = Number(l.PRECIO_LISTA) || 0, pu;
   if (q === 'DTO') { l.DESCUENTO_PCT = x; l.PRECIO_UNIT = Math.round(pl * (1 - x / 100) * 100) / 100; }
   else if (q === 'LISTA') { l.PRECIO_LISTA = x; l.PRECIO_UNIT = Math.round(x * (1 - (Number(l.DESCUENTO_PCT) || 0) / 100) * 100) / 100; }
-  else { pu = q === 'CON' ? Math.round(x / 1.21 * 100) / 100 : x; l.PRECIO_UNIT = pu; if (pl > 0) l.DESCUENTO_PCT = Math.round((1 - pu / pl) * 10000) / 100; else { l.PRECIO_LISTA = pu; l.DESCUENTO_PCT = 0; } }
+  else { pu = q === 'CON' ? Math.round(x / 1.21 * 100) / 100 : x; l.PRECIO_UNIT = pu; if (pl > 0) l.DESCUENTO_PCT = pu > 0 ? 0 : 100; else { l.PRECIO_LISTA = pu; l.DESCUENTO_PCT = 0; } }
   mtOrdenVer();
 }
 function mtPresAvisoEd() { var P = MT_.ord.PRESUP; if (!P) return ''; return '<div class="al mb2" style="font-size:13px">Editando <b>' + pcEsc(P.NRO) + '</b>. Al guardar queda una versión nueva' + (P.ESTADO === 'APROBADO' ? ' que <b>sigue aprobada</b> (queda anotado que se corrigió y cuánto daba antes)' : '') + (MT_.ord.ORDEN.ESTADO === 'TERMINADA' ? '. La orden ya tiene remito: se cambian precios y servicios; los repuestos quedan como están' : '') + '.</div>'; }
@@ -23742,7 +23742,7 @@ function mtPresEditorHtml0() {
       '<td><input class="fi tr" inputmode="decimal"' + st + ' value="' + (pu ? String(Math.round(pu * 121) / 100).replace('.', ',') : '') + '" onchange="mtPresPrecio(' + i + ',\'CON\',this.value)"></td>' +
       '<td><input class="fi tr" style="width:64px" inputmode="decimal" value="' + String(Number(l.DESCUENTO_PCT) || 0).replace('.', ',') + '" onchange="mtPresPrecio(' + i + ',\'DTO\',this.value)"></td>' +
       '<td class="tr"><b>' + (scD ? 'SIN CARGO' : mtPlata(sub)) + '</b></td><td><div class="pc-acc"><button class="btn btn-s btn-xs" title="' + (scD ? 'Volver a poner precio' : 'No se cobra') + '" onclick="mtPresSinCargo(' + i + ')">' + (scD ? '↺ Precio' : '🎁 Sin cargo') + '</button><button class="btn btn-d btn-xs" title="Sacar el renglón" onclick="MT_.lin.splice(' + i + ',1);mtOrdenVer()">✖</button></div></td></tr>'; }).join('');
-  return '<div class="tdim mb2" style="font-size:12.5px">Precios sin IVA de la lista vigente (' + pcEsc(d.LISTA) + '). Si el precio de lista no sirve, escribí el precio sin IVA o el final con IVA (21%) de cada renglón: el descuento se calcula solo (en amarillo, por debajo de la lista; si queda arriba, el descuento sale negativo). Los trabajos de tercero llevan el costo y el precio se sugiere con +' + (d.MARGEN_TERC || 30) + '%.</div>' +
+  return '<div class="tdim mb2" style="font-size:12.5px">Precios sin IVA de la lista vigente (' + pcEsc(d.LISTA) + '). Si el precio de lista no sirve, escribí el precio sin IVA o el final con IVA (21%) de cada renglón: ese es el precio que se graba y se imprime, sin descuento (en amarillo, por debajo de la lista). Los trabajos de tercero llevan el costo y el precio se sugiere con +' + (d.MARGEN_TERC || 30) + '%.</div>' +
     '<div class="tw pc-abm mt-lin" data-noimp="1"><table style="font-size:12.5px"><thead><tr><th>Clase</th><th>Descripción</th><th class="tr">Stock</th><th>Cant.</th><th class="tr">Lista s/IVA</th><th>Precio s/IVA</th><th>Final c/IVA</th><th>Desc. %</th><th class="tr">Subtotal s/IVA</th><th></th></tr></thead><tbody>' + (rows || '<tr><td colspan="10" class="tc tdim" style="padding:14px">Sin renglones: agregá un servicio o un repuesto.</td></tr>') +
     mtPresPie(tot, MT_.dg, 8, '<td></td>') + '</tr><tr><td colspan="8" class="tr tdim">Total con IVA</td><td class="tr">' + mtPlata(Math.round(tot * (1 - (Number(MT_.dg) || 0) / 100) * 121) / 100) + '</td><td></td></tr></tbody></table></div>' +
     '<div class="fg mt2" style="max-width:260px"><label class="fl">Descuento general sobre el total (%)</label><input class="fi tr" id="mt-p-dg" inputmode="decimal" value="' + (Number(MT_.dg) || 0) + '" onchange="MT_.dg=parseFloat(this.value.replace(\',\',\'.\'))||0;mtOrdenVer()"></div>' +
@@ -23796,7 +23796,7 @@ function mtPresAddServ(id) {
 function mtPcVivo(i, q, v) {
   var l = MT_.lin[i], x = mtNum(v), pl = Number(l.PRECIO_LISTA) || 0, c = $id('mt-pc-' + i); if (!l || !c) return;
   if (q === 'CANT') l.CANTIDAD = x;
-  else { l.SIN_CARGO = 0; var pu = q === 'CON' ? Math.round(x / 1.21 * 100) / 100 : x; l.PRECIO_UNIT = pu; if (pl > 0) l.DESCUENTO_PCT = Math.round((1 - pu / pl) * 10000) / 100; else { l.PRECIO_LISTA = pu; l.DESCUENTO_PCT = 0; }
+  else { l.SIN_CARGO = 0; var pu = q === 'CON' ? Math.round(x / 1.21 * 100) / 100 : x; l.PRECIO_UNIT = pu; if (pl > 0) l.DESCUENTO_PCT = pu > 0 ? 0 : 100; else { l.PRECIO_LISTA = pu; l.DESCUENTO_PCT = 0; }
     var otro = c.querySelector('input[data-q="' + (q === 'CON' ? 'SIN' : 'CON') + '"]'); if (otro) otro.value = pu ? String(q === 'CON' ? pu : Math.round(pu * 121) / 100).replace('.', ',') : ''; }
   var pu2 = mtPresPuDe(l); c.classList.toggle('falta', pu2 <= 0 && l.CLASE !== 'CLIENTE' && !mtSinCargo(l)); var sb = c.querySelector('.mt-pc-sub'); if (sb) sb.textContent = mtPlata(Math.round(pu2 * l.CANTIDAD * 100) / 100);
   var tot = 0; MT_.lin.forEach(function(z) { tot += Math.round(mtPresPuDe(z) * z.CANTIDAD * 100) / 100; }); var fin = Math.round(tot * (1 - (Number(MT_.dg) || 0) / 100) * 100) / 100;
@@ -24145,10 +24145,10 @@ function mtImpPresup() {
   var tot = 0, c = pcEncImp('Presupuesto de taller', P.NRO, o.SUCURSAL ? 'Sucursal ' + o.SUCURSAL : '') +
     '<div class="dat"><div><b>Cliente</b>' + pcEsc(o.CLIENTE || 'Interno') + '</div><div><b>Fecha</b>' + fmtD(P.FECHA) + '</div><div><b>Válido</b>' + P.VALIDEZ + ' días</div><div><b>Orden</b>' + pcEsc(r.ORDEN.NRO) + '</div>' +
     '<div><b>Equipos</b>' + o.EQUIPOS.map(function(e) { return pcEsc(e.DOMINIO + ' ' + e.EQUIPO); }).join(' · ') + '</div></div>' +
-    '<table class="det"><thead><tr><th style="width:52%">Descripción</th><th class="n">Cant.</th><th class="n">Precio s/IVA</th><th class="n">Desc.</th><th class="n">Subtotal</th></tr></thead><tbody>' +
-    P.DET.map(function(l) { tot += l.SUBTOTAL; return (mtSinCargo(l) ? '<tr><td>' + pcEsc(l.DESCRIPCION) + '</td><td class="n">' + l.CANTIDAD + '</td><td class="n" colspan="2"><b>Sin cargo</b></td><td class="n">' + mtPlata(0) + '</td></tr>' : '<tr><td>' + pcEsc(l.DESCRIPCION) + '</td><td class="n">' + l.CANTIDAD + '</td><td class="n">' + mtPlata(l.PRECIO_LISTA) + '</td><td class="n">' + (l.DESCUENTO_PCT ? l.DESCUENTO_PCT + '%' : '') + '</td><td class="n">' + mtPlata(l.SUBTOTAL) + '</td></tr>'); }).join('') +
-    (Number(P.DESCUENTO_PCT) ? '<tr><td colspan="4" class="n">Subtotal</td><td class="n">' + mtPlata(tot) + '</td></tr><tr><td colspan="4" class="n">Descuento general ' + String(P.DESCUENTO_PCT).replace('.', ',') + '%</td><td class="n">− ' + mtPlata(Math.round((tot - Math.round(tot * (1 - P.DESCUENTO_PCT / 100) * 100) / 100) * 100) / 100) + '</td></tr>' : '') +
-    '<tr class="tot"><td colspan="4" class="n"><b>Total sin IVA</b></td><td class="n"><b>' + mtPlata(Math.round(tot * (1 - (Number(P.DESCUENTO_PCT) || 0) / 100) * 100) / 100) + '</b></td></tr></tbody></table>' +
+    '<table class="det"><thead><tr><th style="width:56%">Descripción</th><th class="n">Cant.</th><th class="n">Precio s/IVA</th><th class="n">Subtotal</th></tr></thead><tbody>' +
+    P.DET.map(function(l) { tot += l.SUBTOTAL; return (mtSinCargo(l) ? '<tr><td>' + pcEsc(l.DESCRIPCION) + '</td><td class="n">' + l.CANTIDAD + '</td><td class="n"><b>Sin cargo</b></td><td class="n">' + mtPlata(0) + '</td></tr>' : '<tr><td>' + pcEsc(l.DESCRIPCION) + '</td><td class="n">' + l.CANTIDAD + '</td><td class="n">' + mtPlata(mtPresPuDe(l)) + '</td><td class="n">' + mtPlata(l.SUBTOTAL) + '</td></tr>'); }).join('') +
+    (Number(P.DESCUENTO_PCT) ? '<tr><td colspan="3" class="n">Subtotal</td><td class="n">' + mtPlata(tot) + '</td></tr><tr><td colspan="3" class="n">Descuento general ' + String(P.DESCUENTO_PCT).replace('.', ',') + '%</td><td class="n">− ' + mtPlata(Math.round((tot - Math.round(tot * (1 - P.DESCUENTO_PCT / 100) * 100) / 100) * 100) / 100) + '</td></tr>' : '') +
+    '<tr class="tot"><td colspan="3" class="n"><b>Total sin IVA</b></td><td class="n"><b>' + mtPlata(Math.round(tot * (1 - (Number(P.DESCUENTO_PCT) || 0) / 100) * 100) / 100) + '</b></td></tr></tbody></table>' +
     '<div class="nota">Precios sin IVA. Los repuestos se confirman al momento del trabajo según disponibilidad. Trabajos adicionales que aparezcan al desarmar se presupuestan aparte.</div>' +
     '<div class="firmas"><div>Vulcan Tread Neumáticos</div><div>Aprobación del cliente</div></div>';
   pcImprimir(P.NRO, c);
