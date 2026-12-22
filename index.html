@@ -4049,7 +4049,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612221650';
+var EMA_BUILD = '202612221655';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -15240,7 +15240,13 @@ function pcPintar() {
 function pcCasVacio() { var ant = PC_.kf.length ? PC_.kf[PC_.kf.length - 1] : (PC_.ke || null); return { TIPO: ant ? ant.TIPO : '', DOT: '', MEDIDA: ant ? ant.MEDIDA : '', MARCA_FAB: ant ? ant.MARCA_FAB : '', OBSERVACIONES: '', TRABAJO: ant ? ant.TRABAJO : 'RECAPADO', DIBUJO: ant ? ant.DIBUJO || '' : '' }; }
 // Dibujo de la banda según el tipo de cubierta (05/11/2026, Anibal): camión lisa/mixta/taco, camioneta HT/AT/MT, auto…
 var PC_DIB_TIPO = { CAMION: ['LISA', 'MIXTA', 'TACO'], COLECTIVO: ['LISA', 'MIXTA', 'TACO'], CAMIONETA: ['HT', 'AT', 'MT'], AUTO: ['TURISMO', 'ALTO RENDIMIENTO', 'RUN FLAT'] };
-function pcDibOpts(tipo, v) { var l = PC_DIB_TIPO[String(tipo || '').toUpperCase()] || []; if (v && l.indexOf(v) === -1) l = l.concat([v]); return '<option value="">' + (l.length ? '— elegí —' : '—') + '</option>' + l.map(function(x) { return '<option' + (x === v ? ' selected' : '') + '>' + x + '</option>'; }).join(''); }
+// 22/12/2026: a los dibujos fijos se suman los que ya se usaron en cascos de ese tipo (los agregados con el ＋)
+function pcDibLista(tipo) {
+  var T = String(tipo || '').toUpperCase(), l = (PC_DIB_TIPO[T] || []).slice(); if (!T) return l;
+  [].concat((PC_.d && PC_.d.cascos) || [], (PC_.d && PC_.d.cubiertas) || [], PC_.kf || []).forEach(function(k) { var x = String(k.DIBUJO || '').toUpperCase().trim(); if (x && String(k.TIPO || '').toUpperCase() === T && l.indexOf(x) === -1) l.push(x); });
+  return l;
+}
+function pcDibOpts(tipo, v) { var l = pcDibLista(tipo); if (v && l.indexOf(v) === -1) l = l.concat([v]); return '<option value="">' + (l.length ? '— elegí —' : '—') + '</option>' + l.map(function(x) { return '<option' + (x === v ? ' selected' : '') + '>' + x + '</option>'; }).join(''); }
 // Cuántas cubiertas esperan para entrar a la línea (para saber cuándo se completa una carga del autoclave)
 function pcAvisoLinea() {
   var d = PC_.d, esp = d.cubiertas.filter(function(c) { return c.ESTADO === 'EN_ESPERA'; });
@@ -15714,6 +15720,42 @@ async function pcAltaTrabajoOk(i) {
     f.TRABAJO = v; toast('Agregado: ' + v + ' ✓', 'g'); pcAltaTrabajoCerrar(); pcCascos();
   } catch (e) { toast(e.message, 'r2'); } finally { b.disabled = false; }
 }
+// 22/12/2026: ＋ al lado de Tipo y de Dibujo en la orden de trabajo. El tipo queda en la misma tabla que Recetas → parámetros; si estaba inactivo, se vuelve a activar.
+function pcAltaTipo() {
+  var lin = (PC_.d.lineas || []).filter(function(l) { return l.ACTIVO != 0; });
+  showModal('<div class="mh"><span class="mt">Tipo nuevo</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2">' +
+    '<div class="tdim mb2" style="font-size:12px">Queda en la lista de tipos para todas las órdenes. Para que el casco entre a la línea, el trabajo necesita receta para su tipo y medida.</div>' +
+    '<div class="fg"><label class="fl">Tipo</label><input class="fi" id="pc-atp-v" style="text-transform:uppercase" placeholder="Ej.: AUTO"/></div>' +
+    '<div class="fg"><label class="fl">Línea donde se trabaja</label><select class="fs" id="pc-atp-l"><option value="">— elegí —</option>' + lin.map(function(l) { return '<option>' + pcEsc(l.LINEA) + '</option>'; }).join('') + '</select></div>' +
+    '<button class="btn btn-p mt3" id="pc-atp-ok" onclick="pcAltaTipoOk()"><i class="fas fa-save"></i> Agregar y usar</button></div>');
+  setTimeout(function() { var e = $id('pc-atp-v'); if (e) e.focus(); }, 50);
+}
+async function pcAltaTipoOk() {
+  var v = String($v('pc-atp-v') || '').trim().replace(/\s+/g, ' ').toUpperCase(), l = $v('pc-atp-l'); if (!v) { toast('Escribí el tipo', 'r2'); return; }
+  var ya = (PC_.d.tipos || []).filter(function(x) { return String(x.TIPO).toUpperCase() === v; })[0];
+  var usar = function(txt) { var e = PC_.ke; if (e.TIPO !== v) { e.TIPO = v; e.MEDIDA = ''; e.DIBUJO = ''; } toast(txt + v + ' ✓', 'g'); closeModal(); pcCascos(); };
+  if (ya && ya.ACTIVO != 0) { usar('Ya existía: '); return; }
+  if (ya) l = ya.LINEA; else if (!l) { toast('Elegí la línea donde se trabaja', 'r2'); return; }
+  var b = $id('pc-atp-ok'); b.disabled = true;
+  try {
+    var r = await gsRun('gsREC_GuardarParam', 'm_tipos_cubierta', { TIPO: v, LINEA: l, ACTIVO: 1 });
+    if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r2'); return; }
+    if (ya) ya.ACTIVO = 1; else (PC_.d.tipos = PC_.d.tipos || []).push({ TIPO: v, LINEA: l, ACTIVO: 1 });
+    usar('Agregado: ');
+  } catch (e) { toast(e.message, 'r2'); } finally { b.disabled = false; }
+}
+function pcAltaDibujo() {
+  var f = PC_.ke || {}; if (!f.TIPO) { toast('Elegí primero el tipo de cubierta', 'r2'); return; }
+  showModal('<div class="mh"><span class="mt">Dibujo nuevo</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2">' +
+    '<div class="tdim mb2" style="font-size:12px">Tipo ' + pcEsc(f.TIPO) + '. Queda en la lista de dibujos de ese tipo al grabar la orden.</div>' +
+    '<div class="fg"><label class="fl">Dibujo</label><input class="fi" id="pc-adb-v" maxlength="30" style="text-transform:uppercase"/></div>' +
+    '<button class="btn btn-p mt3" onclick="pcAltaDibujoOk()"><i class="fas fa-save"></i> Agregar y usar</button></div>');
+  setTimeout(function() { var e = $id('pc-adb-v'); if (e) e.focus(); }, 50);
+}
+function pcAltaDibujoOk() {
+  var v = String($v('pc-adb-v') || '').trim().replace(/\s+/g, ' ').toUpperCase(); if (!v) { toast('Escribí el dibujo', 'r2'); return; }
+  PC_.ke.DIBUJO = v; toast('Dibujo: ' + v + ' ✓', 'g'); closeModal(); pcCasFilas();
+}
 function pcAltaRapida(que, i) {
   var f = (i < 0 ? PC_.ke : PC_.kf[i]) || {}, med = que === 'MEDIDA';
   if (med && !f.TIPO) { toast('Elegí primero el tipo de cubierta del renglón', 'r2'); return; }
@@ -15746,16 +15788,16 @@ function pcCasFilas() {
   PC_.kf.push(f); pcCasAuto(); var mkSig = f._MK; PC_.kf.pop(); pcCasAuto(); if (ed && PC_.kf[PC_.kedit]) mkSig = PC_.kf[PC_.kedit]._MK;
   var optT = '<option value="">— sin orden —</option>' + d.trabajos.filter(function(x) { return x.ACTIVO != 0; }).map(function(x) { return '<option' + (x.TRABAJO === f.TRABAJO ? ' selected' : '') + '>' + pcEsc(x.TRABAJO) + '</option>'; }).join('');
   var optTipo = '<option value="">— elegí —</option>' + d.tipos.filter(function(x) { return x.ACTIVO != 0; }).map(function(x) { return '<option' + (x.TIPO === f.TIPO ? ' selected' : '') + '>' + pcEsc(x.TIPO) + '</option>'; }).join('');
-  var dibOk = (PC_DIB_TIPO[String(f.TIPO || '').toUpperCase()] || []).length;
+  var dibOk = pcDibLista(f.TIPO).length || (f.TIPO && f.DIBUJO);
   var fg = function(lab, html, extra) { return '<div class="fg" style="margin:0;' + (extra || '') + '"><label class="fl">' + lab + '</label>' + html + '</div>'; };
   var h = '<div style="border:2px solid ' + (ed ? '#f59e0b' : '#2563eb') + ';border-radius:12px;padding:12px;background:' + (ed ? '#fffbeb' : '#f8fbff') + ';margin:6px 0 12px">' +
     '<div class="flex" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px"><b style="font-size:14px">' + (ed ? '✏ Corrigiendo el casco ' + (PC_.kedit + 1) : '＋ Casco ' + (PC_.kf.length + 1)) + '</b>' +
     '<span style="font-size:13px">Marca grabada: <b class="mono" style="font-size:15px">' + (mkSig ? pcEsc(mkSig) : '<span class="tdim" style="font-weight:400">elegí el cliente</span>') + '</b></span></div>' +
     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">' +
-    fg('Tipo *', '<select class="fs" id="pc-ke-TIPO">' + optTipo + '</select>') +
+    fg('Tipo *', '<div class="pc-celda"><select class="fs" id="pc-ke-TIPO">' + optTipo + '</select><button class="btn btn-s btn-xs" title="Tipo nuevo" onclick="pcAltaTipo()">＋</button></div>') +
     fg('Medida *', '<div class="pc-celda"><input class="fi" id="pc-ke-MEDIDA" list="' + (f.TIPO ? pcMedKey(f.TIPO) : 'pc-medidas') + '" value="' + pcEsc(f.MEDIDA) + '" placeholder="' + (f.TIPO ? 'Escribí o elegí' : 'Elegí el tipo') + '"/><button class="btn btn-s btn-xs" title="Medida nueva" onclick="pcAltaRapida(\'MEDIDA\',-1)">＋</button></div>') +
     fg('Marca', '<div class="pc-celda"><input class="fi" id="pc-ke-MARCA_FAB" list="pc-fabricantes" value="' + pcEsc(f.MARCA_FAB) + '" style="text-transform:uppercase"/><button class="btn btn-s btn-xs" title="Marca nueva" onclick="pcAltaRapida(\'MARCA\',-1)">＋</button></div>') +
-    fg('Dibujo', '<select class="fs" id="pc-ke-DIBUJO"' + (dibOk ? '' : ' disabled title="Elegí el tipo"') + '>' + pcDibOpts(f.TIPO, f.DIBUJO) + '</select>') +
+    fg('Dibujo', '<div class="pc-celda"><select class="fs" id="pc-ke-DIBUJO"' + (dibOk ? '' : ' disabled title="Elegí el tipo"') + '>' + pcDibOpts(f.TIPO, f.DIBUJO) + '</select><button class="btn btn-s btn-xs" title="Dibujo nuevo" onclick="pcAltaDibujo()">＋</button></div>') +
     fg('Trabajo', '<div class="pc-celda"><select class="fs" id="pc-ke-TRABAJO">' + (f.TIPO && f.MEDIDA ? pcTrabOpts(f.TIPO, f.MEDIDA, f.TRABAJO, f.MARCA_FAB).replace('— elegí —', '— sin orden —') : optT) + '</select><button class="btn btn-s btn-xs" title="Trabajo nuevo" onclick="pcAltaTrabajo(-1)">＋</button></div>') +
     fg('DOT (si la cubierta lo trae)', '<input class="fi" id="pc-ke-DOT" value="' + pcEsc(f.DOT) + '" placeholder="Si no tiene, vacío" style="text-transform:uppercase"/>') +
     fg('Observaciones', '<input class="fi" id="pc-ke-OBSERVACIONES" value="' + pcEsc(f.OBSERVACIONES) + '"/>', 'grid-column:span 2') +
@@ -15773,7 +15815,7 @@ function pcCasFilas() {
     el.addEventListener('input', function() { PC_.ke[k] = this.value; });
     el.addEventListener('change', function() { var e = PC_.ke; e[k] = this.value;
       if (k === 'MEDIDA' && this.value.trim()) { if (!e.TIPO) { toast('Primero elegí el tipo', 'r2'); e.MEDIDA = ''; } else if (!pcMedDeTipo(e.TIPO, this.value)) { toast('La medida ' + this.value.toUpperCase() + ' no es de ' + (pcLineaDeTipo(e.TIPO) || e.TIPO).toLowerCase() + '. Si es nueva, agregala con el ＋', 'r2'); e.MEDIDA = ''; } }
-      if (k === 'TIPO') { if (e.MEDIDA && !pcMedDeTipo(e.TIPO, e.MEDIDA)) e.MEDIDA = ''; if (e.DIBUJO && (PC_DIB_TIPO[String(e.TIPO).toUpperCase()] || []).indexOf(e.DIBUJO) === -1) e.DIBUJO = ''; }
+      if (k === 'TIPO') { if (e.MEDIDA && !pcMedDeTipo(e.TIPO, e.MEDIDA)) e.MEDIDA = ''; if (e.DIBUJO && pcDibLista(e.TIPO).indexOf(e.DIBUJO) === -1) e.DIBUJO = ''; }
       if (k === 'TIPO' || k === 'MEDIDA' || k === 'MARCA_FAB') pcCasFilasLuego(); });
     if (k === 'DOT' || k === 'OBSERVACIONES') el.addEventListener('keydown', function(ev) { if (ev.key === 'Enter') { ev.preventDefault(); PC_.ke[k] = this.value; pcCasAgregar(); } });
   });
