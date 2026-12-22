@@ -4049,7 +4049,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612221109';
+var EMA_BUILD = '202612221542';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -6578,8 +6578,8 @@ async function vbGenerarRemito(id) {
       '<div class="mt2"><button class="btn btn-p btn-sm" onclick="fcMarcar(' + r.ID_VENTA + ')"><i class="fas fa-layer-group"></i> Marcar como factura a cuenta</button></div>' : '') +
     ((r.LIBRES || []).length ? '<div class="sec-div mt2">REMITOS DE ' + vEsc(r.CLIENTE) + ' SIN FACTURA ASOCIADA</div>' + r.LIBRES.map(function(x) { return '<div class="flex jb" style="font-size:13px;align-items:center;gap:8px;padding:2px 0"><span><b>' + vEsc(x.NRO) + '</b> · ' + fmtD(x.FECHA) + ' · ' + (x.ORIGEN === 'PRODUCCION' ? 'producción' : 'mercadería') + ' · ' + x.UNIDADES + ' u. · ' + vEsc(x.ESTADO.toLowerCase()) + '</span><button class="btn btn-xs btn-p" onclick="vrpAsociar(' + x.ID_REMITO + ', \'' + vEsc(x.NRO) + '\')"><i class="fas fa-link"></i> Asociar a esta factura</button></div>'; }).join('') : '') +
     '<div class="sec-div mt2">MERCADERÍA DE LA FACTURA</div>' +
-    (r.ITEMS.length ? '<div class="tw"><table style="font-size:13px"><thead><tr><th>Artículo</th><th class="tr">Facturado</th><th class="tr">Entregado</th><th class="tr">Falta</th><th class="tr">Entregar ahora</th></tr></thead><tbody>' +
-      r.ITEMS.map(function(i, k) { return '<tr><td>' + vEsc(i.NOMBRE) + '</td><td class="mono tr">' + i.FACT + '</td><td class="mono tr">' + i.ENTR + '</td><td class="mono tr" style="font-weight:700;color:' + (i.PEND > 0 ? 'var(--warn)' : 'var(--success)') + '">' + i.PEND + '</td>' +
+    (r.ITEMS.length ? '<div class="tw"><table style="font-size:13px"><thead><tr><th>Artículo</th><th class="tr">Stock</th><th class="tr">Facturado</th><th class="tr">Entregado</th><th class="tr">Falta</th><th class="tr">Entregar ahora</th></tr></thead><tbody>' +
+      r.ITEMS.map(function(i, k) { return '<tr><td>' + vEsc(i.NOMBRE) + '</td><td class="mono tr">' + vrStockTxt(i.ID_ARTICULO, i.PEND) + '</td><td class="mono tr">' + i.FACT + '</td><td class="mono tr">' + i.ENTR + '</td><td class="mono tr" style="font-weight:700;color:' + (i.PEND > 0 ? 'var(--warn)' : 'var(--success)') + '">' + i.PEND + '</td>' +
         '<td class="tr">' + (i.PEND > 0 ? '<input class="fi tr vrp-q" data-k="' + k + '" type="number" min="0" max="' + i.PEND + '" step="1" value="' + i.PEND + '" style="width:90px"/>' : '<span class="tdim">completo</span>') + '</td></tr>'; }).join('') + '</tbody></table></div>'
       : '<div class="tdim" style="font-size:13px">La factura no tiene mercadería para entregar con remito (solo servicios).</div>') +
     (hayPend ? '<div class="fr mt3"><div class="fg" style="max-width:170px"><label class="fl">Fecha de entrega</label><input id="vrp-fecha" class="fi" type="date" value="' + fechaISO(new Date()) + '"/></div><div class="fg"><label class="fl">Observación</label><input id="vrp-obs" class="fi" placeholder="Opcional"/></div></div>' +
@@ -7448,6 +7448,7 @@ function vrlTabla() {
         (!an ? '<button class="btn btn-xs btn-s" title="Imprimir remito" onclick="vrImprimir(' + x.ID_REMITO + ')"><i class="fas fa-print"></i></button> ' : '') +
         (!an && !x.FOTO_FIRMA ? '<button class="btn btn-xs btn-s" title="Cargar foto del remito firmado" onclick="vrFoto(' + x.ID_REMITO + ')"><i class="fas fa-camera"></i></button> ' : '') +
         (x.FOTO_FIRMA ? '<button class="btn btn-xs btn-s" title="Ver remito firmado" onclick="asVerImg(' + Number(x.FOTO_FIRMA) + ',\'Remito ' + vEsc(x.NRO) + '\')"><i class="fas fa-image"></i></button> ' : '') +
+        (x.EDITABLE && tienePermiso('VENTAS', 'EDITAR') ? '<button class="btn btn-xs btn-p" title="Editar las cantidades" onclick="vrEditar(' + x.ID_REMITO + ')"><i class="fas fa-pen"></i> Editar</button> ' : '') +
         (e === 'SIN' ? '<button class="btn btn-xs btn-g" title="Facturar los remitos de este cliente" onclick="vbNuevoDesdeRem(\'' + x.ID_CLIENTE + '\')"><i class="fas fa-file-invoice"></i></button> ' : '') +
         (!an && !x.FACTURA && x.ORIGEN !== 'PRODUCCION' ? '<button class="btn btn-xs btn-d" title="Anular (la mercadería vuelve al stock)" onclick="vrAnular(' + x.ID_REMITO + ',\'' + vEsc(x.NRO) + '\')"><i class="fas fa-ban"></i></button>' : '');
       return '<tr' + (an ? ' style="opacity:.55"' : '') + '><td class="mono" style="font-size:12px">' + vrFecha(x.FECHA) + '</td><td class="mono" style="font-size:12px"><b>' + vEsc(x.NRO) + '</b></td>' +
@@ -7544,13 +7545,20 @@ function vrAgregar() {
   VR_.rem.ITEMS.push({ ID_ARTICULO: a.ID, NOMBRE: a.NOMBRE, CODIGO: a.CODIGO, CANT: cant, DIBUJO: vv === 'DIB_COBRA' || vv === 'DIB_NO' ? 1 : 0, SIN_CARGO: vv === 'DIB_NO' || vv === 'SC' ? 1 : 0 });
   $id('vr-art').value = ''; $id('vr-cant').value = 1; $id('vr-venta').value = 'NORMAL'; vrPintarItems(); $id('vr-art').focus();
 }
+// Stock que hay ahora de un artículo (22/12/2026): solo se muestra en pantalla al armar el remito; no se guarda ni se imprime
+function vrStockTxt(idArt, pide) {
+  var a = (_VTA && _VTA.ARTICULOS || []).filter(function(x) { return String(x.ID) === String(idArt); })[0];
+  if (!a) return '<span class="tdim">—</span>';
+  var n = Number(a.STOCK) || 0;
+  return '<span class="tdim" style="font-size:11px">hay </span><b style="color:' + (n < Number(pide || 0) ? 'var(--danger,#b91c1c)' : 'var(--success)') + '">' + n + '</b>';
+}
 function vrPintarItems() {
   var el = $id('vr-items'); if (!el) return;
-  el.innerHTML = VR_.rem.ITEMS.length ? '<div class="tw tw-cards"><table><thead><tr><th>Código</th><th>Producto</th><th class="tr">Cant.</th><th></th></tr></thead><tbody>' + VR_.rem.ITEMS.map(function(i, k) {
+  el.innerHTML = VR_.rem.ITEMS.length ? '<div class="tw tw-cards"><table><thead><tr><th>Código</th><th>Producto</th><th class="tr">Stock</th><th class="tr">Cant.</th><th></th></tr></thead><tbody>' + VR_.rem.ITEMS.map(function(i, k) {
     var us = vrUnidadesDe(i.ID_ARTICULO), elige = us.length ? '<div style="margin-top:6px;font-size:12px"><b>¿Cuál sale?</b> <span class="tdim">(elegí ' + i.CANT + ' por la marca grabada; si no elegís, salen las más viejas)</span>' +
       us.map(function(u) { var on = (i.MARCAS || []).indexOf(u.MARCA) !== -1; return '<label style="display:flex;gap:6px;align-items:flex-start;margin-top:3px;cursor:pointer"><input type="checkbox"' + (on ? ' checked' : '') + ' onchange="vrMarcaTog(' + k + ',\'' + vEsc(u.MARCA) + '\',this.checked)"/><span><b class="mono">' + vEsc(u.MARCA) + '</b> · ' + (u.DOT ? 'DOT ' + vEsc(u.DOT) : 'sin DOT') + ' · <span class="tdim">' + vEsc(u.ORIGEN) + (u.FALTA_COSTO ? ' · <b style="color:#b91c1c">FALTA COSTO del casco</b>' : '') + '</span></span></label>'; }).join('') +
       ((i.MARCAS || []).length && i.MARCAS.length !== i.CANT ? '<div style="color:#b91c1c;font-weight:700;margin-top:3px">Elegiste ' + i.MARCAS.length + ' de ' + i.CANT + '</div>' : '') + '</div>' : '';
-    return '<tr><td class="mono">' + vEsc(i.CODIGO || '') + '</td><td>' + vEsc(i.NOMBRE) + vMarcaVenta(i.DIBUJO, i.SIN_CARGO) + elige + '</td><td class="tr">' + i.CANT + '</td><td><button class="btn btn-s btn-sm" onclick="VR_.rem.ITEMS.splice(' + k + ',1);vrPintarItems()">Quitar</button></td></tr>'; }).join('') + '</tbody></table></div>'
+    return '<tr><td class="mono">' + vEsc(i.CODIGO || '') + '</td><td>' + vEsc(i.NOMBRE) + vMarcaVenta(i.DIBUJO, i.SIN_CARGO) + elige + '</td><td class="tr mono">' + vrStockTxt(i.ID_ARTICULO, VR_.rem.ITEMS.reduce(function(s, z) { return s + (String(z.ID_ARTICULO) === String(i.ID_ARTICULO) ? Number(z.CANT) : 0); }, 0)) + '</td><td class="tr">' + i.CANT + '</td><td><button class="btn btn-s btn-sm" onclick="VR_.rem.ITEMS.splice(' + k + ',1);vrPintarItems()">Quitar</button></td></tr>'; }).join('') + '</tbody></table></div>'
     : '<div class="tdim" style="font-size:13px">Todavía no agregaste productos.</div>';
 }
 async function vrGrabar() {
@@ -7563,6 +7571,30 @@ async function vrGrabar() {
     var r = await gsRun('gsFP_RemitoVenta', { ID_CLIENTE: cli, OBS: $v('vr-obs'), ITEMS: VR_.rem.ITEMS.map(function(i) { return { ID_ARTICULO: i.ID_ARTICULO, CANT: i.CANT, DIBUJO: i.DIBUJO || 0, SIN_CARGO: i.SIN_CARGO || 0, MARCAS: (i.MARCAS || []).length ? i.MARCAS : undefined }; }) });
     if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r2'); b.disabled = false; return; }
     VR_.cli = cli; closeModal(); toast('Remito ' + r.NRO_REMITO + ' grabado: salió del stock', 'g');
+    if (typeof vbBorrarCache === 'function') vbBorrarCache();
+    _VTA = await gsRun('gsVTA_Datos'); vrRemitos();
+  } catch (e) { toast(e.message || e, 'r2'); b.disabled = false; }
+}
+// Editar las cantidades de un remito de venta (22/12/2026): una casilla por línea; la diferencia sale o vuelve al stock
+function vrEditar(id) {
+  var x = (VRL_.lista || []).filter(function(r) { return String(r.ID_REMITO) === String(id); })[0]; if (!x) return;
+  showModal('<div class="mh"><span class="mt">Editar cantidades · ' + vEsc(x.NRO) + '</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2">' +
+    '<div style="font-weight:700;margin-bottom:8px">' + vEsc(x.CLIENTE) + '</div><div class="tdim" style="font-size:12px;margin-bottom:8px">Las cantidades van en unidades, no en cajas. La diferencia sale o vuelve al stock.</div>' +
+    '<div class="tw"><table><thead><tr><th>Código</th><th>Producto</th><th class="tr">Stock</th><th class="tr">Cant.</th></tr></thead><tbody>' + x.ITEMS.map(function(i, k) {
+      return '<tr><td class="mono">' + vEsc(i.CODIGO || '') + '</td><td>' + vEsc(i.NOMBRE) + '</td><td class="tr mono">' + vrStockTxt(i.ID_ARTICULO, 0) + '</td><td class="tr"><input class="fi mono" id="vre-' + k + '" type="number" min="1" step="1" inputmode="numeric" style="width:90px;text-align:right" value="' + vEsc(i.CANT) + '"></td></tr>'; }).join('') + '</tbody></table></div>' +
+    (x.FACTURA ? '<div class="al al-y" style="margin-top:10px">Este remito está en una factura en carga: ahí también cambian las cantidades. Si la tenés abierta, cerrala y volvé a abrirla.</div>' : '') +
+    '</div><div class="mf"><button class="btn btn-s" onclick="closeModal()">Cancelar</button><button class="btn btn-p" id="vre-ok" onclick="vrEditarOk(' + x.ID_REMITO + ')"><i class="fas fa-save"></i> Guardar cantidades</button></div>', 'md-lg');
+}
+async function vrEditarOk(id) {
+  var x = (VRL_.lista || []).filter(function(r) { return String(r.ID_REMITO) === String(id); })[0]; if (!x) return;
+  var its = x.ITEMS.map(function(i, k) { return { ID_DET: i.ID_DET, ANTES: i.CANT, CANT: Number($v('vre-' + k)), NOMBRE: i.NOMBRE }; });
+  var mal = its.filter(function(i) { return !(i.CANT > 0) || i.CANT !== Math.round(i.CANT); })[0]; if (mal) { toast('Cantidad no válida en ' + mal.NOMBRE, 'r2'); return; }
+  its = its.filter(function(i) { return i.CANT !== Number(i.ANTES); }); if (!its.length) { toast('No cambiaste ninguna cantidad', 'r2'); return; }
+  var b = $id('vre-ok'); b.disabled = true;
+  try {
+    var r = await gsRun('gsFP_RemitoVentaEditar', id, its.map(function(i) { return { ID_DET: i.ID_DET, ANTES: i.ANTES, CANT: i.CANT }; }));
+    if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r2'); b.disabled = false; return; }
+    closeModal(); toast('Remito ' + r.NRO_REMITO + ' corregido. Volvé a imprimirlo.', 'g');
     if (typeof vbBorrarCache === 'function') vbBorrarCache();
     _VTA = await gsRun('gsVTA_Datos'); vrRemitos();
   } catch (e) { toast(e.message || e, 'r2'); b.disabled = false; }
