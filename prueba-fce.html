@@ -48,7 +48,7 @@
   meta('apple-mobile-web-app-title', 'Vulcan Estaciones'); meta('apple-mobile-web-app-capable', 'yes'); meta('mobile-web-app-capable', 'yes'); meta('theme-color', '#0f172a');
 })();
 </script>
-<title>PRUEBA factura de crédito — EMA</title>
+<title>EMA — Guerrero Neumáticos</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
 <script>
 // Generador de QR (qrcode-generator 1.4.4, Kazuhiko Arase, licencia MIT) — para las etiquetas de Cargar stock
@@ -6637,7 +6637,7 @@ function vbCliCambio() {
     (t === 'FACTURA' ? ' · corresponde <b>factura ' + c.LETRA + '</b>' + (c.FCE && c.LETRA === 'A' ? ' · <b>empresa grande</b> (factura de crédito desde el mínimo)' : '') : '') + '<br>Debe: <b>' + fmt((_VTA.VENTAS || []).filter(function(v) { return String(v.CLIENTE) === String(c.ID_CLIENTE) && v.ESTADO !== 'ANULADA'; }).reduce(function(s, v) { return s + v.SALDO; }, 0)) + '</b></div>';
   var fw = $id('vb-fce-w');
   if (fw) { var esF = !!(c && c.FCE && c.LETRA === 'A' && t === 'FACTURA'), bf = (VB_.bor && VB_.bor.FCE) || {}; fw.style.display = esF ? '' : 'none';
-    if (esF) $id('vb-fce-txt').innerHTML = (bf.ES_FACTURA ? '<b>Este comprobante sale como FACTURA DE CRÉDITO ELECTRÓNICA MiPyME</b> (ARCA código 201)' : '<b>' + vEsc(c.NOMBRE) + '</b> es empresa grande: si el total llega a ' + (bf.MIN ? fmt(bf.MIN) : 'el mínimo') + ', la factura sale como <b>factura de crédito</b> (ARCA código 201)') + ', con el CBU de Vulcan y la fecha de vencimiento del pago. El cliente la acepta o la rechaza en ARCA.'; }
+    if (esF) $id('vb-fce-txt').innerHTML = (bf.ES_FACTURA ? '<b>Este comprobante sale como FACTURA DE CRÉDITO ELECTRÓNICA MiPyME</b> (ARCA código 201)' : '<b>' + vEsc(c.NOMBRE) + '</b> es empresa grande: si el total llega ' + (bf.MIN ? 'a ' + fmt(bf.MIN) : 'al mínimo de ARCA para la factura de crédito') + ', la factura sale como <b>factura de crédito</b> (ARCA código 201)') + ', con el CBU de Vulcan y la fecha de vencimiento del pago. El cliente la acepta o la rechaza en ARCA.'; }
   var o = $id('vb-nc-origen');
   if (o) {
     var b = VB_.bor, esND = $v('vb-tipo') === 'ND', vs = c ? (_VTA.VENTAS || []).filter(function(v) { return String(v.CLIENTE) === String(c.ID_CLIENTE) && v.ESTADO !== 'ANULADA' && (esND ? /^(FACTURA_|FCE_A$)/.test(v.TIPO_COMP) : v.TIPO_COMP.indexOf('NC') !== 0 && v.TIPO_COMP.indexOf('ND') !== 0); }) : [];
