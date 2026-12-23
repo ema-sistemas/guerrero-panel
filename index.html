@@ -4060,7 +4060,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612231352';
+var EMA_BUILD = '202612231623';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -10700,7 +10700,7 @@ function cobrTotales() {
   var ap = cobrAplica(), ta = vR2(ap.reduce(function(s, a) { return s + a.IMPORTE; }, 0)), tf = vR2(_cobFormas.reduce(function(s, f) { return s + vNum(f.IMPORTE); }, 0)), d = vR2(tf - ta);
   // 04/12/2026: centavos (hasta $1) = redondeo; si paga de más, el resto queda a favor del cliente
   box.innerHTML = '<div class="flex jb"><span>Se cobra de comprobantes</span><b class="mono">' + fmt(ta) + '</b></div><div class="flex jb"><span>Formas de cobro</span><b class="mono">' + fmt(tf) + '</b></div>' +
-    (d > 0.005 && tf > 0 ? '<div class="flex jb" style="color:var(--success);font-weight:700"><span>Queda a favor del cliente (a cuenta)</span><b class="mono">' + fmt(d) + '</b></div>' :
+    (ap.length && d > 0.005 && d <= 1.005 ? '<div class="flex jb" style="color:var(--warn)"><span>Redondeo (se graba igual)</span><b class="mono">' + fmt(-d) + '</b></div>' : d > 0.005 && tf > 0 ? '<div class="flex jb" style="color:var(--success);font-weight:700"><span>Queda a favor del cliente (a cuenta)</span><b class="mono">' + fmt(d) + '</b></div>' :
      d < -1.005 ? '<div class="flex jb" style="color:var(--danger);font-weight:700"><span>Faltan</span><b class="mono">' + fmt(-d) + '</b></div>' :
      d < -0.005 ? '<div class="flex jb" style="color:var(--warn)"><span>Redondeo (se graba igual)</span><b class="mono">' + fmt(-d) + '</b></div>' :
      (ta > 0 ? '<div style="color:var(--success);font-weight:700">✓ Cuadra</div>' : '')) +
@@ -10716,7 +10716,7 @@ async function cobrGuardar() {
   try {
     var r = await gsRun('gsCOB_Grabar', { FECHA: $v('cobr-fecha'), ID_CLIENTE: $v('cobr-cli'), OBS: $v('cobr-obs'), APLICA: ap.map(function(a) { return { ID_VENTA: a.ID_VENTA, IMPORTE: a.IMPORTE }; }), FORMAS: cobFormasEnviar(_cobFormas) });
     if (!r || !r.ok) { toast((r && r.error) || 'No se pudo grabar', 'r2'); if (b) { b.disabled = false; b.innerHTML = '<i class="fas fa-check"></i> Confirmar cobro'; } return; }
-    toast('Cobro ' + r.NRO_COBRO + ' — ' + fmt(r.TOTAL) + ' ✓' + (r.A_CUENTA > 0 ? ' · ' + fmt(r.A_CUENTA) + ' quedan a favor del cliente' : '') + (r.REDONDEO > 0 ? ' · redondeo ' + fmt(r.REDONDEO) : ''), 'g');
+    toast('Cobro ' + r.NRO_COBRO + ' — ' + fmt(r.TOTAL) + ' ✓' + (r.A_CUENTA > 0 ? ' · ' + fmt(r.A_CUENTA) + ' quedan a favor del cliente' : '') + (r.REDONDEO ? ' · redondeo ' + fmt(r.REDONDEO) : ''), 'g');
     if (typeof _mcDel === 'function') ['ventas_enc', 'cobros_enc', 'cta_cte_clientes', 'movimientos_caja', 'cheques'].forEach(function(s) { _mcDel(s); });
     closeModal(); renderCobranzas();
   } catch (e) { toast('Error: ' + (e.message || e), 'r2'); if (b) { b.disabled = false; b.innerHTML = '<i class="fas fa-check"></i> Confirmar cobro'; } }
@@ -11515,7 +11515,7 @@ function opProvNom(id) {
   var p = (_OP && _OP.PROVEEDORES || []).filter(function(x) { return String(x.ID_PROVEEDOR) === String(id); })[0];
   return p ? p.PROVEEDOR : String(id || '');
 }
-var OP_FORMA_TXT = { EFECTIVO: 'Efectivo', TRANSFERENCIA: 'Transferencia', CHEQUE_TERCERO: 'Cheque de tercero', CHEQUE_PROPIO: 'Cheque propio', SISTEMA_ANTERIOR: 'Pago del sistema anterior', SALDO_A_FAVOR: 'Saldo a favor del proveedor' };
+var OP_FORMA_TXT = { EFECTIVO: 'Efectivo', TRANSFERENCIA: 'Transferencia', CHEQUE_TERCERO: 'Cheque de tercero', CHEQUE_PROPIO: 'Cheque propio', SISTEMA_ANTERIOR: 'Pago del sistema anterior', SALDO_A_FAVOR: 'Saldo a favor del proveedor', REDONDEO: 'Redondeo' };
 
 // 11/12/2026: pantalla con el formato estándar — arriba filtros y «+ Nueva orden de pago», abajo una grilla con las acciones de cada renglón.
 // «Mostrar» elige la lista: órdenes de pago hechas, facturas de proveedores por pagar o saldo a favor con proveedores.
@@ -11699,7 +11699,7 @@ function opPintarFormas() {
     var sel = function(v) { return f.FORMA === v ? ' selected' : ''; };
     var h = '<div style="border:1.5px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px">' +
       '<div class="fr"><div class="fg"><label class="fl">Forma</label><select id="opf-FORMA-' + i + '" class="fs" onchange="opFormaCambio(' + i + ')">' +
-      Object.keys(OP_FORMA_TXT).map(function(k) { return '<option value="' + k + '"' + sel(k) + '>' + OP_FORMA_TXT[k] + '</option>'; }).join('') + '</select></div>';
+      Object.keys(OP_FORMA_TXT).filter(function(k) { return k !== 'REDONDEO'; }).map(function(k) { return '<option value="' + k + '"' + sel(k) + '>' + OP_FORMA_TXT[k] + '</option>'; }).join('') + '</select></div>';
     if (f.FORMA === 'CHEQUE_TERCERO') {
       var chs = (_OP.CHEQUES || []);
       h += '<div class="fg" style="flex:2"><label class="fl">Cheque en cartera</label><div style="display:flex;gap:6px" class="mb1"><input class="fi" id="opf-qn-' + i + '" style="width:120px" placeholder="N° de cheque" oninput="opChqBuscar(' + i + ')"/><input class="fi" id="opf-q-' + i + '" placeholder="Cliente, banco, importe, fecha…" oninput="opChqBuscar(' + i + ')"/></div><select id="opf-ID_CHEQUE-' + i + '" class="fs" onchange="opFormaCambio(' + i + ')"><option value="">' + (chs.length ? '— Elegir —' : 'No hay cheques de terceros en cartera') + '</option>' +
@@ -11755,7 +11755,7 @@ function opTotales() {
   box.innerHTML = '<div class="flex jb"><span>Se paga de facturas</span><b class="mono">' + fmt(totAp) + '</b></div>' +
     (aCta > 0 ? '<div class="flex jb"><span>Pago a cuenta</span><b class="mono">' + fmt(aCta) + '</b></div>' : '') +
     '<div class="flex jb"><span>Formas de pago</span><b class="mono">' + fmt(totF) + '</b></div>' +
-    (Math.abs(dif) > 0.01 ? '<div class="flex jb" style="color:var(--danger)"><span>Diferencia</span><b class="mono">' + fmt(dif) + '</b></div><div class="tdim" style="font-size:11px">Tienen que ser iguales para confirmar.</div>' : (totAp + aCta > 0 ? '<div style="color:var(--success);font-weight:700">✓ Cuadra</div>' : '')) +
+    (ap.length && Math.abs(dif) > 0.005 && Math.abs(dif) <= 1.005 ? '<div class="flex jb" style="color:var(--warn)"><span>Redondeo (se graba igual)</span><b class="mono">' + fmt(-dif) + '</b></div>' : Math.abs(dif) > 0.01 ? '<div class="flex jb" style="color:var(--danger)"><span>Diferencia</span><b class="mono">' + fmt(dif) + '</b></div><div class="tdim" style="font-size:11px">Tienen que ser iguales para confirmar.</div>' : (totAp + aCta > 0 ? '<div style="color:var(--success);font-weight:700">✓ Cuadra</div>' : '')) +
     (favUsa > favHay + 0.005 ? '<div style="color:var(--danger);font-size:12px">El proveedor tiene ' + fmt(favHay) + ' de saldo a favor.</div>' : '') +
     (excede.length ? '<div style="color:var(--danger);font-size:12px">Hay importes mayores a lo que debe la factura.</div>' : '');
 }
