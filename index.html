@@ -4060,7 +4060,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612231010';
+var EMA_BUILD = '202612231150';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -8133,7 +8133,7 @@ function ivacPintar() {
     '<div class="stat"><div class="stat-label">De eso, comprobantes «solo IVA»</div><div class="stat-val">' + fmt(d.SOLO_IVA.IVA) + '</div><div class="tdim" style="font-size:11px">' + d.SOLO_IVA.N + ' comprobante' + (d.SOLO_IVA.N === 1 ? '' : 's') + '</div></div>' +
     '<div class="stat"><div class="stat-label">Comprobantes</div><div class="stat-val">' + fs.length + '</div></div></div>' +
     '<div class="tw"><table style="font-size:11px"><thead><tr><th>Fecha</th><th>Tipo</th><th>Comprobante</th><th>Proveedor</th><th>CUIT</th><th class="tr">Neto 21%</th><th class="tr">IVA 21%</th><th class="tr">Neto 10,5%</th><th class="tr">IVA 10,5%</th><th class="tr">Neto 27%</th><th class="tr">IVA 27%</th><th class="tr">No grav.</th><th class="tr">Percep./otros</th><th class="tr">Total</th></tr></thead><tbody>' +
-    (fs.length ? fs.map(function(r) { return '<tr><td class="mono">' + fmtD(r.FECHA) + '</td><td>' + (r.ORIGEN === 'SOLO_IVA' ? '<span class="badge b-orange" style="font-size:9px">Solo IVA</span>' : (r.TIPO === 'COMPRA' ? 'Factura' : 'NC')) + '</td><td class="mono">' + vEsc(r.NRO) + '</td><td>' + vEsc(r.PROVEEDOR) + (r.CONCEPTO ? '<div class="tdim" style="font-size:10px">' + vEsc(r.CONCEPTO) + '</div>' : '') + '</td><td class="mono">' + vEsc(r.CUIT) + '</td>' +
+    (fs.length ? fs.map(function(r) { return '<tr><td class="mono">' + fmtD(r.FECHA) + '</td><td>' + (r.ORIGEN === 'SOLO_IVA' ? '<span class="badge b-orange" style="font-size:9px">Solo IVA</span>' : (r.TIPO === 'COMPRA' || r.ORIGEN === 'COMBUSTIBLE' || r.ORIGEN === 'GASTO' ? 'Factura' : 'NC')) + '</td><td class="mono">' + vEsc(r.NRO) + '</td><td>' + vEsc(r.PROVEEDOR) + (r.CONCEPTO ? '<div class="tdim" style="font-size:10px">' + vEsc(r.CONCEPTO) + '</div>' : '') + '</td><td class="mono">' + vEsc(r.CUIT) + '</td>' +
       c(r.NETO_21) + c(r.IVA_21) + c(r.NETO_105) + c(r.IVA_105) + c(r.NETO_27) + c(r.IVA_27) + c(r.NO_GRAVADO) + c(r.PERCEP) + '<td class="mono tr"><b>' + fmt(r.TOTAL) + '</b></td></tr>'; }).join('') : '<tr><td colspan="14" class="tc tdim" style="padding:14px">No hay comprobantes en esas fechas.</td></tr>') +
     '</tbody><tfoot><tr style="font-weight:700"><td colspan="5">TOTAL</td>' + c(t.NETO_21) + c(t.IVA_21) + c(t.NETO_105) + c(t.IVA_105) + c(t.NETO_27) + c(t.IVA_27) + c(t.NO_GRAVADO) + c(t.PERCEP) + '<td class="mono tr">' + fmt(t.TOTAL) + '</td></tr></tfoot></table></div>' +
     '<div class="tdim mt2" style="font-size:11px">Las notas de crédito restan. «Percep./otros» incluye percepciones y lo que el comprobante tiene por encima del neto + IVA (impuestos internos, sellados de seguros).</div>';
@@ -8141,7 +8141,7 @@ function ivacPintar() {
 function ivacExcel() {
   var fs = ivacFilas(); if (!fs.length) { toast('No hay comprobantes para exportar', 'w'); return; }
   xlsxExport([{ name: 'IVA Compras', headers: ['Fecha', 'Tipo', 'Comprobante', 'Proveedor', 'CUIT', 'Concepto', 'Neto 21%', 'IVA 21%', 'Neto 10,5%', 'IVA 10,5%', 'Neto 27%', 'IVA 27%', 'No gravado', 'Percep./otros', 'Total'],
-    rows: fs.map(function(r) { return [fmtD(r.FECHA), r.ORIGEN === 'SOLO_IVA' ? 'Solo IVA ' + r.TIPO.replace('SOLO IVA ', '') : (r.TIPO === 'COMPRA' ? 'Factura' : 'Nota de crédito'), r.NRO, r.PROVEEDOR, r.CUIT, r.CONCEPTO || '', r.NETO_21, r.IVA_21, r.NETO_105, r.IVA_105, r.NETO_27, r.IVA_27, r.NO_GRAVADO, r.PERCEP, r.TOTAL]; }) }],
+    rows: fs.map(function(r) { return [fmtD(r.FECHA), r.ORIGEN === 'SOLO_IVA' ? 'Solo IVA ' + r.TIPO.replace('SOLO IVA ', '') : (r.TIPO === 'COMPRA' || r.ORIGEN === 'COMBUSTIBLE' || r.ORIGEN === 'GASTO' ? 'Factura' : 'Nota de crédito'), r.NRO, r.PROVEEDOR, r.CUIT, r.CONCEPTO || '', r.NETO_21, r.IVA_21, r.NETO_105, r.IVA_105, r.NETO_27, r.IVA_27, r.NO_GRAVADO, r.PERCEP, r.TOTAL]; }) }],
     'Libro_IVA_Compras_' + IVAC_.desde + '_' + IVAC_.hasta + '.xlsx');
 }
 
@@ -16168,7 +16168,7 @@ async function pcDevolver() {
 // ── Reclamos de garantía (19/12/2026, Gustavo) ──
 // Entra la cubierta a planta: se busca por marca grabada o DOT, se mide lo que le queda a la banda (mm) contra la banda nueva
 // y sale el % y el $ de la nota de crédito sobre lo que se cobró. Si no es reclamo: remito de devolución con el motivo.
-var REC_ = { cubs: [], sel: null, lista: [] };
+var RECL_ = { cubs: [], sel: null, lista: [] };
 async function pcReclamos() {
   var h = '<div class="card mb3"><div class="card-hd"><span class="card-title">Nuevo reclamo</span></div><div class="card-body">' +
     '<div class="flex gap2" style="align-items:flex-end;flex-wrap:wrap"><div class="fg" style="min-width:260px"><label class="fl">Marca grabada o DOT de la cubierta</label><input class="fi" id="rec-q" placeholder="Ej: LOP000004 o el DOT"/></div>' +
@@ -16183,9 +16183,9 @@ async function recLista() {
   var el = $id('rec-lista'); if (!el) return;
   try {
     var r = await gsRun('gsREC_Lista'); if (!r || !r.ok) { el.innerHTML = '<div class="tc tdim" style="padding:16px">' + pcEsc((r && r.error) || 'No se pudo leer') + '</div>'; return; }
-    REC_.lista = r.RECLAMOS || [];
+    RECL_.lista = r.RECLAMOS || [];
     el.innerHTML = '<table style="font-size:12px" id="rec-t"><thead><tr><th>Fecha</th><th>Marca grabada</th><th>Cliente</th><th>Motivo</th><th class="tr">Le quedan</th><th class="tr">%</th><th class="tr">Precio cobrado</th><th class="tr">Nota de crédito</th><th>Resultado</th></tr></thead><tbody>' +
-      (REC_.lista.length ? REC_.lista.map(function(x) {
+      (RECL_.lista.length ? RECL_.lista.map(function(x) {
         return '<tr><td>' + fmtD(+x.FECHA) + '</td><td class="mono"><b>' + pcEsc(x.MARCA) + '</b></td><td>' + pcEsc(x.CLIENTE) + '</td><td style="max-width:260px">' + pcEsc(x.MOTIVO) + '</td>' +
           '<td class="tr mono">' + (x.MM_RESTANTE !== '' && x.MM_RESTANTE != null ? pcEsc(x.MM_RESTANTE) + ' / ' + pcEsc(x.MM_NUEVA) + ' mm' : '—') + '</td><td class="tr mono">' + (x.PCT !== '' && x.PCT != null ? String(x.PCT).replace('.', ',') + ' %' : '—') + '</td>' +
           '<td class="tr mono">' + (x.PRECIO ? fmt(x.PRECIO) : '—') + '</td><td class="tr mono">' + (x.IMPORTE_NC ? '<b>' + fmt(x.IMPORTE_NC) + '</b>' : '—') + '</td>' +
@@ -16198,18 +16198,18 @@ async function recBuscar() {
   var b = $id('rec-bus'); if (b) b.disabled = true; $id('rec-form').innerHTML = '';
   try {
     var r = await gsRun('gsREC_Buscar', q); if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r2'); return; }
-    REC_.cubs = r.CUBS || [];
-    $id('rec-res').innerHTML = REC_.cubs.length ? '<div class="tw"><table style="font-size:12px" id="rec-cubs"><thead><tr><th>Marca grabada</th><th>DOT</th><th>Medida</th><th>Trabajo</th><th>Banda</th><th>Cliente</th><th>Fecha del trabajo</th><th>Factura / Venta X</th><th class="tr">Precio cobrado</th><th></th></tr></thead><tbody>' +
-      REC_.cubs.map(function(c, i) {
+    RECL_.cubs = r.CUBS || [];
+    $id('rec-res').innerHTML = RECL_.cubs.length ? '<div class="tw"><table style="font-size:12px" id="rec-cubs"><thead><tr><th>Marca grabada</th><th>DOT</th><th>Medida</th><th>Trabajo</th><th>Banda</th><th>Cliente</th><th>Fecha del trabajo</th><th>Factura / Venta X</th><th class="tr">Precio cobrado</th><th></th></tr></thead><tbody>' +
+      RECL_.cubs.map(function(c, i) {
         return '<tr><td class="mono"><b>' + pcEsc(c.MARCA) + '</b></td><td class="mono">' + pcDotTxt(c.DOT) + '</td><td class="mono">' + pcEsc(c.MEDIDA) + '</td><td>' + pcEsc(c.TRABAJO) + '</td><td>' + pcEsc(c.BANDA) + '</td><td>' + pcEsc(c.CLIENTE) + '</td>' +
           '<td>' + (c.FECHA_TRABAJO ? fmtD(+c.FECHA_TRABAJO) : '—') + '</td><td class="mono">' + (c.VENTA ? pcEsc(c.VENTA.NRO) : '<span class="tdim">sin facturar</span>') + '</td><td class="tr mono">' + (c.PRECIO ? fmt(c.PRECIO) : '—') + '</td>' +
           '<td>' + (c.RECLAMOS.length ? '<span class="badge b-orange">' + c.RECLAMOS.length + ' reclamo' + (c.RECLAMOS.length > 1 ? 's' : '') + ' antes</span> ' : '') + '<button class="btn btn-p btn-sm" onclick="recElegir(' + i + ')">Elegir</button></td></tr>';
       }).join('') + '</tbody></table></div>' : '<div class="tdim">No encontré ninguna cubierta con esa marca grabada o DOT.</div>';
-    if (REC_.cubs.length === 1) recElegir(0);
+    if (RECL_.cubs.length === 1) recElegir(0);
   } catch (e) { toast(e.message, 'r2'); } finally { if (b) b.disabled = false; }
 }
 function recElegir(i) {
-  var c = REC_.cubs[i]; REC_.sel = c; if (!c) return;
+  var c = RECL_.cubs[i]; RECL_.sel = c; if (!c) return;
   var h = '<div class="card mt3" style="border:2px solid var(--blue,#2563eb)"><div class="card-hd"><span class="card-title">Reclamo · Marca grabada ' + pcEsc(c.MARCA) + ' · DOT ' + pcDotTxt(c.DOT) + '</span></div><div class="card-body">' +
     '<div style="font-size:13px;margin-bottom:10px">' + pcEsc(c.MEDIDA + ' ' + c.FABRICANTE) + ' · ' + pcEsc(c.TRABAJO) + ' · banda <b>' + pcEsc(c.BANDA || '—') + '</b> · cliente <b>' + pcEsc(c.CLIENTE) + '</b> · trabajo del <b>' + (c.FECHA_TRABAJO ? fmtD(+c.FECHA_TRABAJO) : '—') + '</b>' +
     (c.REMITOS.length ? ' · remito ' + pcEsc(c.REMITOS.join(', ')) : '') + (c.VENTA ? ' · <b>' + pcEsc(c.VENTA.NRO) + '</b> del ' + fmtD(+c.VENTA.FECHA) : ' · <span style="color:#b45309">sin factura ni Venta X asociada</span>') +
@@ -16239,7 +16239,7 @@ function recCalc() {
   out.innerHTML = 'Le quedan <b>' + String(r).replace('.', ',') + ' de ' + String(n).replace('.', ',') + ' mm</b> = <b>' + String(pct).replace('.', ',') + ' %</b> → nota de crédito <b style="font-size:18px">' + fmt(imp) + '</b> <span class="tdim">(con IVA ' + String($v('rec-iva')).replace('.', ',') + ' %)</span>';
 }
 async function recGrabar() {
-  var c = REC_.sel; if (!c) return;
+  var c = RECL_.sel; if (!c) return;
   var si = recCorr() === 1, d = { ID_CUB: c.ID_CUB, MOTIVO: $v('rec-mot'), CORRESPONDE: si ? 1 : 0, OBS: $v('rec-obs') };
   if ((d.MOTIVO || '').trim().length < 3) { toast('Escribí por qué es el reclamo', 'r2'); return; }
   if (si) { d.MM_RESTANTE = $v('rec-mmr'); d.MM_NUEVA = $v('rec-mmn'); d.PRECIO = $v('rec-pre'); d.IVA = $v('rec-iva'); d.ID_VENTA = c.VENTA ? c.VENTA.ID_VENTA : ''; }
@@ -23459,7 +23459,7 @@ function mtOrdenVer() {
     '<label class="fl">Check list de cada equipo</label><div class="mt-eqs mb2">' + O.EQUIPOS.map(function(x) { var e = mtEq(x.ID_EQUIPO), pl = mtPl(x.ID_PLANTILLA), t = 0, r = Object.keys(x.RESP).length, no = 0;
       if (pl) pl.GRUPOS.forEach(function(g) { t += g.ITEMS.length; }); Object.keys(x.RESP).forEach(function(k) { if (pl && x.RESP[k].R === mtMalaResp(mtGrupoDeItem(pl, k))) no++; });
       if (!pl) return O.ORDEN.ESTADO === 'CHECK_LIST' ? '<div class="al" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;width:100%"><b>' + pcEsc(mtEqIdent(e)) + '</b> no tiene check list para su tipo. Elegí cuál usar: <select class="fs" id="mt-oepl-' + x.ID_OE + '" style="max-width:340px">' + mtPlTodas('') + '</select><button class="btn btn-p btn-sm" onclick="mtOePlantilla(' + x.ID_OE + ')">Usar este check list</button></div>' : '<span class="tdim">' + pcEsc(mtEqIdent(e)) + ': sin check list</span>';
-      return '<button class="btn ' + (r >= t && t ? 'btn-s' : 'btn-p') + '" onclick="mtAbrirCheck(' + x.ID_OE + ')">✔ ' + pcEsc(mtEqIdent(e)) + ' · ' + pcEsc(mtEqTipo(e).toUpperCase()) + ' · ' + r + '/' + t + (no ? ' · ' + no + ' a reparar' : '') + '</button>' + (mtEqCfg(e) ? '<button class="btn btn-s" onclick="mtRuedas(' + x.ID_OE + ')">🛞 Ruedas y alineación · ' + pcEsc(mtEqIdent(e)) + ' · ' + Object.keys(x.RUEDAS || {}).length + '/' + mtEqCfg(e).POS.length + '</button>' : '') + (['ANULADA', 'FACTURADA', 'TERMINADA'].indexOf(O.ORDEN.ESTADO) === -1 && !rolMec() ? '<button class="btn btn-s" onclick="mtFotoLeer(' + x.ID_OE + ')">📷 Leer hoja con foto · ' + pcEsc(mtEqIdent(e)) + '</button>' : ''); }).join('') + '</div>' + (O.ORDEN.ESTADO === 'CHECK_LIST' ? '<button class="btn btn-s btn-sm" onclick="mtOeAgregar()">＋ Agregar otra unidad del cliente a esta orden</button>' : '') + '</div></div>';
+      return '<button class="btn ' + (r >= t && t ? 'btn-s' : 'btn-p') + '" onclick="mtAbrirCheck(' + x.ID_OE + ')">✔ ' + pcEsc(mtEqIdent(e)) + ' · ' + pcEsc(mtEqTipo(e).toUpperCase()) + ' · ' + r + '/' + t + (no ? ' · ' + no + ' a reparar' : '') + '</button>' + (mtEqCfg(e) ? '<button class="btn btn-s" onclick="mtRuedas(' + x.ID_OE + ')">🛞 Ruedas y alineación · ' + pcEsc(mtEqIdent(e)) + ' · ' + Object.keys(x.RUEDAS || {}).length + '/' + mtEqCfg(e).POS.length + '</button>' : '') + (['ANULADA', 'FACTURADA', 'TERMINADA'].indexOf(O.ORDEN.ESTADO) === -1 && !rolMec() ? '<button class="btn btn-s" onclick="mtHojaLeer(' + x.ID_OE + ')">📷 Leer hoja con foto · ' + pcEsc(mtEqIdent(e)) + '</button>' : ''); }).join('') + '</div>' + (O.ORDEN.ESTADO === 'CHECK_LIST' ? '<button class="btn btn-s btn-sm" onclick="mtOeAgregar()">＋ Agregar otra unidad del cliente a esta orden</button>' : '') + '</div></div>';
   // Fotos antes / después (20/11/2026)
   h += '<div class="card mb3" id="mt-fotos-card"><div class="card-hd"><span class="card-title">📷 Fotos · antes y después</span></div><div class="card-body" id="mt-fotos"><div class="tdim">Cargando fotos…</div></div></div>';
   // Presupuesto (el mecánico solo ve en qué estado está: lo arma y lo aprueba administración)
@@ -24149,7 +24149,7 @@ async function mtRuedasGuardar() {
 }
 // ── Leer con foto el check list en papel (25/11/2026, Anibal): Gemini (la misma clave gratis de «Audios a texto») lee las hojas,
 // se revisa lo leído y recién ahí se graba. Nada se graba sin revisar.
-function mtFotoLeer(oe) {
+function mtHojaLeer(oe) {
   var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
   inp.onchange = function() { var fs = Array.prototype.slice.call(inp.files || []); if (fs.length) mtFotoProcesar(oe, fs); };
   inp.click();
@@ -30978,15 +30978,15 @@ body.modo-movil:has(#modals .mo) #mv-home{display:none}
 <script>
 // ── Documentos para el cliente (pensado para el celular): buscar y bajar o compartir en PDF
 //    la orden de trabajo (con la firma del cliente), los remitos (y la foto firmada) y el certificado de trazabilidad de cada cubierta ──
-var DC_ = { q: '', tipo: '', rem: null };
+var DOCS_ = { q: '', tipo: '', rem: null };
 async function renderDocs() {
   var el = $id('page-documentos'); if (!el) return;
   el.innerHTML = '<div class="dc-wrap"><div class="al">Cargando…</div></div>';
   try {
     if (typeof PC_ === 'undefined' || !PC_.d) { PC_.d = pcSinPruebas(await gsRun('gsPC_Datos')); }
-    var r = await gsRun('gsPC_Remitos', ''); DC_.rem = (r && r.REMITOS) || []; window.PC_REM = DC_.rem;
+    var r = await gsRun('gsPC_Remitos', ''); DOCS_.rem = (r && r.REMITOS) || []; window.PC_REM = DOCS_.rem;
     // 02/11/2026: también facturas, notas de crédito y de débito (si el usuario ve ventas)
-    try { DC_.vta = await gsRun('gsVTA_Datos'); if (DC_.vta && typeof _VTA !== 'undefined' && !_VTA) _VTA = DC_.vta; } catch (e2) { DC_.vta = null; }
+    try { DOCS_.vta = await gsRun('gsVTA_Datos'); if (DOCS_.vta && typeof _VTA !== 'undefined' && !_VTA) _VTA = DOCS_.vta; } catch (e2) { DOCS_.vta = null; }
   } catch (e) { el.innerHTML = '<div class="dc-wrap"><div class="al al-r">' + pcEsc(e.message) + '</div></div>'; return; }
   docsPintar();
 }
@@ -30994,25 +30994,25 @@ function docsNorm(s) { return String(s || '').toUpperCase().normalize('NFD').rep
 function docsPintar() {
   var el = $id('page-documentos');
   el.innerHTML = '<div class="dc-wrap"><div class="page-hd" style="margin-bottom:6px"><div><div class="page-title">📄 Documentos para el cliente</div><div class="page-sub">Buscá y mandá en PDF la orden de trabajo, el remito, la factura o nota, o el certificado de una cubierta.</div></div>' + (document.body.classList.contains('modo-puesto') ? '<button class="btn btn-s" onclick="mvAbrir(\'cascos\')">📥 Recibir cascos</button>' : '') + '</div>' +
-    '<input class="dc-q" id="dc-q" placeholder="Cliente, marca grabada, DOT, OT, remito…" value="' + pcEsc(DC_.q) + '" autocomplete="off">' +
-    '<div class="dc-tipos">' + [['', 'Todo'], ['OT', 'Órdenes de trabajo'], ['REM', 'Remitos'], ['FAC', 'Facturas y notas'], ['CUB', 'Cubiertas (certificado)']].filter(function(t) { return t[0] !== 'FAC' || (DC_.vta && DC_.vta.VENTAS); }).map(function(t) { return '<button class="dc-chip' + (DC_.tipo === t[0] ? ' on' : '') + '" onclick="DC_.tipo=\'' + t[0] + '\';docsPintar()">' + t[1] + '</button>'; }).join('') + '</div>' +
+    '<input class="dc-q" id="dc-q" placeholder="Cliente, marca grabada, DOT, OT, remito…" value="' + pcEsc(DOCS_.q) + '" autocomplete="off">' +
+    '<div class="dc-tipos">' + [['', 'Todo'], ['OT', 'Órdenes de trabajo'], ['REM', 'Remitos'], ['FAC', 'Facturas y notas'], ['CUB', 'Cubiertas (certificado)']].filter(function(t) { return t[0] !== 'FAC' || (DOCS_.vta && DOCS_.vta.VENTAS); }).map(function(t) { return '<button class="dc-chip' + (DOCS_.tipo === t[0] ? ' on' : '') + '" onclick="DOCS_.tipo=\'' + t[0] + '\';docsPintar()">' + t[1] + '</button>'; }).join('') + '</div>' +
     '<div id="dc-res"></div></div>';
-  var q = $id('dc-q'); q.oninput = function() { DC_.q = this.value; docsRes(); }; docsRes();
+  var q = $id('dc-q'); q.oninput = function() { DOCS_.q = this.value; docsRes(); }; docsRes();
 }
 function docsRes() {
-  var d = PC_.d, q = docsNorm(DC_.q), box = $id('dc-res'), items = [];
+  var d = PC_.d, q = docsNorm(DOCS_.q), box = $id('dc-res'), items = [];
   var pasa = function(txt) { return !q || docsNorm(txt).indexOf(q) !== -1; };
-  if (!DC_.tipo || DC_.tipo === 'OT') (d.ordTrabajo || []).forEach(function(o) {
+  if (!DOCS_.tipo || DOCS_.tipo === 'OT') (d.ordTrabajo || []).forEach(function(o) {
     if (o.ESTADO === 'ANULADA') return;
     var cs = d.cubiertas.filter(function(c) { return String(c.ID_OTRAB) === String(o.ID_OTRAB) && c.ESTADO !== 'ANULADA'; });
     if (!pasa([o.NRO, o.CLIENTE, o.NRO_MANUAL].concat(cs.map(function(c) { return c.MARCA + ' ' + c.DOT; })).join(' '))) return;
     items.push({ cli: o.CLIENTE, f: +o.FECHA, h: '<div><div class="dc-t">Orden de trabajo ' + pcEsc(o.NRO_MANUAL ? 'boleta ' + o.NRO_MANUAL + ' · ' + o.NRO : o.NRO) + '</div><div class="dc-s">' + fmtD(+o.FECHA) + ' · ' + cs.length + (cs.length === 1 ? ' cubierta' : ' cubiertas') + ' · ' + (o.FIRMA_ID ? '✓ firmada por ' + pcEsc(o.FIRMA_NOMBRE) : 'sin firma del cliente') + '</div></div>' +
       '<div class="dc-acc">' + (o.FIRMA_ID ? '' : '<button class="btn btn-s" onclick="pcFirmaOT(' + o.ID_OTRAB + ')">✍ Firmar</button>') + '<button class="btn btn-p" onclick="pcImpOTrab(' + o.ID_OTRAB + ')"><i class="fas fa-file-pdf"></i> PDF</button></div>' });
   });
-  if ((!DC_.tipo || DC_.tipo === 'FAC') && DC_.vta && DC_.vta.VENTAS) {
-    var cliN = {}; (DC_.vta.CLIENTES || []).forEach(function(c) { cliN[String(c.ID_CLIENTE)] = c; });
+  if ((!DOCS_.tipo || DOCS_.tipo === 'FAC') && DOCS_.vta && DOCS_.vta.VENTAS) {
+    var cliN = {}; (DOCS_.vta.CLIENTES || []).forEach(function(c) { cliN[String(c.ID_CLIENTE)] = c; });
     var txt = { FACTURA_A: 'Factura A', FACTURA_B: 'Factura B', NC_A: 'Nota de crédito A', NC_B: 'Nota de crédito B', ND_A: 'Nota de débito A', ND_B: 'Nota de débito B', PRESUPUESTO: 'Venta X (sin factura)', NC_INTERNA: 'NC X (sin factura)', FCE_A: 'Factura de crédito A', NC_FCE_A: 'NC de factura de crédito A', ND_FCE_A: 'ND de factura de crédito A' };
-    DC_.vta.VENTAS.forEach(function(v) {
+    DOCS_.vta.VENTAS.forEach(function(v) {
       if (v.ESTADO === 'ANULADA') return;
       var c = cliN[String(v.CLIENTE)] || {}, nom = c.NOMBRE || String(v.CLIENTE);
       if (!pasa([v.NRO_COMP, nom, c.CUIT, txt[v.TIPO_COMP]].join(' '))) return;
@@ -31020,18 +31020,18 @@ function docsRes() {
         '<div class="dc-acc"><button class="btn btn-p" onclick="vtaImprimir(' + Number(v.ID_VENTA) + ')"><i class="fas fa-file-pdf"></i> PDF</button></div>' });
     });
   }
-  if (!DC_.tipo || DC_.tipo === 'REM') (DC_.rem || []).forEach(function(x, i) {
+  if (!DOCS_.tipo || DOCS_.tipo === 'REM') (DOCS_.rem || []).forEach(function(x, i) {
     if (!pasa([x.NRO, x.CLIENTE, x.NRO_OT].concat((x.ITEMS || []).map(function(t) { return t.MARCA + ' ' + (t.DOT || ''); })).join(' '))) return;
     items.push({ cli: x.CLIENTE, f: +x.FECHA, h: '<div><div class="dc-t">Remito ' + pcEsc(x.NRO) + '</div><div class="dc-s">' + fmtD(+x.FECHA) + ' · ' + x.N_TERMINADAS + ' terminadas' + (+x.N_DEVUELTAS ? ' · ' + x.N_DEVUELTAS + ' devueltas' : '') + ' · ' + (x.ESTADO === 'ENTREGADO' ? '✓ entregado' : 'falta la foto firmada') + '</div></div>' +
       '<div class="dc-acc">' + (x.FOTO_FIRMA ? '<button class="btn btn-s" onclick="asVerImg(' + Number(x.FOTO_FIRMA) + ',\'Remito ' + pcEsc(x.NRO) + ' firmado\')">📷 Firmado</button>' : '') + '<button class="btn btn-p" onclick="pcImpRemito(' + i + ')"><i class="fas fa-file-pdf"></i> PDF</button></div>' });
   });
-  if ((!DC_.tipo && q.length >= 3) || DC_.tipo === 'CUB') d.cubiertas.forEach(function(c) {
+  if ((!DOCS_.tipo && q.length >= 3) || DOCS_.tipo === 'CUB') d.cubiertas.forEach(function(c) {
     if (c.ESTADO === 'ANULADA' || !c.MARCA) return;
     if (!pasa([c.MARCA, c.DOT, c.CLIENTE, c.MEDIDA].join(' '))) return;
     items.push({ cli: c.CLIENTE, f: +c.FECHA_RECEPCION || 0, h: '<div><div class="dc-t">Cubierta ' + pcEsc(c.MARCA) + '</div><div class="dc-s">DOT ' + (c.DOT ? pcEsc(c.DOT) : 'sin DOT') + ' · ' + pcEsc((c.TIPO || '') + ' ' + (c.MEDIDA || '')) + ' · ' + pcEsc({ EN_ESPERA: 'esperando', EN_OT: 'en la línea', TERMINADA: 'terminada', RECHAZADA: 'no apta' }[c.ESTADO] || c.ESTADO) + '</div></div>' +
       '<div class="dc-acc"><button class="btn btn-s" onclick="pcHistorial(\'' + pcEsc(c.MARCA) + '\')">🔎 Ver</button><button class="btn btn-p" onclick="docsCert(\'' + pcEsc(c.MARCA) + '\')"><i class="fas fa-file-pdf"></i> Certificado</button></div>' });
   });
-  if (!items.length) { box.innerHTML = '<div class="al">' + (q ? 'No encontré nada con «' + pcEsc(DC_.q) + '».' : 'Escribí para buscar.') + '</div>'; return; }
+  if (!items.length) { box.innerHTML = '<div class="al">' + (q ? 'No encontré nada con «' + pcEsc(DOCS_.q) + '».' : 'Escribí para buscar.') + '</div>'; return; }
   items.sort(function(a, b) { return String(a.cli).localeCompare(String(b.cli)) || b.f - a.f; });
   var lim = items.slice(0, 80), ant = null, h = '';
   lim.forEach(function(x) { if (x.cli !== ant) { h += '<div class="dc-cli">' + pcEsc(x.cli || '') + '</div>'; ant = x.cli; } h += '<div class="dc-it">' + x.h + '</div>'; });
@@ -31108,7 +31108,7 @@ function mvAbrir(k) {
   if (k === 'catalogo') { window.open(location.origin + location.pathname.replace(/[^\/]*$/, '') + 'tienda/', '_blank'); return; }
   document.body.classList.remove('en-inicio-movil'); document.body.classList.remove('modo-cascos'); PC_.foco = null;
   if (o[4] === 'produccion-cubiertas' && o[5]) { document.body.classList.add('modo-cascos'); PC_.tab = o[5]; PC_.foco = o; }
-  if (o[4] === 'documentos') DC_.tipo = o[5] || '';
+  if (o[4] === 'documentos') DOCS_.tipo = o[5] || '';
   if (o[4] === 'tablero-linea' && typeof TB_ !== 'undefined') { TB_.marcar = o[5] === 'marcar'; TB_.vista = 'planta'; try { localStorage.setItem('tb_marcar', TB_.marcar ? '1' : '0'); } catch (e) {} }
   if (o[4] === 'precios-nuevos' && typeof PN_ !== 'undefined') { PN_.div = o[5] || 'CUB'; PN_.rubro = ''; PN_.marca = ''; PN_.promo = 0; }
   if (o[4] === 'margen') { MG_.div = o[5] || 'CUB'; MG_.rubro = ''; }
