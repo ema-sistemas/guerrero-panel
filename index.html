@@ -21642,7 +21642,7 @@ function pnListaPdf(btn) {
   // 23/12/2026: el navegador no dibuja una hoja tan larga (Insumos, casi 2.000 renglones, salía en blanco): se arma por tramos y se juntan en un solo PDF
   pnPdfCargar(function() {
     var n = pnListaFilas().length, tr = 300, cortes = [], i; if (n > 500) for (i = 0; i < n; i += tr) cortes.push([i, Math.min(n, i + tr)]); else cortes.push([0, 0]);
-    var op = { margin: [8, 6, 10, 6], filename: pnListaArchivo(), image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: n > 150 ? 1.5 : 2, useCORS: true, backgroundColor: '#ffffff', windowWidth: 820, scrollX: 0, scrollY: 0 },
+    var op = { margin: [8, 6, 10, 6], filename: pnListaArchivo(), image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: n > 150 ? 1.5 : 2, useCORS: true, backgroundColor: '#ffffff', windowWidth: Math.max(820, window.innerWidth || 0), scrollX: 0, scrollY: 0 },
       pagebreak: { mode: ['css', 'legacy'], avoid: ['tr'] }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } };
     var conts = cortes.map(function(c) { var d = document.createElement('div'); d.style.cssText = 'position:absolute;left:-10000px;top:0;width:700px'; d.innerHTML = pnListaHtml(c[0], c[1]); document.body.appendChild(d); return d; });
     var limpiar = function() { conts.forEach(function(d) { d.remove(); }); };
