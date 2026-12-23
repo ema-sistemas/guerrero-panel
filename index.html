@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rff221220298"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "ncv231220299"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4060,7 +4060,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612222055';
+var EMA_BUILD = '202612231010';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -6827,10 +6827,23 @@ async function vbLQuitar(idBd) {
 }
 
 // ── Entrega, cobro y confirmar ──
+// 23/12/2026 (Gustavo y Anibal): alerta al anular con NC una factura que ya tiene cubiertas entregadas, y qué va a volver atrás
+function vbNcRem() { return (VB_.bor && VB_.bor.TIPO_COMP === 'NC' && VB_.bor.NC_REMITOS) || []; }
+function vbNcItems(m) { return m.ITEMS.map(function(i) { return i.CANT + ' × ' + i.NOMBRE; }).join(', '); }
+function vbNcAlertaHtml() {
+  var L = vbNcRem(); if (!L.length) return '';
+  return '<div class="al al-w mb3" id="vb-nc-alerta" style="display:block;font-size:14px"><b>⚠ OJO: ' + vEsc(VB_.bor.ORIGEN_NRO) + ' ya tiene mercadería entregada.</b> Esta nota de crédito anula toda la factura y vuelve todo atrás:' +
+    L.map(function(m) { return '<div style="margin-top:6px">• <b>' + vEsc(m.NRO) + '</b> (' + (m.FIRMADO ? 'firmado por el cliente' : 'sin firma') + '): ' + (m.MERCADERIA ? 'se anula y vuelven al stock ' + vEsc(vbNcItems(m)) : 'no se anula, queda para facturar de nuevo') + '</div>'; }).join('') +
+    (L.some(function(m) { return m.MERCADERIA; }) ? '<div style="margin-top:6px">Si el cliente se queda con las cubiertas, después de la factura nueva hay que hacer un <b>remito nuevo</b> y firmarlo.</div>' : '') + '</div>';
+}
+function vbNcAlertaTxt() {
+  var L = vbNcRem(), a = L.filter(function(m) { return m.MERCADERIA; }), p = L.filter(function(m) { return !m.MERCADERIA; });
+  return (a.length ? ' ATENCIÓN: ya hay mercadería entregada. Se anula y vuelve al stock: ' + a.map(function(m) { return m.NRO + (m.FIRMADO ? ' firmado' : '') + ' (' + vbNcItems(m) + ')'; }).join('; ') + '.' : '') + (p.length ? ' Quedan para facturar de nuevo: ' + p.map(function(m) { return m.NRO; }).join(', ') + '.' : '');
+}
 function vbCobroHtml() {
   var nc = VB_.bor.TIPO_COMP === 'NC';
   return '<div class="card mb3"><div class="card-hd"><span class="card-title">3 · ' + (nc ? 'Confirmar' : 'Cobro y confirmar') + '</span></div><div class="card-body">' +
-    (nc ? '<div class="tdim mb2">La nota de crédito descuenta de la cuenta corriente del cliente.</div>' :
+    (nc ? '<div class="tdim mb2">La nota de crédito descuenta de la cuenta corriente del cliente.</div>' + vbNcAlertaHtml() :
       '<div class="sec-div">COBRO AHORA (lo que no se cobra queda en la cuenta corriente)</div><div id="vta-formas"></div>' +
       '<button class="btn btn-s btn-sm" onclick="vtaFormaAgregar()"><i class="fas fa-plus"></i> Agregar forma de cobro</button><div id="vta-cobro-res" class="mt2" style="font-size:13px"></div>') +
     feBannerBor(VB_.bor.FE) +
@@ -6860,6 +6873,7 @@ async function vbConfirmar() {
   var txt = '¿Confirmar ' + vbComp(b) + ' a ' + (b.CLIENTE || '') + ' por ' + fmt(b.TOTAL) + '?' + (b.TIPO_COMP === 'NC' ? ' Descuenta de la cuenta corriente.' : ' Se cobra ahora ' + fmt(cob) + ' y queda en cuenta corriente ' + fmt(vR2(b.TOTAL - cob)) + '.') + (b.TIPO_COMP === 'NC' ? ' Después no se modifica: si hace falta, se anula.' : ' Después no se modifica: se anula o se hace nota de crédito.');
   if (b.FCE && b.FCE.ES_FACTURA) txt += ' Sale como FACTURA DE CRÉDITO ELECTRÓNICA MiPyME con vencimiento del pago el ' + feF(b.FCE.VTO || '') + ' (después no se cambia).';
   if (b.FCE && b.FCE.ES_NOTA) txt += b.FCE.ANUL === 'S' ? ' Es una nota de ANULACIÓN de la factura de crédito (el cliente la rechazó).' : ' Es una nota de ajuste de la factura de crédito (no es anulación).';
+  txt += vbNcAlertaTxt();
   if (!(await uiConfirmar(txt, 'Sí, confirmar'))) return;
   var bt = $id('vb-conf'); bt.disabled = true; bt.innerHTML = 'Confirmando…';
   try {
@@ -7748,7 +7762,7 @@ async function feImprimir(r) {
       '<div class="vl"><span class="le">' + vEsc(fe.LETRA) + '</span><small>Cod.' + String(fe.COD_CBTE).padStart(3, '0') + '</small>' + (/A51$|A53$/.test(v.TIPO_COMP) ? '<div class="vm" style="margin-top:6px">Operacion Sujeta a Retencion</div>' : '') /* 22/12/2026: la leyenda es solo de los tipos 51 y 53 */ + '</div>' +
       '<div><div class="vt">' + tit + '</div><div class="vn">' + vEsc(nro[0] || '') + ' ' + vEsc(nro[1] || '') + ' <span style="font-size:12px;font-weight:400">(' + cual + ')</span></div>' +
       '<div style="font-size:13px;margin-left:30px"><span class="vk">Fecha:</span> <b style="font-size:15px">' + fmtD(v.FECHA) + '</b> &nbsp; ' + hora + '<br><span class="vk">Hoja:</span> <b>1</b> de <b>1</b></div>' +
-      '<div class="vk" style="margin-top:6px;font-weight:700"><u>C.B.U. N°:</u> ' + ((fce && fce.CBU) || (!nc && em.CBU) ? '<span style="font-family:Arial;font-size:12px">' + vEsc((fce && fce.CBU) || em.CBU) + '</span>' : '') + '</div><div class="vk" style="font-weight:700"><u>Fecha Vcmto. p/Pago:</u> ' + (fce && fce.VTO ? '<span style="font-family:Arial;font-size:12px">' + vEsc(feF(fce.VTO)) + '</span>' : '') + '</div>' +
+      '<div class="vk" style="margin-top:6px;font-weight:700"><u>C.B.U. N°:</u> ' + ((fce && fce.CBU) || em.CBU ? '<span style="font-family:Arial;font-size:12px">' + vEsc((fce && fce.CBU) || em.CBU) + '</span>' : '') + '</div><div class="vk" style="font-weight:700"><u>Fecha Vcmto. p/Pago:</u> ' + (fce && fce.VTO ? '<span style="font-family:Arial;font-size:12px">' + vEsc(feF(fce.VTO)) + '</span>' : '') + '</div>' +
       '<div style="font-size:11px">C.U.I.T.: ' + vEsc(feCuitF(em.CUIT)) + '<br>Ing.Brutos: ' + vEsc(em.IIBB || '') + '<br>Inicio de Actividades: ' + vEsc(ini) + '</div></div></div>' +
       '<div class="vr"><div class="vb c"><div><span>Razón Social:</span> <b style="font-size:15px">' + vEsc(v.CLIENTE) + '</b></div><div><span>Domicilio:</span> ' + vEsc(v.CLI_DIR || '') + '</div>' +
       '<div><span>Localidad:</span> ' + vEsc(v.CLI_LOC || '') + ' &nbsp; &nbsp; ' + vEsc(v.CLI_CP || '') + '</div><div><span>Provincia:</span> ' + vEsc(v.CLI_PROV || '') + '</div>' +
@@ -10873,7 +10887,9 @@ function ccMovTabla(key) {
         '<td class="mono tr" style="white-space:nowrap">' + (sg > 0 ? fmt(imp) : '') + '</td><td class="mono tr tgreen" style="white-space:nowrap">' + (sg < 0 ? fmt(imp) : '') + '</td>' +
         (S.ent ? '<td class="mono tr" style="font-weight:700;white-space:nowrap">' + fmt(acum[m[C.idMov]] || 0) + '</td>' : '') +
         '<td style="white-space:nowrap">' + (m.ID_COMPROBANTE ? '<button class="btn btn-xs btn-info" title="Ver el comprobante" onclick="ccComp(\'' + key + '\',\'' + m[C.idMov] + '\',0)"><i class="fas fa-eye"></i> Ver</button> ' +
-          '<button class="btn btn-xs btn-s" title="Imprimir o guardar en PDF el comprobante" onclick="ccComp(\'' + key + '\',\'' + m[C.idMov] + '\',1)"><i class="fas fa-print"></i> Imprimir</button>' : '') + '</td></tr>'; }).join('')
+          '<button class="btn btn-xs btn-s" title="Imprimir o guardar en PDF el comprobante" onclick="ccComp(\'' + key + '\',\'' + m[C.idMov] + '\',1)"><i class="fas fa-print"></i> Imprimir</button>' +
+          // 23/12/2026 (Anibal): el remito también se imprime desde la cuenta corriente
+          (key === 'ctc' && /^(FACTURA|FCE|PRESUPUESTO)/.test(String(m.TIPO_COMP || '')) ? ' <button class="btn btn-xs btn-s" title="Ver e imprimir los remitos de este comprobante" onclick="vbGenerarRemito(\'' + m.ID_COMPROBANTE + '\')"><i class="fas fa-truck"></i> Remito</button>' : '') : '') + '</td></tr>'; }).join('')
     : '<tr><td colspan="8" class="tc tdim" style="padding:16px">Sin movimientos con estos filtros.</td></tr>';
   var n1 = ccNav(key, fil.length, S.pag, 'mov'); $id('cc-nav1-' + key).innerHTML = n1; $id('cc-nav2-' + key).innerHTML = n1;
 }
