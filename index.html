@@ -4060,7 +4060,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612231623';
+var EMA_BUILD = '202612231955';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -21012,9 +21012,26 @@ function pnFotoCerrar() { var o = $id('pn-fv'); if (o) o.remove(); }
 // Filtros (05/11/2026, Anibal: "el filtro tiene que ser lo que mejor funciona"). Cada botón muestra cuántas salen si lo tocás,
 // contando TODO lo demás que está activo (texto, rubro, marca, dibujo, promo). Así el número del botón es lo que se ve en pantalla.
 function pnCon(o) { var s = {}, k, n; for (k in o) { s[k] = PN_[k]; PN_[k] = o[k]; } try { n = pnFiltrar().length; } finally { for (k in s) PN_[k] = s[k]; } return n; }
+// 23/12/2026 (Anibal): parches y cámaras con su propio botón. Antes estaban adentro de «Insumos» y buscando desde «Nuevas» no aparecían.
+var PN_INS_NOM = { INS: 'Insumos y accesorios', PAR: 'Parches y reparación', CAM: 'Cámaras y flaps' };
+function pnEsIns() { return !!PN_INS_NOM[PN_.div]; }
+function pnEnDiv(p, dv) { if (p.RUBRO !== 'INSUMOS') return dv === 'CUB'; return dv === 'INS' || (dv === 'PAR' && /^PAR\./.test(p.CODIGO)) || (dv === 'CAM' && /^CAM\./.test(p.CODIGO)); }
+function pnOrdNom(a, b) { return String(a.p.NOMBRE).localeCompare(String(b.p.NOMBRE), 'es', { numeric: true }); }
+// Lo que hay en parches, cámaras e insumos con el mismo texto buscado desde «Nuevas»
+function pnTambien() {
+  if (PN_.div !== 'CUB' || !String(PN_.q || '').trim()) return '';
+  var g = { q: PN_.q, div: PN_.div, rubro: PN_.rubro, marca: PN_.marca, dib: PN_.dib, promo: PN_.promo }, n = {};
+  PN_.rubro = ''; PN_.marca = ''; PN_.dib = ''; PN_.promo = 0;
+  ['PAR', 'CAM', 'INS'].forEach(function(k) { PN_.div = k; n[k] = pnFiltrar().length; });
+  Object.keys(g).forEach(function(k) { PN_[k] = g[k]; });
+  n.INS -= n.PAR + n.CAM;
+  var b = [['PAR', '🩹 Parches'], ['CAM', '⭕ Cámaras'], ['INS', '🔧 Otros insumos']].filter(function(x) { return n[x[0]] > 0; });
+  return b.length ? '<div class="pn-info"><b>También hay en:</b></div><div class="pn-chips">' + b.map(function(x) { return '<button class="pn-chip on" onclick="pnDiv(\'' + x[0] + '\')">' + x[1] + ' <small>(' + n[x[0]] + ')</small></button>'; }).join('') + '</div>' : '';
+}
 function pnFilHtml() {
-  var insV = PN_.div === 'INS', d = PN_.d, h = '';
+  var insV = pnEsIns(), d = PN_.d, h = '';
   if (insV) {
+    if (PN_.div !== 'INS') return '';
     var cats = []; (d.PRECIOS || []).forEach(function(p) { if (p.RUBRO === 'INSUMOS' && p.DESCRIPCION && cats.indexOf(p.DESCRIPCION) === -1) cats.push(p.DESCRIPCION); }); cats.sort();
     h += '<div class="pn-chips">' + [['', 'Todo']].concat(cats.map(function(c) { return [c, c.charAt(0) + c.slice(1).toLowerCase()]; })).map(function(r) { var n = pnCon({ rubro: r[0] }); if (r[0] && !n && PN_.rubro !== r[0]) return ''; return '<button class="pn-chip' + (PN_.rubro === r[0] ? ' on' : '') + '" onclick="pnRubro(\'' + pnEsc(r[0]) + '\')">' + pnEsc(r[1]) + ' <small>(' + n + ')</small></button>'; }).join('') + '</div>';
     return h;
@@ -21051,10 +21068,10 @@ function pnPintar() {
   var logo = (window.EMA_CONFIG && EMA_CONFIG.logo_b64) || 'https://sistema.vulcantreadsrl.com.ar/logo_vulcan.jpg?v=4';
   var marcas = {}; (d.PRECIOS || []).forEach(function(p) { if (p.MARCA && p.RUBRO !== 'INSUMOS') marcas[p.MARCA] = 1; });
   var h = '<div class="pn-wrap">' +
-    '<div class="pn-top"><img src="' + pnEsc(logo) + '" alt="Vulcan Tread"/><div><h2>' + (PN_.div === 'INS' ? 'Lista de precios · Insumos y accesorios' : 'Lista de precios · Cubiertas nuevas') + '</h2><div class="pn-sub">' + (d.PRECIOS || []).filter(function(p) { return (PN_.div === 'INS') === (p.RUBRO === 'INSUMOS'); }).length + (PN_.div === 'INS' ? ' productos' : ' medidas') + ' · precios de venta con IVA' + (d.LISTA_VENTA && d.LISTA_VENTA.ID_LV ? ' · <b>' + pnEsc(d.LISTA_VENTA.NOMBRE) + '</b> vigente desde ' + new Date(d.LISTA_VENTA.DESDE).toLocaleDateString('es-AR') : ' · <b style="color:#b91c1c">sin lista de venta vigente</b>') + '</div></div>' +
+    '<div class="pn-top"><img src="' + pnEsc(logo) + '" alt="Vulcan Tread"/><div><h2>' + 'Lista de precios · ' + (PN_INS_NOM[PN_.div] || 'Cubiertas nuevas') + '</h2><div class="pn-sub">' + (d.PRECIOS || []).filter(function(p) { return pnEnDiv(p, PN_.div); }).length + (pnEsIns() ? ' productos' : ' medidas') + ' · precios de venta con IVA' + (d.LISTA_VENTA && d.LISTA_VENTA.ID_LV ? ' · <b>' + pnEsc(d.LISTA_VENTA.NOMBRE) + '</b> vigente desde ' + new Date(d.LISTA_VENTA.DESDE).toLocaleDateString('es-AR') : ' · <b style="color:#b91c1c">sin lista de venta vigente</b>') + '</div></div>' +
     '<div class="pn-acc">' + (lvEsAdmin() ? '<button class="btn btn-sm" onclick="lvAbrir()">🗂 Versiones de la lista</button>' : '') + '<button class="btn btn-sm" onclick="PN_.lpdf=null;pnListasHoja()">📄 Listas PDF</button><button class="btn btn-sm" onclick="pcAyuda(\'precios\')">❓ Ayuda</button>' +
     (document.body.classList.contains('modo-puesto') ? '<button class="btn btn-sm" onclick="doLogout()"><i class="fas fa-sign-out-alt"></i> Salir</button>' : '') + '</div></div>';
-  if ((d.PROMOS || []).length && PN_.div !== 'INS') {
+  if ((d.PROMOS || []).length && !pnEsIns()) {
     h += '<div class="pn-promos" id="pn-promos">';
     d.PROMOS.forEach(function(p) {
       var n = (d.ITEMS || []).filter(function(it) { return it.ID_PROMO === p.ID_PROMO; }).length;
@@ -21066,9 +21083,9 @@ function pnPintar() {
     });
     h += '</div>';
   }
-  var insV = PN_.div === 'INS', cats = []; if (insV) (PN_.d.PRECIOS || []).forEach(function(p) { if (p.RUBRO === 'INSUMOS' && p.DESCRIPCION && cats.indexOf(p.DESCRIPCION) === -1) cats.push(p.DESCRIPCION); }); cats.sort();
+  var insV = pnEsIns(), cats = []; if (insV) (PN_.d.PRECIOS || []).forEach(function(p) { if (p.RUBRO === 'INSUMOS' && p.DESCRIPCION && cats.indexOf(p.DESCRIPCION) === -1) cats.push(p.DESCRIPCION); }); cats.sort();
   h += pnDivBar() +
-    '<div class="pn-busca"><input id="pn-q" type="search" inputmode="search" autocomplete="off" placeholder="' + (insV ? 'Buscá por nombre o código (ej: parche, raspa, AA0775)' : 'Buscá medida, marca, diseño o uso (ej: 295 80 lisa · 295 mixta · 275 taco)') + '" value="' + pnEsc(PN_.q) + '" oninput="pnBuscar(this.value)" onfocus="setTimeout(pnVerRes,250)"/>' +
+    '<div class="pn-busca"><input id="pn-q" type="search" inputmode="search" autocomplete="off" placeholder="' + (PN_.div === 'CAM' ? 'Buscá la medida de la cámara (ej: 750 16 · 18.4 38)' : insV ? 'Buscá por nombre o código (ej: parche, raspa, AA0775)' : 'Buscá medida, marca, diseño o uso (ej: 295 80 lisa · 295 mixta · 275 taco)') + '" value="' + pnEsc(PN_.q) + '" oninput="pnBuscar(this.value)" onfocus="setTimeout(pnVerRes,250)"/>' +
     '<div id="pn-fil"></div></div>' +
     '<div id="pn-res"></div></div>';
   el.innerHTML = h;
@@ -21077,10 +21094,12 @@ function pnPintar() {
 function pnFiltrar() {
   if (PN_.rubro === 'INSUMOS') { PN_.rubro = ''; PN_.div = 'INS'; }
   var toks = String(PN_.q || '').trim().split(/\s+/).filter(function(t) { return t; }).map(function(t) { var n = pnNorm(t); return { n: n, dig: /^[0-9]+$/.test(n) }; }).filter(function(t) { return t.n; });
+  // En parches, cámaras e insumos la medida va dentro del nombre: «750-16», «750/16» y «750 16» buscan lo mismo, y «cámaras» = «cámara»
+  if (pnEsIns()) toks = String(PN_.q || '').trim().split(/[\s\-\/.,]+/).map(function(t) { var n = pnNorm(t); if (/^[A-Z]{5,}S$/i.test(n)) n = n.slice(0, -1); return { n: n, dig: /^[0-9]+$/.test(n) }; }).filter(function(t) { return t.n; });
   var r = PN_.idx.filter(function(x) {
     var p = x.p;
     var esI = p.RUBRO === 'INSUMOS';
-    if ((PN_.div === 'INS') !== esI) return false;
+    if (!pnEnDiv(p, PN_.div)) return false;
     if (PN_.rubro && (esI ? p.DESCRIPCION !== PN_.rubro : p.RUBRO !== PN_.rubro)) return false;
     if (PN_.marca && !esI && p.MARCA !== PN_.marca) return false;
     if (PN_.dib && !esI && p.DIBUJO !== PN_.dib) return false;
@@ -21090,6 +21109,7 @@ function pnFiltrar() {
     }
     return true;
   });
+  if (PN_.div === 'PAR' || PN_.div === 'CAM') r = r.slice().sort(pnOrdNom);
   // Primero las cubiertas cuya medida empieza con el número buscado (295 → todas las 295/…), después el resto, sin perder el orden.
   var num = toks.filter(function(t) { return t.dig; })[0];
   if (num) {
@@ -21103,7 +21123,7 @@ function pnResultados() {
   var r = $id('pn-res'); if (!r) return;
   var lista = pnFiltrar(), h = '';
   var fl = $id('pn-fil'); if (fl) fl.innerHTML = pnFilHtml();
-  h += pnActivos();
+  h += pnActivos() + pnTambien();
   var filtros = [];
   if (PN_.promo && PN_.proMap[PN_.promo]) filtros.push('promo: ' + PN_.proMap[PN_.promo].TITULO);
   var nombresL = [];
@@ -21114,7 +21134,7 @@ function pnResultados() {
   }
   h += '<div class="pn-info">' + lista.length + ' resultado' + (lista.length === 1 ? '' : 's') + (filtros.length ? ' · ' + pnEsc(filtros.join(' · ')) + ' <a href="javascript:void(0)" onclick="pnVerPromo(0)">quitar</a>' : '') + '</div>';
   var hayFiltro = PN_.q || PN_.rubro || PN_.marca || PN_.dib || PN_.promo;
-  if (!lista.length) h += '<div class="card"><div class="card-body tdim">No hay ' + (PN_.div === 'INS' ? 'insumos ni accesorios' : 'cubiertas') + ' con esa combinación' + (PN_.q ? ' (búsqueda: <b>' + pnEsc(PN_.q) + '</b>)' : '') + '. ' +
+  if (!lista.length) h += '<div class="card"><div class="card-body tdim">No hay ' + (pnEsIns() ? String(PN_INS_NOM[PN_.div]).toLowerCase() : 'cubiertas nuevas') + ' con esa combinación' + (PN_.q ? ' (búsqueda: <b>' + pnEsc(PN_.q) + '</b>)' : '') + '. ' +
     (hayFiltro ? '<br/><button class="pn-mas" style="margin-top:8px" onclick="pnLimpiar()">✕ Limpiar filtros y ver todo</button>' : 'Probá escribir solo los números, por ejemplo <b>2958022</b> o <b>175 70 13</b>.') + '</div></div>';
   lista.slice(0, PN_.max).forEach(function(x) { h += pnTarjeta(x.p); });
   if (lista.length > PN_.max) h += '<button class="pn-mas" onclick="PN_.max+=40;pnResultados()">Ver más (' + (lista.length - PN_.max) + ' restantes)</button>';
@@ -21578,25 +21598,26 @@ function pnCotPdfBajar() {
   setTimeout(function() { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
 }
 // ── Listas de precios para descargar o imprimir (por rubro) ──
-var PN_RUB_L = [['AUTO', 'Auto'], ['CAMIONETA', 'Camioneta'], ['CAMION', 'Camión'], ['AGRICOLA', 'Agrícola'], ['INDUSTRIAL', 'Industrial'], ['INSUMOS', 'Insumos y accesorios']];
+var PN_RUB_L = [['AUTO', 'Auto'], ['CAMIONETA', 'Camioneta'], ['CAMION', 'Camión'], ['AGRICOLA', 'Agrícola'], ['INDUSTRIAL', 'Industrial'], ['PAR', '🩹 Parches y reparación'], ['CAM', '⭕ Cámaras y flaps'], ['INSUMOS', 'Insumos y accesorios (todo)']];
 function pnListasHoja() {
   pnHojaCerrar();
   var h = '<div class="pn-hoja" onclick="event.stopPropagation()"><div class="pn-hc"><h3>📄 Listas de precios</h3><button class="x" onclick="pnHojaCerrar()">✕</button></div>' +
     '<div class="pn-info">Elegí el rubro. Camión y agrícola salen con las 5 listas (10% a 30%). Todos los precios con IVA incluido.</div><div class="pn-chips" style="flex-wrap:wrap">' +
-    PN_RUB_L.map(function(r) { var n = (PN_.d.PRECIOS || []).filter(function(p) { return p.RUBRO === r[0]; }).length; return n ? '<button class="pn-chip' + (PN_.lrub === r[0] ? ' on' : '') + '" onclick="PN_.lrub=\'' + r[0] + '\';PN_.lpdf=null;pnListasHoja()">' + r[1] + ' (' + n + ')</button>' : ''; }).join('') + '</div>' +
+    PN_RUB_L.map(function(r) { var n = pnListaDe(r[0]).length; return n ? '<button class="pn-chip' + (PN_.lrub === r[0] ? ' on' : '') + '" onclick="PN_.lrub=\'' + r[0] + '\';PN_.lpdf=null;pnListasHoja()">' + r[1] + ' (' + n + ')</button>' : ''; }).join('') + '</div>' +
     (PN_.lrub ? '<div class="pn-hb"><button class="pdf" id="pn-lpdf-b" onclick="pnListaPdf(this)">' + (PN_.lpdf ? '📤 Enviar PDF' : '📄 Armar PDF') + '</button><button id="pn-lpdf-d" onclick="pnListaBajar()"' + (PN_.lpdf ? '' : ' disabled') + '>⬇ Descargar PDF</button><button class="full" onclick="pnListaImprimir()">🖨 Imprimir</button></div>' : '') + '</div>';
   var ov = document.createElement('div'); ov.id = 'pn-ov'; ov.className = 'pn-ov'; ov.onclick = pnHojaCerrar; ov.innerHTML = h; document.body.appendChild(ov);
 }
-function pnListaNombre() { var r = PN_RUB_L.filter(function(z) { return z[0] === PN_.lrub; })[0]; return r ? r[1] : ''; }
-function pnListaFilas() { return PN_.idx.filter(function(x) { return x.p.RUBRO === PN_.lrub; }).map(function(x) { return x.p; }); }
-function pnListaHtml() {
-  var ps = pnListaFilas(), conL = ps.some(function(p) { return (p.LISTAS || []).length; }), nom = pnListaNombre();
+function pnListaNombre() { var r = PN_RUB_L.filter(function(z) { return z[0] === PN_.lrub; })[0]; return r ? r[1].replace(/^[^A-Za-zÁ-ú]+/, '').replace(' (todo)', '') : ''; }
+function pnListaDe(rub) { var f = PN_.idx.filter(function(x) { return rub === 'PAR' || rub === 'CAM' ? pnEnDiv(x.p, rub) : x.p.RUBRO === rub; }); if (rub === 'PAR' || rub === 'CAM') f.sort(pnOrdNom); return f.map(function(x) { return x.p; }); }
+function pnListaFilas() { return pnListaDe(PN_.lrub); }
+function pnListaHtml(desde, hasta) {
+  var ps0 = pnListaFilas(), ps = hasta ? ps0.slice(desde, hasta) : ps0, insL = !!ps0.length && ps0[0].RUBRO === 'INSUMOS', conL = ps.some(function(p) { return (p.LISTAS || []).length; }), nom = pnListaNombre();
   var logo = (window.EMA_CONFIG && EMA_CONFIG.logo_b64) || 'https://sistema.vulcantreadsrl.com.ar/logo_vulcan.jpg?v=4';
   var nl = conL ? ps.filter(function(p) { return (p.LISTAS || []).length; })[0].LISTAS.map(function(l) { return l.NOMBRE; }) : [];
-  var cab = '<th style="background:#14213d;color:#fff;font-family:Inter,Arial,sans-serif;font-size:10px;font-weight:700;text-transform:none;letter-spacing:0;border:0;padding:6px 5px;text-align:left">Código</th><th style="background:#14213d;color:#fff;font-family:Inter,Arial,sans-serif;font-size:10px;font-weight:700;text-transform:none;letter-spacing:0;border:0;padding:6px 5px;text-align:left">Cubierta</th>' + (conL ? nl.map(function(n) { return '<th style="background:#14213d;color:#fff;font-family:Inter,Arial,sans-serif;font-size:10px;font-weight:700;text-transform:none;letter-spacing:0;border:0;padding:6px 5px;text-align:right;background:#E8792B">Lista ' + pnEsc(n) + '</th>'; }).join('') : '<th style="background:#14213d;color:#fff;font-family:Inter,Arial,sans-serif;font-size:10px;font-weight:700;text-transform:none;letter-spacing:0;border:0;padding:6px 5px;text-align:right">Precio (IVA incl.)</th>');
+  var cab = '<th style="background:#14213d;color:#fff;font-family:Inter,Arial,sans-serif;font-size:10px;font-weight:700;text-transform:none;letter-spacing:0;border:0;padding:6px 5px;text-align:left">Código</th><th style="background:#14213d;color:#fff;font-family:Inter,Arial,sans-serif;font-size:10px;font-weight:700;text-transform:none;letter-spacing:0;border:0;padding:6px 5px;text-align:left">' + (insL ? 'Artículo' : 'Cubierta') + '</th>' + (conL ? nl.map(function(n) { return '<th style="background:#14213d;color:#fff;font-family:Inter,Arial,sans-serif;font-size:10px;font-weight:700;text-transform:none;letter-spacing:0;border:0;padding:6px 5px;text-align:right;background:#E8792B">Lista ' + pnEsc(n) + '</th>'; }).join('') : '<th style="background:#14213d;color:#fff;font-family:Inter,Arial,sans-serif;font-size:10px;font-weight:700;text-transform:none;letter-spacing:0;border:0;padding:6px 5px;text-align:right">Precio (IVA incl.)</th>');
   var filas = '', med = null;
   ps.forEach(function(p, i) {
-    if (p.MEDIDA !== med) { med = p.MEDIDA; filas += '<tr><td colspan="' + (conL ? 2 + nl.length : 3) + '" style="background:#fdf1e7;color:#14213d;font-weight:800;font-size:11px;padding:5px;border:0;font-family:Inter,Arial,sans-serif">' + pnEsc(med) + '</td></tr>'; }
+    if (p.MEDIDA !== med && PN_.lrub !== 'PAR' && PN_.lrub !== 'CAM') { med = p.MEDIDA; filas += '<tr><td colspan="' + (conL ? 2 + nl.length : 3) + '" style="background:#fdf1e7;color:#14213d;font-weight:800;font-size:11px;padding:5px;border:0;font-family:Inter,Arial,sans-serif">' + pnEsc(med || (insL ? 'Otros' : '')) + '</td></tr>'; }
     var td = 'padding:3px 5px;border:0;border-bottom:1px solid #eceef2;font-family:Inter,Arial,sans-serif;font-size:10px;';
     filas += '<tr><td style="' + td + 'color:#6b7280;font-size:8.5px;white-space:nowrap">' + pnEsc(p.CODIGO) + '</td><td style="' + td + '"><b>' + pnEsc(p.MARCA) + '</b> ' + pnEsc(p.DISENO) + '</td>' +
       (conL && !(p.LISTAS || []).length ? '<td colspan="' + nl.length + '" style="' + td + 'text-align:right;white-space:nowrap;font-weight:700">' + pnPlata(p.PRECIO_CON_IVA) + ' <span style="font-weight:400;color:#6b7280;font-size:8.5px">precio único</span></td>' :
@@ -21605,7 +21626,7 @@ function pnListaHtml() {
   });
   return '<div style="width:700px;box-sizing:border-box;padding:18px 20px;background:#fff;color:#1f2937;font-family:Inter,Arial,sans-serif">' +
     '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #E8792B;padding-bottom:8px;margin-bottom:8px"><img src="' + pnEsc(logo) + '" crossorigin="anonymous" style="height:48px"/>' +
-    '<div style="text-align:right"><div style="font-size:18px;font-weight:800;color:#14213d">Lista de precios · ' + pnEsc(nom) + '</div><div style="font-size:10px;color:#555">Al ' + pnHoyTxt() + ' · ' + ps.length + ' artículos · ' + '<b>precios con IVA incluido</b>, por unidad' + '</div></div></div>' +
+    '<div style="text-align:right"><div style="font-size:18px;font-weight:800;color:#14213d">Lista de precios · ' + pnEsc(nom) + '</div><div style="font-size:10px;color:#555">Al ' + pnHoyTxt() + ' · ' + ps0.length + ' artículos · ' + '<b>precios con IVA incluido</b>, por unidad' + '</div></div></div>' +
     '<table style="width:100%;border-collapse:collapse"><thead><tr>' + cab + '</tr></thead><tbody>' + filas + '</tbody></table>' +
     '<div style="margin-top:10px;font-size:9px;color:#666">' + 'Precios con IVA incluido. Sujetos a cambio sin previo aviso y a disponibilidad de stock. Vulcan Tread Neumáticos S.R.L.</div></div>';
 }
@@ -21618,11 +21639,16 @@ function pnListaPdf(btn) {
     return;
   }
   btn.disabled = true; btn.textContent = 'Armando el PDF...';
+  // 23/12/2026: el navegador no dibuja una hoja tan larga (Insumos, casi 2.000 renglones, salía en blanco): se arma por tramos y se juntan en un solo PDF
   pnPdfCargar(function() {
-    var cont = document.createElement('div'); cont.style.cssText = 'position:absolute;left:-10000px;top:0;width:700px'; cont.innerHTML = pnListaHtml(); document.body.appendChild(cont);
-    html2pdf().set({ margin: [8, 6, 10, 6], filename: pnListaArchivo(), image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: pnListaFilas().length > 150 ? 1.5 : 2, useCORS: true, backgroundColor: '#ffffff', windowWidth: 820, scrollX: 0, scrollY: 0 },
-      pagebreak: { mode: ['css', 'legacy'], avoid: ['tr'] }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } })
-      .from(cont.firstChild).outputPdf('blob').then(function(b) { cont.remove(); PN_.lpdf = b; pnListasHoja(); }, function() { cont.remove(); toast('No se pudo armar el PDF', 'r2'); pnListasHoja(); });
+    var n = pnListaFilas().length, tr = 300, cortes = [], i; if (n > 500) for (i = 0; i < n; i += tr) cortes.push([i, Math.min(n, i + tr)]); else cortes.push([0, 0]);
+    var op = { margin: [8, 6, 10, 6], filename: pnListaArchivo(), image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: n > 150 ? 1.5 : 2, useCORS: true, backgroundColor: '#ffffff', windowWidth: 820, scrollX: 0, scrollY: 0 },
+      pagebreak: { mode: ['css', 'legacy'], avoid: ['tr'] }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' } };
+    var conts = cortes.map(function(c) { var d = document.createElement('div'); d.style.cssText = 'position:absolute;left:-10000px;top:0;width:700px'; d.innerHTML = pnListaHtml(c[0], c[1]); document.body.appendChild(d); return d; });
+    var limpiar = function() { conts.forEach(function(d) { d.remove(); }); };
+    var w = html2pdf().set(op).from(conts[0].firstChild).toPdf();
+    conts.slice(1).forEach(function(d) { w = w.get('pdf').then(function(pdf) { pdf.addPage(); }).from(d.firstChild).toContainer().toCanvas().toPdf(); });
+    w.outputPdf('blob').then(function(b) { limpiar(); PN_.lpdf = b; pnListasHoja(); }, function() { limpiar(); toast('No se pudo armar el PDF', 'r2'); pnListasHoja(); });
   });
 }
 function pnListaBajar() {
@@ -21648,7 +21674,7 @@ var PN_ANX_DIV = { REC: 'Cubiertas recapadas', SRV: 'Servicios de producción', 
 var PN_ANX = { d: null, q: '', linea: '', trabajo: '', max: 40 };
 function pnDivBar() {
   if (PN_ANX.div !== PN_.div) { PN_ANX.div = PN_.div; PN_ANX.linea = ''; PN_ANX.trabajo = ''; PN_ANX.q = ''; }
-  var b = [['CUB', '🚗 Nuevas'], ['REC', '♻️ Recapadas'], ['SRV', '🏭 Servicios'], ['GOM', '🔩 Gomería'], ['INS', '🔧 Insumos']];
+  var b = [['CUB', '🚗 Nuevas'], ['REC', '♻️ Recapadas'], ['SRV', '🏭 Servicios'], ['GOM', '🔩 Gomería'], ['PAR', '🩹 Parches'], ['CAM', '⭕ Cámaras'], ['INS', '🔧 Insumos (todo)']];
   return '<div class="pn-div">' + b.map(function(x) { return '<button class="' + (PN_.div === x[0] ? 'on' : '') + '" onclick="pnDiv(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('') + '</div>';
 }
 async function pnAnexo() {
