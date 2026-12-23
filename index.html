@@ -4060,7 +4060,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612231947';
+var EMA_BUILD = '202612231954';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -21085,13 +21085,37 @@ function pnPintar() {
   }
   var insV = pnEsIns(), cats = []; if (insV) (PN_.d.PRECIOS || []).forEach(function(p) { if (p.RUBRO === 'INSUMOS' && p.DESCRIPCION && cats.indexOf(p.DESCRIPCION) === -1) cats.push(p.DESCRIPCION); }); cats.sort();
   h += pnDivBar() +
-    '<div class="pn-busca"><input id="pn-q" type="search" inputmode="search" autocomplete="off" placeholder="' + (PN_.div === 'CAM' ? 'Buscá la medida de la cámara (ej: 750 16 · 18.4 38)' : insV ? 'Buscá por nombre o código (ej: parche, raspa, AA0775)' : 'Buscá medida, marca, diseño o uso (ej: 295 80 lisa · 295 mixta · 275 taco)') + '" value="' + pnEsc(PN_.q) + '" oninput="pnBuscar(this.value)" onfocus="setTimeout(pnVerRes,250)"/>' +
+    '<div class="pn-busca"><input id="pn-q" type="search" inputmode="search" autocomplete="off" placeholder="' + (PN_.div === 'CAM' ? 'Buscá la medida de la cámara (ej: 750 16 · 18.4 38)' : insV ? 'Buscá por nombre o código (ej: parche, raspa, AA0775)' : 'Buscá medida, marca, uso, cámara o parche (ej: 295 80 lisa · cámara 750 16 · parche rac 20)') + '" value="' + pnEsc(PN_.q) + '" oninput="pnBuscar(this.value)" onfocus="setTimeout(pnVerRes,250)"/>' +
     '<div id="pn-fil"></div></div>' +
     '<div id="pn-res"></div></div>';
   el.innerHTML = h;
   pnResultados();
 }
+// 23/12/2026 (Anibal): en la búsqueda de entrada se escribe «cámara» o «parche» y salen ahí mismo, sin entrar a otro botón.
+// Si el texto nombra parche, cámara o flap, van primero esos. Si no hay cubiertas nuevas con ese texto, salen los insumos que coinciden.
 function pnFiltrar() {
+  var r = pnFiltrarDiv(), q = pnNorm(PN_.q || '');
+  PN_.cruce = false;
+  if (PN_.div !== 'CUB' || !q || PN_.rubro || PN_.marca || PN_.dib || PN_.promo) return r;
+  var iP = q.indexOf('PARCHE'), iC = q.search(/CAMARA|FLAP/);
+  if (r.length && iP < 0 && iC < 0) return r;
+  var ord = iC >= 0 && (iP < 0 || iC < iP) ? ['CAM', 'PAR', 'INS'] : ['PAR', 'CAM', 'INS'], ya = {}, out = [];
+  ord.forEach(function(k) { PN_.div = k; pnFiltrarDiv().forEach(function(x) { if (!ya[x.p.ID_PN]) { ya[x.p.ID_PN] = 1; out.push(x); } }); });
+  PN_.div = 'CUB';
+  if (!out.length) return r;
+  // Arriba lo que más se parece a lo escrito: cuántas palabras buscadas son palabras del nombre (RAC ≠ repaRACión)
+  var pal = String(PN_.q).split(/[\s\-\/.,]+/).map(function(t) { var n = pnNorm(t); return /^[A-Z]{5,}S$/.test(n) ? n.slice(0, -1) : n; }).filter(function(t) { return t; });
+  out.forEach(function(x, i) {
+    var w = String(x.p.NOMBRE).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().split(/[^A-Z0-9]+/), n = 0;
+    pal.forEach(function(t) { if (w.some(function(y) { return /^[0-9]+$/.test(t) ? y === t : y.indexOf(t) === 0; })) n += 2; });
+    var j = pnNorm(x.p.NOMBRE); for (var k = 1; k < pal.length; k++) if (j.indexOf(pal[k - 1] + pal[k]) !== -1) n += 2; // «rac 20» = RAC-20, no «RAC 10 … caja x 20»
+    x._n = n + (w[0] && w[0].indexOf(pal[0]) === 0 ? 1 : 0); x._i = i;
+  });
+  out.sort(function(a, b) { return b._n - a._n || a._i - b._i; });
+  PN_.cruce = true;
+  return out.concat(r);
+}
+function pnFiltrarDiv() {
   if (PN_.rubro === 'INSUMOS') { PN_.rubro = ''; PN_.div = 'INS'; }
   var toks = String(PN_.q || '').trim().split(/\s+/).filter(function(t) { return t; }).map(function(t) { var n = pnNorm(t); return { n: n, dig: /^[0-9]+$/.test(n) }; }).filter(function(t) { return t.n; });
   // En parches, cámaras e insumos la medida va dentro del nombre: «750-16», «750/16» y «750 16» buscan lo mismo, y «cámaras» = «cámara»
@@ -21123,7 +21147,7 @@ function pnResultados() {
   var r = $id('pn-res'); if (!r) return;
   var lista = pnFiltrar(), h = '';
   var fl = $id('pn-fil'); if (fl) fl.innerHTML = pnFilHtml();
-  h += pnActivos() + pnTambien();
+  h += pnActivos() + (pnFiltrar(), PN_.cruce ? '' : pnTambien());
   var filtros = [];
   if (PN_.promo && PN_.proMap[PN_.promo]) filtros.push('promo: ' + PN_.proMap[PN_.promo].TITULO);
   var nombresL = [];
