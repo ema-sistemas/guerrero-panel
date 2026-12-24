@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "tal241220301"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "kpi241220305"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -2665,6 +2665,7 @@ tfoot td{border-top:2px solid var(--border);background:#eef6ff;font-weight:700;f
         <div class="nav-item" data-page="ordenes-compra"><span class="nav-icon"><i class="fas fa-file-signature"></i></span> Órdenes de compra</div>
         <div class="nav-item" data-page="stock-insumos" data-acc="ped-prov"><span class="nav-icon"><i class="fas fa-clipboard-check"></i></span> Pedidos a proveedores</div>
         <div class="nav-item" data-page="ordenes-pago"><span class="nav-icon"><i class="fas fa-file-invoice-dollar"></i></span> Órdenes de pago</div>
+        <div class="nav-item" data-page="encargados"><span class="nav-icon"><i class="fas fa-user-tag"></i></span> Encargados de compras</div>
         <div class="nav-item" data-page="cta-cte-proveedores"><span class="nav-icon"><i class="fas fa-truck"></i></span> Cuenta corriente de proveedores</div>
       </div></div>
       <div class="sb-grp" data-g="stk"><div class="sb-gh" onclick="menuGrupo('stk')"><span class="sb-gi-ic">📦</span><span class="sb-gt">Stock</span><span class="sb-car">›</span></div><div class="sb-gl">
@@ -2832,6 +2833,7 @@ tfoot td{border-top:2px solid var(--border);background:#eef6ff;font-weight:700;f
     <div id="page-emergencias" class="hidden"></div>
     <div id="page-avisos-cli" class="hidden"></div>
     <div id="page-caja" class="hidden"></div>
+    <div id="page-encargados" class="hidden"></div>
     <div id="page-cobranzas" class="hidden"></div>
     <div id="page-cta-cte-clientes" class="hidden"></div>
     <div id="page-ordenes-pago" class="hidden"></div>
@@ -3108,7 +3110,7 @@ var PAGINA_MODULO = {
   'dashboard':'REPORTES', 'whatsapp':'VENTAS', 'emergencias':'VENTAS', 'avisos-cli':'VENTAS', 'carga-produccion':'PRODUCCION', 'ordenes-trabajo':'PRODUCCION', 'recetas':'PRODUCCION', 'stock-insumos':'PRODUCCION', 'produccion-cubiertas':'PRODUCCION', 'tablero-linea':'PRODUCCION', 'documentos':'PRODUCCION', 'puesto-estacion':'PRODUCCION', 'ventas':'VENTAS', 'taller':'VENTAS', 'flota':'VENTAS', 'precios-nuevos':'VENTAS', 'catalogo-tienda':'VENTAS', 'margen':'VENTAS', 'armado':'VENTAS', 'pedidos-web':'VENTAS', 'carga-compras':'COMPRAS', 'ordenes-compra':'COMPRAS',
   'carga-gastos':'GASTOS', 'carga-financiero':'ADMINISTRACION', 'carga-transporte':'ADMINISTRACION',
   'carga-impositivo':'ADMINISTRACION', 'carga-sueldos':'ADMINISTRACION', 'carga-adelantos':'ADMINISTRACION', 'asistencia':'ADMINISTRACION', 'fichaje':'PRODUCCION', 'carga-combustible':'COMBUSTIBLE',
-  'cheques':'COBRANZAS', 'conciliacion':'COBRANZAS', 'cobranzas':'COBRANZAS', 'caja':'COBRANZAS', 'cta-cte-clientes':'COBRANZAS',
+  'cheques':'COBRANZAS', 'conciliacion':'COBRANZAS', 'cobranzas':'COBRANZAS', 'caja':'COBRANZAS', 'encargados':'COBRANZAS', 'cta-cte-clientes':'COBRANZAS',
   'ordenes-pago':'PAGOS', 'cta-cte-proveedores':'PAGOS',
   'estado-resultados':'REPORTES', 'rpt-ventas':'REPORTES', 'rpt-produccion':'REPORTES', 'rpt-gastos':'REPORTES',
   'rpt-costo-cubiertas':'REPORTES', 'rpt-diferencias-precios':'REPORTES', 'rpt-dibujos':'REPORTES', 'inteligencia':'REPORTES',
@@ -3788,6 +3790,7 @@ function getPage(name) {
     'abm-cajas': function(){ if(typeof renderABM!=='undefined') renderABM('abm-cajas'); },
     'cobranzas':      function(){ if(typeof renderCobranzas!=='undefined') renderCobranzas(); },
     'caja':           function(){ if(typeof renderCaja!=='undefined') renderCaja(); },
+    'encargados':     function(){ if(typeof renderEncargados!=='undefined') renderEncargados(); },
     'cta-cte-clientes': function(){ if(typeof renderCtaCteClientes!=='undefined') renderCtaCteClientes(); },
     'ordenes-pago':        function(){ if(typeof renderOrdenesPago!=='undefined') renderOrdenesPago(); },
     'cta-cte-proveedores': function(){ if(typeof renderCtaCteProveedores!=='undefined') renderCtaCteProveedores(); },
@@ -4060,7 +4063,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612240940';
+var EMA_BUILD='202612241800';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -4426,6 +4429,20 @@ function rptCompraCosto(c, est) {
 }
 // Combustible: el remito a cuenta ya facturado no se cuenta (su costo está en la factura de la estación, sin IVA)
 function rptCombCuenta(k) { return k.ESTADO_COMB !== 'ANULADO' && !(String(k.FORMA_PAGO || '') === 'A_CUENTA' && k.NRO_FACTURA_PROV); }
+// 24/12/2026 (Anibal): una sola forma de contar en todas las pantallas, igual que el Panel Gerencial
+function rptGastoFin(g) { return String(g.TIPO_GASTO || '').toUpperCase().indexOf('FINANCIERO') === 0; }
+function rptGastoCosto(g) { var t = parseFloat(g.IMPORTE_GASTO) || 0; return !rptGastoFin(g) && String(g.TIPO_CPB || '').toUpperCase() === 'FACTURA_A' ? t - (parseFloat(g.IVA) || 0) : t; }
+function rptCombCosto(k) { var t = parseFloat(k.TOTAL) || 0; return String(k.TIPO_CPB || '').toUpperCase() === 'FACTURA_A' ? t - (parseFloat(k.IVA) || 0) : t; }
+var RPT_NOPLATA = { RETENCION: 1, AJUSTE: 1, SISTEMA_VIEJO: 1, SISTEMA_ANTERIOR: 1, REDONDEO: 1, SALDO_A_FAVOR: 1 };
+// Tipo de renglón vendido: SERVICIO (recapado, retacado, reparaciones, taller), ARTICULO (reventa) o SINDET (factura del sistema anterior sin renglones)
+function rptTipoVta(x, artServ) {
+  if (String(x.TIPO_ITEM || '') === 'SERVICIO' || artServ[String(x.CODIGO_PRODUCTO)]) return 'SERVICIO';
+  if (String(x.TIPO_ITEM || '') !== 'IMPORTE') return 'ARTICULO';
+  var n = String(x.NOMBRE || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (/SEGUN COMPROBANTE ARCA|SIN DETALLE|DEL SISTEMA ANTERIOR/.test(n)) return 'SINDET';
+  if (/^(BANDA|TACO|HOMBRO|CASCO)\b|RECAPAD|RETACAD|FAJA LATERAL|POSTURA|VULCANIZ|REPARACION|SERVICIO|\bARME\b|DESARME|LIMPIEZA|LIMP\.|CAMBIO DE|APLICACION|ALINEA|BALANCE|ROTACION|MANO DE OBRA|OR\. MAN/.test(n)) return 'SERVICIO';
+  return 'ARTICULO';
+}
 function rptNomCli(cm, id) { var c = cm[String(id)]; if (!c) return 'Cliente ' + id; return String(c.NOMBRE_FANTASIA || ((c.APELLIDO || '') + ' ' + (c.NOMBRE || '')).trim() || ('Cliente ' + id)); }
 
 async function renderDashboard() {
@@ -4469,7 +4486,7 @@ async function renderDashboard() {
   var _stores=['ventas_enc','compras_enc','carga_gastos','carga_combustible',
     'consumo_insumos','produccion_encabezado','produccion_detalle_serv',
     'carga_sueldos','carga_transporte','carga_impositivo','gasto_det_financiero',
-    'ventas_det','cobros_enc','cheques','clientes','pc_ot_cub','bd_articulos'];
+    'ventas_det','cobros_enc','cobros_pagos','cheques','clientes','pc_ot_cub','pc_cubiertas','bd_articulos','carga_adelantos','cta_cte_clientes','cta_cte_proveedores'];
   var _b;
   if(isGsMode()){
     _b=await gsRun('gsBatchLoad',_stores);
@@ -4502,10 +4519,11 @@ async function renderDashboard() {
   // Totales — NC restan
   var totalVentas = ventas.reduce(function(s,v){ return s + rptNetoVenta(v); },0); // 19/12: facturas sin IVA + ventas en negro por lo cobrado
   var _estD = rptEstaciones(_b['carga_combustible']); // 19/12: la factura de estación con remitos atados cuenta una sola vez
-  var totalCompras = comprasActivas.reduce(function(s,c){ return s + rptCompraCosto(c, _estD); },0);
-  var nCompras = comprasActivas.filter(function(c){return !c.TIPO_COMP||c.TIPO_COMP==='COMPRA';}).length;
+  var _estComb = comprasActivas.filter(function(c){ return rptEsEstacion(c, _estD); }).reduce(function(s,c){ return s + rptCompraCosto(c, _estD); },0); // 24/12: la factura de la estación es combustible
+  var totalCompras = comprasActivas.reduce(function(s,c){ return s + rptCompraCosto(c, _estD); },0) - _estComb;
+  var nCompras = comprasActivas.filter(function(c){return (!c.TIPO_COMP||c.TIPO_COMP==='COMPRA') && !rptEsEstacion(c, _estD);}).length;
   var nNC      = comprasActivas.filter(function(c){return c.TIPO_COMP==='NC_PROV_DEV'||c.TIPO_COMP==='NC_PROV_IMP';}).length;
-  var totalComb    = combs.filter(rptCombCuenta).reduce(function(s,c){return s+(parseFloat(c.TOTAL)||0);},0); // 19/12: sin los remitos ya facturados (están en compras)
+  var totalComb    = combs.filter(rptCombCuenta).reduce(function(s,c){return s+rptCombCosto(c);},0) + _estComb; // 19/12: sin los remitos ya facturados (están en compras)
   // Solo los insumos de las órdenes de producción del período
   var _prodIds = {}; prods.forEach(function(p){ _prodIds[String(p.ID_PROD)] = true; });
   var _lineasPer = {}; detsProd.forEach(function(d){ if(_prodIds[String(d.ID_PROD)]) _lineasPer[String(d.ID_LINEA_SERV)] = true; });
@@ -4514,15 +4532,15 @@ async function renderDashboard() {
   var finDetsDS    = (_b['gasto_det_financiero']||[]);
   var _dsGral=0,_dsFin=0,_dsSu=0,_dsTr=0,_dsIm=0,_dsViat=0,_dsSer=0;
   gastos.forEach(function(g){
-    var t=g.TIPO_GASTO||'', imp=parseFloat(g.IMPORTE_GASTO)||0;
-    if(String(t).indexOf('FINANCIERO')===0){ var fd=finDetsDS.find(function(f){return String(f.ID_CARGA_GASTO)===String(g.ID_CARGA_GASTO);}); _dsFin+=fd?parseFloat(fd.RETENCION)||0:imp; }
+    var t=g.TIPO_GASTO||'', imp=rptGastoCosto(g);
+    if(rptGastoFin(g)) _dsFin+=imp;
     else if(t==='VIATICO')   _dsViat+=imp;
     else if(t==='SERVICE')   _dsSer+=imp;
     else if(t==='TRANSPORTE')_dsTr+=imp;
     else if(t==='IMPOSITIVO')_dsIm+=imp;
     else _dsGral+=imp;
   });
-  _dsSu = (_b['carga_sueldos']||[]).filter(function(s){return s.FECHA>=dt&&s.FECHA<=ht&&s.ESTADO!=='ANULADO';}).reduce(function(s,x){return s+(x.NETO||0);},0);
+  _dsSu = (_b['carga_sueldos']||[]).filter(function(s){var f=s.FECHA_PAGO||s.FECHA;return f>=dt&&f<=ht&&s.ESTADO!=='ANULADO';}).reduce(function(s,x){return s+(parseFloat(x.BRUTO)||0);},0)+(_b['carga_adelantos']||[]).filter(function(a){return a.FECHA>=dt&&a.FECHA<=ht&&a.ESTADO!=='ANULADO'&&!a.ID_SUELDO;}).reduce(function(s,a){return s+(parseFloat(a.IMPORTE)||0);},0);
   _dsTr += (_b['carga_transporte']||[]).filter(function(t){return t.FECHA>=dt&&t.FECHA<=ht&&t.ESTADO!=='ANULADO';}).reduce(function(s,t){return s+(t.IMPORTE||0);},0);
   _dsIm += (_b['carga_impositivo']||[]).filter(function(i){return i.FECHA>=dt&&i.FECHA<=ht&&i.ESTADO!=='ANULADO';}).reduce(function(s,i){return s+(i.IMPORTE||0);},0);
   var totalGastos  = _dsGral+_dsFin+_dsSu+_dsTr+_dsIm+_dsViat+_dsSer;
@@ -4540,7 +4558,10 @@ async function renderDashboard() {
     return c.ESTADO_COMPRA!=='ANULADA'&&c.ACTIVO!==0&&(c.ESTADO_PAGO==='PENDIENTE'||c.ESTADO_PAGO==='PARCIAL');
   });
   var saldoPendCobro = ventasPendCobro.reduce(function(s,v){return s+(v.SALDO_PENDIENTE||v.TOTAL_VENTA||0);},0);
-  var saldoPendPago  = comprasPendPago.reduce(function(s,c){return s+(c.SALDO_PAGO||c.TOTAL_COMPRA||0);},0);
+  // 24/12: lo que nos deben y lo que debemos salen de la cuenta corriente, como en el Panel Gerencial
+  var _ccPos = function(filas, campo, suma){ var m={}, t=0; (filas||[]).forEach(function(x){ var k=String(x[campo]); m[k]=(m[k]||0)+(String(x.TIPO).toUpperCase()===suma?1:-1)*(parseFloat(x.IMPORTE)||0); }); Object.keys(m).forEach(function(k){ var v=Math.round(m[k]*100)/100; if(v>=0.01) t+=v; }); return t; };
+  if (!dbSinPlanta() && (_b['cta_cte_clientes']||[]).length) saldoPendCobro = _ccPos(_b['cta_cte_clientes'],'ID_CLIENTE','DEBITO');
+  var saldoPendPago  = !dbSinPlanta() && (_b['cta_cte_proveedores']||[]).length ? _ccPos(_b['cta_cte_proveedores'],'ID_PROVEEDOR','CREDITO') : comprasPendPago.reduce(function(s,c){return s+(c.SALDO_PAGO||c.TOTAL_COMPRA||0);},0);
 
   // Modulos de egresos
   var _kpiMods = [
@@ -4611,15 +4632,19 @@ function dbPintar(X) {
   function netoV(v) { return rptNetoVenta(v); } // 19/12: facturas sin IVA, ventas en negro por lo cobrado
   var ventasPrev = (b.ventas_enc || []).filter(function(v) { return rptEsVenta(v) && (v.FECHA || 0) >= pdt && (v.FECHA || 0) <= pht; }).reduce(function(s, v) { return s + netoV(v); }, 0);
   var varV = X.periodo !== 'todo' && ventasPrev > 0 ? (X.totalVentas - ventasPrev) / ventasPrev : null;
-  var cobros = (b.cobros_enc || []).filter(function(c) { return String(c.ESTADO) !== 'ANULADO' && String(c.ESTADO) !== 'AJUSTE' && (c.FECHA || 0) >= dt && (c.FECHA || 0) <= ht; });
-  var cobrado = cobros.reduce(function(s, c) { return s + (parseFloat(c.TOTAL_COBRO) || 0); }, 0);
+  var cobros = (b.cobros_enc || []).filter(function(c) { return String(c.ESTADO) !== 'ANULADO' && (c.FECHA || 0) >= dt && (c.FECHA || 0) <= ht; });
+  // 24/12: cobrado = plata que entró; no suma retenciones, ajustes ni lo cobrado en el sistema anterior
+  var _idCob = {}, _conPlata = {}; cobros.forEach(function(c) { _idCob[String(c.ID_COBRO)] = 1; });
+  var cobrado = 0; (b.cobros_pagos || []).forEach(function(p) { var k = String(p.ID_COBRO); if (!_idCob[k] || RPT_NOPLATA[String(p.FORMA_PAGO || '').toUpperCase()]) return; cobrado += parseFloat(p.IMPORTE) || 0; _conPlata[k] = 1; });
+  cobros = cobros.filter(function(c) { return _conPlata[String(c.ID_COBRO)]; });
   var gastosSinCompras = X.totalEgresos - X.totalCompras;
   var margen = X.totalVentas > 0 ? X.resultado / X.totalVentas : 0;
   // producción
   var cubs = b.pc_ot_cub || [], term = 0, rech = 0, enLinea = 0, porDiaP = {};
   cubs.forEach(function(c) { var e = String(c.ESTADO || ''), f = parseFloat(c.FECHA_FIN) || 0;
     if (e === 'EN_PROCESO' || e === 'PENDIENTE') enLinea++;
-    if (f >= dt && f <= ht) { if (e === 'TERMINADA' || (e === 'RETIRADA' && !c.REPROCESO_EN)) { term++;   /* 19/12/2026: la que sale de una carga y sigue en otra se cuenta una sola vez (en la que termina) */ var d = dbDia(f); porDiaP[d] = (porDiaP[d] || 0) + 1; } else if (e === 'RECHAZADA') rech++; } });
+    if (f >= dt && f <= ht) { if (e === 'TERMINADA' || (e === 'RETIRADA' && !c.REPROCESO_EN)) { term++;   /* 19/12/2026: la que sale de una carga y sigue en otra se cuenta una sola vez (en la que termina) */ var d = dbDia(f); porDiaP[d] = (porDiaP[d] || 0) + 1; } } });
+  (b.pc_cubiertas || []).forEach(function(c) { var f = parseFloat(c.FECHA_RECHAZO) || 0; if (c.ESTADO === 'RECHAZADA' && f >= dt && f <= ht) rech++; });   // 24/12: todas las no aptas, también las rechazadas antes de entrar a la línea
   // día por día
   var dias = {}, ini = dbDia(dt || Date.now()), fin = dbDia(Math.min(ht, Date.now()));
   if (X.periodo === 'todo') { var mn = fin; (b.ventas_enc || []).forEach(function(v) { if (v.FECHA && v.FECHA < mn) mn = v.FECHA; }); (b.compras_enc || []).forEach(function(c) { if (c.FECHA_COMPRA && c.FECHA_COMPRA < mn) mn = c.FECHA_COMPRA; }); ini = dbDia(Math.max(mn, fin - 59 * 864e5)); }
@@ -4629,8 +4654,8 @@ function dbPintar(X) {
   var _estP = rptEstaciones(b.carga_combustible);
   (b.compras_enc || []).forEach(function(c) { if (c.ESTADO_COMPRA === 'ANULADA' || c.ACTIVO === 0) return; var f = c.FECHA_COMPRA || 0; if (f < dt || f > ht) return;
     sumar(f, 'e', rptCompraCosto(c, _estP)); });
-  X.gastos.forEach(function(g) { sumar(g.FECHA_GASTO, 'e', parseFloat(g.IMPORTE_GASTO) || 0); });
-  X.combs.filter(rptCombCuenta).forEach(function(c) { sumar(c.FECHA, 'e', parseFloat(c.TOTAL) || 0); });
+  X.gastos.forEach(function(g) { sumar(g.FECHA_GASTO, 'e', rptGastoCosto(g)); });
+  X.combs.filter(rptCombCuenta).forEach(function(c) { sumar(c.FECHA, 'e', rptCombCosto(c)); });
   ['carga_sueldos', 'carga_transporte', 'carga_impositivo'].forEach(function(t) { (b[t] || []).forEach(function(x) { if (x.ESTADO === 'ANULADO' || x.FECHA < dt || x.FECHA > ht) return; sumar(x.FECHA, 'e', t === 'carga_sueldos' ? (x.NETO || 0) : (x.IMPORTE || 0)); }); });
   Object.keys(porDiaP).forEach(function(k) { if (dias[k]) dias[k].p = porDiaP[k]; });
   var claves = Object.keys(dias).map(Number).sort(function(a, c) { return a - c; });
@@ -4644,7 +4669,7 @@ function dbPintar(X) {
   // ventas por tipo (servicios de recapado vs artículos)
   var idsV = {}; X.ventas.forEach(function(v) { idsV[String(v.ID_VENTA)] = String(v.TIPO_COMP || '').indexOf('NC') === 0 ? -1 : 1; });
   var artServ = {}; (b.bd_articulos || []).forEach(function(a) { if (String(a.TIPO_ARTICULO || '').toUpperCase() === 'SERVICIO') artServ[String(a.ID_ARTICULO)] = true; });
-  var porTipo = { SERVICIO: 0, ARTICULO: 0 }; (b.ventas_det || []).forEach(function(x) { var sg = idsV[String(x.ID_VENTA)]; if (!sg) return; var t = String(x.TIPO_ITEM || '') === 'SERVICIO' || artServ[String(x.CODIGO_PRODUCTO)] ? 'SERVICIO' : 'ARTICULO'; var imp = parseFloat(x.PRECIO_NETO) > 0 ? parseFloat(x.PRECIO_NETO) : (parseFloat(x.SUBTOTAL) || 0) / (1 + (parseFloat(x.IVA_ALICUOTA) || 0) / 100); porTipo[t] += sg * imp; });
+  var porTipo = { SERVICIO: 0, ARTICULO: 0, SINDET: 0 }, _negV = {}; X.ventas.forEach(function(v) { if (rptEsNegro(v)) _negV[String(v.ID_VENTA)] = 1; }); (b.ventas_det || []).forEach(function(x) { var sg = idsV[String(x.ID_VENTA)]; if (!sg || /^CHEQUE RECHAZADO/i.test(String(x.NOMBRE || ''))) return; var t = rptTipoVta(x, artServ); var imp = _negV[String(x.ID_VENTA)] ? (parseFloat(x.SUBTOTAL) || 0) : (parseFloat(x.PRECIO_NETO) > 0 ? parseFloat(x.PRECIO_NETO) : (parseFloat(x.SUBTOTAL) || 0) / (1 + (parseFloat(x.IVA_ALICUOTA) || 0) / 100)); porTipo[t] += sg * imp; });
   // cheques
   var semana = Date.now() + 7 * 864e5, chC = { n: 0, v: 0, sem: 0 }, chP = { n: 0, v: 0, sem: 0 };
   (b.cheques || []).forEach(function(c) { var e = String(c.ESTADO || ''), imp = parseFloat(c.IMPORTE) || 0, f = parseFloat(c.FECHA_ACREDITACION) || 0;
@@ -4683,7 +4708,7 @@ function dbPintar(X) {
   h += '<div class="dbp"><h3>En qué se va la plata</h3><p class="sub">Egresos de ' + nombreP + ': ' + dbM(X.totalEgresos) + '</p>' +
     (mods.length ? mods.map(function(m) { return '<div class="dbr" onclick="navTo(\'' + m.p + '\')"><div><div>' + dbEsc(m.l.charAt(0) + m.l.slice(1).toLowerCase()) + '</div><div class="dbhb"><i style="width:' + (m.v / mxM * 100).toFixed(1) + '%;background:' + ({'var(--danger)':'#ef4444','var(--warn)':'#f59e0b','var(--purple)':'#a78bfa','var(--accent)':'#3b82f6','var(--success)':'#22c55e','var(--orange)':'#f97316','var(--dim)':'#64748b'}[m.c] || m.c) + '"></i></div></div><div class="m">' + dbM(m.v) + ' <span class="dbnota">' + Math.round(m.v / (X.totalEgresos || 1) * 100) + '%</span></div></div>'; }).join('') : '<div class="dbnota">Sin egresos en el período.</div>') + '</div></div>';
   // plata
-  var tot = porTipo.SERVICIO + porTipo.ARTICULO;
+  var tot = Math.max(0, porTipo.SERVICIO) + Math.max(0, porTipo.ARTICULO);
   h += '<div class="db3">' +
     '<div class="dbp" id="db-cajas"><h3>Caja y bancos</h3><p class="sub">Saldo de hoy</p><div class="dbnota">Cargando…</div></div>' +
     '<div class="dbp"><h3>Nos deben</h3><p class="sub">Ventas sin cobrar: ' + dbN(X.ventasPendCobro.length, 'comprobante', 'comprobantes') + '</p><div class="dbbig" style="color:#fbbf24;cursor:pointer" onclick="navTo(\'cobranzas\')">' + dbM(X.saldoPendCobro) + '</div>' +
@@ -4694,11 +4719,11 @@ function dbPintar(X) {
       '<div class="dbr" onclick="navTo(\'cheques\')"><div>Cheques nuestros por debitar <span class="dbnota">(' + chP.n + ')</span>' + (chP.sem ? '<div style="font-size:12px;color:#fca5a5">⚠ ' + dbM(chP.sem) + ' se debitan esta semana</div>' : '') + '</div><div class="m" style="color:#fca5a5">' + dbM(chP.v) + '</div></div></div>' +
     '</div>';
   // ventas: tipo + clientes + producción
-  var mxC = topCli.length ? topCli[0].v : 1, pS = tot > 0 ? porTipo.SERVICIO / tot : 0;
+  var mxC = topCli.length ? topCli[0].v : 1, pS = tot > 0 ? Math.max(0, porTipo.SERVICIO) / tot : 0;
   var pd = claves.map(function(c) { return dias[c].p; }), mxP = Math.max(1, Math.max.apply(null, pd.concat([0])));
   h += '<div class="db3">' +
     '<div class="dbp"><h3>Qué se vende</h3><p class="sub">Recapado y servicios contra reventa de artículos</p><div style="display:flex;gap:16px;align-items:center">' + dbAnillo(120, pS, '#3b82f6', Math.round(pS * 100) + '%', 'servicios') +
-      '<div style="flex:1;min-width:0"><div class="dbr"><div><i style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#3b82f6;margin-right:6px"></i>Servicios (recapado)</div><div class="m">' + dbM(porTipo.SERVICIO) + '</div></div><div class="dbr"><div><i style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#1b2643;margin-right:6px"></i>Artículos (reventa)</div><div class="m">' + dbM(porTipo.ARTICULO) + '</div></div></div></div></div>' +
+      '<div style="flex:1;min-width:0"><div class="dbr"><div><i style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#3b82f6;margin-right:6px"></i>Servicios (recapado)</div><div class="m">' + dbM(porTipo.SERVICIO) + '</div></div><div class="dbr"><div><i style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#1b2643;margin-right:6px"></i>Artículos (reventa)</div><div class="m">' + dbM(porTipo.ARTICULO) + '</div></div>' + (Math.abs(porTipo.SINDET) >= 1 ? '<div class="dbr"><div class="dbnota">Facturas del sistema anterior sin detalle</div><div class="m">' + dbM(porTipo.SINDET) + '</div></div>' : '') + '</div></div></div>' +
     '<div class="dbp"><h3>Los que más compran</h3><p class="sub">Top 5 de ' + nombreP + '</p>' + (topCli.length ? topCli.map(function(x, i) { return '<div class="dbr" onclick="navTo(\'ventas\')"><div><div>' + (i + 1) + '. ' + dbEsc(nomCli(x.k)) + '</div><div class="dbhb"><i style="width:' + (x.v / mxC * 100).toFixed(1) + '%;background:#22c55e"></i></div></div><div class="m">' + dbM(x.v) + '</div></div>'; }).join('') : '<div class="dbnota">Sin ventas en el período.</div>') + '</div>' +
     '<div class="dbp" style="cursor:pointer" onclick="navTo(\'tablero-linea\')"><h3>Producción</h3><p class="sub">Cubiertas terminadas por día · tocar para ver la línea en vivo</p><div style="display:flex;gap:18px;align-items:baseline;margin-bottom:8px"><div><span class="dbbig" style="color:#a78bfa">' + term + '</span> <span class="dbnota">terminadas</span></div><div><span class="dbbig" style="color:#3b82f6">' + enLinea + '</span> <span class="dbnota">en producción</span></div><div><span class="dbbig" style="color:' + (rech ? '#f87171' : '#64748b') + '">' + rech + '</span> <span class="dbnota">rechazadas</span></div></div>' +
       '<div style="display:flex;align-items:flex-end;gap:2px;height:80px">' + claves.map(function(c, i) { var v = pd[i]; return '<div title="' + new Date(c).getDate() + '/' + (new Date(c).getMonth() + 1) + ': ' + v + '" style="flex:1;min-width:2px;height:' + Math.max(v ? 6 : 2, v / mxP * 100) + '%;background:' + (v ? '#a78bfa' : '#1b2643') + ';border-radius:3px 3px 0 0"></div>'; }).join('') + '</div></div>' +
@@ -7936,7 +7961,7 @@ async function renderCargaCompras() {
     '<div><div class="tdim" style="font-size:11px;margin-bottom:3px">Desde</div><input id="cmpl-desde" type="date" class="fi" style="width:150px" value="' + F.desde + '" onchange="cmplSet(\'desde\',this.value)"></div>' +
     '<div><div class="tdim" style="font-size:11px;margin-bottom:3px">Hasta</div><input id="cmpl-hasta" type="date" class="fi" style="width:150px" value="' + F.hasta + '" onchange="cmplSet(\'hasta\',this.value)"></div>' +
     '<div style="flex:1;min-width:220px"><div class="tdim" style="font-size:11px;margin-bottom:3px">Buscar</div><input id="cmpl-q" class="fi" style="width:100%" placeholder="Proveedor o N° de comprobante" value="' + vEsc(F.q) + '" oninput="cmplSet(\'q\',this.value)"></div>' +
-    '<div><div class="tdim" style="font-size:11px;margin-bottom:3px">Tipo</div>' + sel('cmpl-tipo', 'tipo', [['TODOS', 'Todos'], ['COMPRA', 'Facturas'], ['NC', 'Notas de crédito']]) + '</div>' +
+    '<div><div class="tdim" style="font-size:11px;margin-bottom:3px">Tipo</div>' + sel('cmpl-tipo', 'tipo', [['TODOS', 'Todos'], ['COMPRA', 'Facturas'], ['X', 'Sin factura'], ['NC', 'Notas de crédito']]) + '</div>' +
     '<div><div class="tdim" style="font-size:11px;margin-bottom:3px">Pago</div>' + sel('cmpl-est', 'est', [['TODOS', 'Todos'], ['DEBE', 'Se debe (todo o una parte)'], ['PAGADO', 'Pagadas'], ['ANU', 'Anuladas']]) + '</div>' +
     '<div><div class="tdim" style="font-size:11px;margin-bottom:3px">Mercadería</div>' + sel('cmpl-rec', 'rec', [['TODOS', 'Todas'], ['PEND', 'Falta el remito'], ['REC', 'Recibida']]) + '</div>' +
     '<div><button class="btn btn-s" onclick="cmplLimpiar()"><i class="fas fa-eraser"></i> Limpiar</button></div></div>' +
@@ -7966,12 +7991,12 @@ function cmplFiltrar() {
   return (CMPL_.lista || []).filter(function(c) {
     var f = +c.FECHA_COMPRA || 0; if (d0 && f < d0) return false; if (d1 && f > d1) return false;
     var tipo = c.TIPO_COMP || 'COMPRA', an = c.ESTADO_COMPRA === 'ANULADA', rec = c.ESTADO_RECEPCION || '';
-    if (F.tipo === 'COMPRA' && tipo !== 'COMPRA') return false; if (F.tipo === 'NC' && tipo.indexOf('NC') !== 0) return false;
+    if (F.tipo === 'COMPRA' && (tipo !== 'COMPRA' || +c.SIN_FACTURA === 1)) return false; if (F.tipo === 'X' && +c.SIN_FACTURA !== 1) return false; if (F.tipo === 'NC' && tipo.indexOf('NC') !== 0) return false;
     if (F.est === 'ANU' && !an) return false; if (F.est === 'PAGADO' && (an || c.ESTADO_PAGO !== 'PAGADO')) return false;
     if (F.est === 'DEBE' && (an || tipo !== 'COMPRA' || c.ESTADO_PAGO === 'PAGADO')) return false;
     if (F.rec === 'PEND' && (an || (rec !== 'PENDIENTE' && rec !== 'PARCIAL'))) return false; if (F.rec === 'REC' && rec !== 'RECIBIDO') return false;
     if (!q) return true;
-    return (cmplNom(c) + ' ' + (c.NRO_FACTURA || '')).toLowerCase().indexOf(q) !== -1;
+    return (cmplNom(c) + ' ' + (c.NRO_FACTURA || '') + ' ' + (c.REF_PROV || '')).toLowerCase().indexOf(q) !== -1;
   }).sort(function(a, b) { return (b.FECHA_COMPRA || 0) - (a.FECHA_COMPRA || 0); });
 }
 function cmplTabla() {
@@ -7986,8 +8011,8 @@ function cmplTabla() {
     var acc = '<button class="btn btn-xs btn-info" title="Ver el comprobante" onclick="verDetalleCompra(\'' + c.ID_COMPRA_ENC + '\')"><i class="fas fa-eye"></i></button> ' +
       (pendRec && typeof stIngresarRemitoCompra === 'function' ? '<button class="btn btn-xs btn-p" title="Cargar el remito (la mercadería entra al stock)" onclick="stIngresarRemitoCompra(\'' + c.ID_COMPRA_ENC + '\')"><i class="fas fa-truck"></i> Remito</button> ' : '') +
       (an ? '' : '<button class="btn btn-xs btn-d" title="Anular (vuelve todo atrás: stock, cuenta corriente y caja)" onclick="compraAnular(\'' + c.ID_COMPRA_ENC + '\',this)"><i class="fas fa-ban"></i></button>');
-    return '<tr' + (an ? ' style="opacity:.55"' : '') + '><td class="mono" style="font-size:12px">' + fmtD(c.FECHA_COMPRA) + '</td><td class="mono" style="font-size:12px"><b>' + vEsc(c.NRO_FACTURA || '—') + '</b></td>' +
-      '<td style="font-size:12px">' + vEsc(cmplNom(c)) + '</td><td><span class="badge ' + (nc ? 'b-orange' : 'b-red') + '" style="font-size:9px">' + (nc ? 'Nota de crédito' : 'Factura') + '</span>' + (c.TIPO_CARGA ? '<div class="tdim" style="font-size:9px">' + vEsc(COMP_TIPO_TXT[c.TIPO_CARGA] || c.TIPO_CARGA) + '</div>' : '') + '</td>' +
+    return '<tr' + (an ? ' style="opacity:.55"' : '') + '><td class="mono" style="font-size:12px">' + fmtD(c.FECHA_COMPRA) + '</td><td class="mono" style="font-size:12px"><b>' + vEsc(c.NRO_FACTURA || '—') + '</b>' + (c.REF_PROV ? '<div class="tdim" style="font-size:10px">papel ' + vEsc(c.REF_PROV) + '</div>' : '') + '</td>' +
+      '<td style="font-size:12px">' + vEsc(cmplNom(c)) + '</td><td><span class="badge ' + (nc ? 'b-orange' : 'b-red') + '" style="font-size:9px">' + (nc ? 'Nota de crédito' : (+c.SIN_FACTURA === 1 ? 'SIN FACTURA' : 'Factura')) + '</span>' + (nc && +c.SIN_FACTURA === 1 ? '<div class="tdim" style="font-size:9px">sin factura</div>' : '') + (c.TIPO_CARGA ? '<div class="tdim" style="font-size:9px">' + vEsc(COMP_TIPO_TXT[c.TIPO_CARGA] || c.TIPO_CARGA) + '</div>' : '') + '</td>' +
       '<td class="mono tr ' + (nc ? 'tgreen' : 'tred') + '" style="font-weight:700">' + (nc ? '−' : '') + fmt(c.TOTAL_COMPRA || 0) + '</td><td>' + pago + '</td><td>' + merc + '</td>' +
       '<td style="white-space:nowrap">' + acc + '</td></tr>';
   }).join('');
@@ -8147,7 +8172,7 @@ function ivacExcel() {
 
 
 async function compNueva() {
-  cartCompra = []; _compraImpuestos = [];
+  cartCompra = []; _compraImpuestos = []; window._compTipoPrev = 'COMPRA';
   var el = $id('page-carga-compras');
   if (!el) return;
 
@@ -8187,9 +8212,11 @@ async function compNueva() {
   '<div class="fg"><label class="fl">Comprobante *</label>'+
   '<select id="comp-tipo" class="fs" onchange="compOnTipoChange()" style="font-weight:700">'+
   '<option value="COMPRA">Compra — Factura Proveedor</option>'+
+  '<option value="COMPRA_X">Compra X — SIN FACTURA</option>'+
   '<option value="NC_PROV_DEV">NC Proveedor — Devolución mercadería</option>'+
   '<option value="NC_PROV_IMP">NC Proveedor — Por importe</option>'+
   '</select></div>'+
+  '<div id="comp-x-aviso" class="al al-w mt3 hidden" style="font-size:12px"><b>Sin factura.</b> Cargá el precio final que se paga. Suma al costo, al stock (con su remito) y a la cuenta del proveedor. <b>No tiene IVA ni entra al Libro IVA</b>, y queda marcada SIN FACTURA en todos lados. El número lo pone el sistema.</div>'+
   '<div id="comp-nc-origen-wrap" class="hidden">'+
   '<div class="fg mt3"><label class="fl">Compra de Origen *</label>'+
   '<select id="comp-nc-origen" class="fs"><option value="">— Seleccioná primero el proveedor —</option></select></div>'+
@@ -8205,7 +8232,7 @@ async function compNueva() {
   '<div class="card mb4"><div class="card-hd"><span class="card-title">Encabezado</span></div><div class="card-body">'+
   '<div class="fr mb3">'+
   '<div class="fg"><label class="fl">Fecha *</label><input id="ce-fecha" class="fi" type="date" value="'+fechaISO(new Date())+'"/></div>'+
-  '<div class="fg"><label class="fl">N° Comprobante *</label><input id="ce-nro" class="fi" placeholder="0001-00000123" onchange="compRevisarNro()"/><div id="ce-nro-aviso" style="font-size:11px;min-height:14px"></div></div>'+
+  '<div class="fg"><label class="fl" id="ce-nro-lbl">N° Comprobante *</label><input id="ce-nro" class="fi" placeholder="0001-00000123" onchange="compRevisarNro()"/><div id="ce-nro-aviso" style="font-size:11px;min-height:14px"></div></div>'+
   '</div>'+
   '<div class="fg"><label class="fl">Proveedor *</label>'+
   '<input id="ce-prov-buscar" class="fi" placeholder="Buscar proveedor..." oninput="filtrarProveedoresCompra()" style="margin-bottom:4px"/>'+
@@ -8225,7 +8252,7 @@ async function compNueva() {
 
   // Agregar artículo
   '<div class="card mb4" id="comp-items-card"><div class="card-hd"><span class="card-title">2. Agregar Artículo</span>'+
-  '<span class="badge b-blue" style="font-size:10px">Precio NETO sin IVA</span></div><div class="card-body">'+
+  '<span class="badge b-blue" id="ce-precio-badge" style="font-size:10px">Precio NETO sin IVA</span></div><div class="card-body">'+
   '<div class="fg mb3"><label class="fl">Tipo de Artículo *</label>'+
   '<select id="ce-tipo-art" class="fs" onchange="actualizarBuscadorCompra()"><option value="">— Seleccionar tipo —</option>'+
   '<option value="INSUMO">Insumo (producción, herramental, taller)</option>'+
@@ -8243,7 +8270,7 @@ async function compNueva() {
   '<div id="ce-por-info" class="tdim" style="font-size:11px;margin-top:4px"></div></div>'+
   '</div>'+
   '<div class="fr4 mb3">'+
-  '<div class="fg"><label class="fl">Precio Factura Neto ($) *</label><input id="ce-precio" class="fi" type="number" min="0" step="0.01" placeholder="0.00" oninput="compDetectarPor();calcCompraIVA()"/></div>'+
+  '<div class="fg"><label class="fl" id="ce-precio-lbl">Precio Factura Neto ($) *</label><input id="ce-precio" class="fi" type="number" min="0" step="0.01" placeholder="0.00" oninput="compDetectarPor();calcCompraIVA()"/></div>'+
   '<div class="fg"><label class="fl">IVA %</label>'+
   '<select id="ce-iva-alic" class="fs" onchange="calcCompraIVA()">'+
   '<option value="21">21% — General</option><option value="10.5">10,5% — Reducida</option>'+
@@ -8406,7 +8433,7 @@ async function compLeerAplicar(d) {
     if (sel.value !== String(x.id)) { falta.push(r); continue; }
     autoFillCosto();
     $id('ce-cant').value = cant; $id('ce-dto').value = bon || 0;
-    var ia = $id('ce-iva-alic'); if (ia) ia.value = [21, 10.5, 27, 0].indexOf(al) !== -1 ? String(al) : '21';
+    var ia = $id('ce-iva-alic'); if (ia) ia.value = compEsX() ? '0' : ([21, 10.5, 27, 0].indexOf(al) !== -1 ? String(al) : '21');
     $id('ce-precio').value = Math.round(pu * 100) / 100; window._cePorManual = false; compDetectarPor();
     var n0 = cartCompra.length; await addItemCompra();
     if (cartCompra.length > n0 || cartCompra.some(function(c) { return String(c.ID_ARTICULO) === String(x.id); })) hecho.push({ r: r, x: x }); else falta.push(r);
@@ -8424,8 +8451,21 @@ async function compLeerAplicar(d) {
   h += '<div class="tdim" style="margin-top:4px">Revisá todo y tocá «Confirmar Compra». Nada se grabó todavía.</div>';
   var e = $id('comp-lectura'); if (e) e.innerHTML = '<div class="al mt2" style="font-size:12px;background:#f8faff">' + h + '</div>';
 }
+function compEsX() { return $v('comp-tipo') === 'COMPRA_X'; }
 function compOnTipoChange() {
   var tipo = $v('comp-tipo');
+  // Con renglones ya cargados no se cambia entre con y sin factura: el precio de cada uno significa otra cosa (neto o final)
+  if (cartCompra.length && (window._compTipoPrev === 'COMPRA_X') !== (tipo === 'COMPRA_X')) { $id('comp-tipo').value = window._compTipoPrev || 'COMPRA'; toast('Sacá primero los renglones cargados: con factura el precio va sin IVA y sin factura va el final', 'r2'); return; }
+  window._compTipoPrev = tipo;
+  var esX = tipo === 'COMPRA_X', ivS = $id('ce-iva-alic');
+  $id('comp-x-aviso').classList.toggle('hidden', !esX);
+  $id('ce-nro-lbl').textContent = esX ? 'N° del papel (si tiene)' : 'N° Comprobante *';
+  $id('ce-precio-lbl').textContent = esX ? 'Precio que se paga ($) *' : 'Precio Factura Neto ($) *';
+  $id('ce-precio-badge').textContent = esX ? 'Precio FINAL, sin factura' : 'Precio NETO sin IVA';
+  if (ivS) { if (esX) ivS.value = '0'; else if (ivS.disabled) ivS.value = '21'; ivS.disabled = esX; }
+  if (esX) COMP_IMP_.forEach(function(x) { var e = $id('comp-imp-' + x[0]); if (e) e.value = ''; });
+  COMP_IMP_.forEach(function(x) { var e = $id('comp-imp-' + x[0]); if (e) e.disabled = esX; });
+  calcCompraIVA(); renderCartCompra();
   compRevisarNro();
   compraOnProvChange();
   var esNC = tipo==='NC_PROV_DEV'||tipo==='NC_PROV_IMP';
@@ -8464,6 +8504,7 @@ function compraOnProvChange() {
   var condId=parseInt(opt&&opt.dataset?opt.dataset.cond:1)||1;
   var ci=(window._compraCiMap||{})[condId];
   if(!ci){info.innerHTML='';return;}
+  if(compEsX()){info.innerHTML='<span style="color:var(--warn);font-weight:600"><i class="fas fa-info-circle"></i> Sin factura</span> · no hay IVA para computar';return;}
   var computa=ci.DISCRIMINA?'✓ Computa crédito fiscal':'✗ NO computa crédito fiscal';
   var color=ci.DISCRIMINA?'var(--success)':'var(--warn)';
   info.innerHTML='<span style="color:'+color+';font-weight:600"><i class="fas fa-info-circle"></i> '+ci.NOMBRE+'</span> · '+computa;
@@ -8484,7 +8525,7 @@ function compraOnProvChange() {
 // ── ARTÍCULOS ───────────────────────────────────────────────
 function calcCompraIVA() {
   var neto=parseFloat(($id('ce-precio')||{}).value)||0;
-  var alic=parseFloat(($id('ce-iva-alic')||{}).value); if(isNaN(alic)) alic=21;
+  var alic=parseFloat(($id('ce-iva-alic')||{}).value); if(isNaN(alic)) alic=21; if(compEsX()) alic=0;
   var dto=parseFloat(($id('ce-dto')||{}).value)||0;
   var cant=parseFloat(($id('ce-cant')||{}).value)||0;
   var netoDto=Math.round(neto*(1-dto/100)*100)/100;
@@ -8614,7 +8655,7 @@ function autoFillCosto() {
   var opt=sel.options[sel.selectedIndex];
   var costo=parseFloat(opt.dataset.costo)||0;
   var alic=parseFloat(opt.dataset.iva)||21;
-  var ia=$id('ce-iva-alic'); if(ia&&alic) ia.value=alic;
+  var ia=$id('ce-iva-alic'); if(ia&&alic) ia.value=compEsX()?'0':alic;
   window._cePorManual=false; window._cePrecioTocado=false;
   var x=compInsumoSel(), pw=$id('ce-por-wrap');
   if(x){
@@ -8637,7 +8678,7 @@ async function compRevisarNro() {
   var av=$id('ce-nro-aviso'); if(!av) return;
   var nro=$v('ce-nro'), prov=$v('ce-prov');
   av.innerHTML='';
-  if(!nro||!prov) return;
+  if(!nro||!prov||compEsX()) return;
   try {
     var r=await gsRun('gsCOMP_Revisar',prov,$v('comp-tipo')||'COMPRA',nro);
     if(r&&r.repetida) av.innerHTML='<span style="color:var(--danger);font-weight:700"><i class="fas fa-exclamation-triangle"></i> Ya está cargada ('+(r.repetida.NRO_FACTURA||'')+' · '+fmt(r.repetida.TOTAL_COMPRA||0)+')</span>';
@@ -8653,7 +8694,7 @@ async function addItemCompra() {
   if(cant<=0){toast('Ingresá la cantidad','r2');return;}
   var netoUnit=$vf('ce-precio');
   if(netoUnit<=0){toast('Ingresá precio neto','r2');return;}
-  var alic=parseFloat(($id('ce-iva-alic')||{}).value); if(isNaN(alic)) alic=21;
+  var alic=parseFloat(($id('ce-iva-alic')||{}).value); if(isNaN(alic)) alic=21; if(compEsX()) alic=0;
   var dto=parseFloat(($id('ce-dto')||{}).value)||0;
   var netoConDto=Math.round(netoUnit*(1-dto/100)*100)/100;
   var ivaUnit=Math.round(netoConDto*(alic/100)*100)/100;
@@ -8701,7 +8742,7 @@ function renderCartCompra() {
     cartCompra.map(function(it,idx){
       var dif=it.DIF_NETO||0;
       var difColor=dif>0?'var(--danger)':(dif<0?'var(--success)':'var(--dim)');
-      var ords=window._compraOrdenes||[], esRep=it.TIPO==='PRODUCTO'&&($v('comp-tipo')||'COMPRA')==='COMPRA';
+      var ords=window._compraOrdenes||[], esRep=it.TIPO==='PRODUCTO'&&(($v('comp-tipo')||'COMPRA')==='COMPRA'||compEsX());
       return '<tr>'+
         '<td><button class="btn btn-xs btn-d" onclick="cartCompra.splice('+idx+',1);renderCartCompra()">✕ Sacar</button></td>'+
         '<td><span class="badge '+(colTipo[it.TIPO]||'b-gray')+'" style="font-size:9px">'+(COMP_TIPO_TXT[it.TIPO]||it.TIPO)+'</span></td>'+
@@ -8725,27 +8766,28 @@ var COMP_IMP_ = [['piva', 'PERCEPCION_IVA'], ['piibb', 'PERCEPCION_IIBB'], ['int
 function compImpuestos() { return COMP_IMP_.map(function(x) { return { CONCEPTO: x[1], IMPORTE: Math.round((parseFloat($v('comp-imp-' + x[0])) || 0) * 100) / 100 }; }).filter(function(x) { return x.IMPORTE > 0; }); }
 function compImpuestosTot() { return compImpuestos().reduce(function(s, x) { return s + x.IMPORTE; }, 0); }
 var _compGrabando=false;
-async function confirmarCompra() {
+async function confirmarCompra(igualOk) {
   if(_compGrabando) return;
   var provId=$v('ce-prov'); if(!provId){toast('Seleccionar proveedor','r2');return;}
-  var tipo=$v('comp-tipo')||'COMPRA';
-  if(!$v('ce-nro')){toast('Ingresá el número del comprobante','r2');return;}
+  var esX=compEsX(), tipo=esX?'COMPRA':($v('comp-tipo')||'COMPRA');
+  if(!esX&&!$v('ce-nro')){toast('Ingresá el número del comprobante','r2');return;}
   if(tipo==='NC_PROV_IMP'){
     if(!(parseFloat($v('comp-nc-importe'))>0)){toast('Ingresá el importe de la NC','r2');return;}
   } else if(!cartCompra.length){toast('Sin ítems','r2');return;}
   if(tipo!=='COMPRA'&&!$v('comp-nc-origen')){toast('Elegí la factura de origen','r2');return;}
   var datos={
-    TIPO_COMP:tipo, FECHA:$v('ce-fecha'), NRO:$v('ce-nro'), ID_PROVEEDOR:provId,
+    TIPO_COMP:tipo, SIN_FACTURA:esX?1:'', IGUAL_OK:igualOk===true?1:'', FECHA:$v('ce-fecha'), NRO:$v('ce-nro'), ID_PROVEEDOR:provId,
     ID_METODO_PAGO:$v('ce-metodo'), ID_CAJA:$v('ce-caja'), TIPO_RECEPCION:'REMITO',
     ID_COMP_ORIGEN:$v('comp-nc-origen')||'', NC_IMPORTE:$v('comp-nc-importe'), NC_CONCEPTO:$v('comp-nc-concepto'), NC_IVA:$v('comp-nc-iva'),
-    IMPUESTOS: tipo==='COMPRA'?compImpuestos():[], ITEMS: tipo==='NC_PROV_IMP'?[]:cartCompra.map(function(it){ return {TIPO:it.TIPO,ID:it.ID_ARTICULO,CANT:it.CANT_COMPRA,NETO:it.NETO,DTO:it.DTO,IVA:it.IVA_ALICUOTA,POR:it.POR,PRECIO_LISTA:it.PRECIO_LISTA,ID_ORDEN:it.ID_ORDEN||''}; })
+    IMPUESTOS: tipo==='COMPRA'&&!esX?compImpuestos():[], ITEMS: tipo==='NC_PROV_IMP'?[]:cartCompra.map(function(it){ return {TIPO:it.TIPO,ID:it.ID_ARTICULO,CANT:it.CANT_COMPRA,NETO:it.NETO,DTO:it.DTO,IVA:it.IVA_ALICUOTA,POR:it.POR,PRECIO_LISTA:it.PRECIO_LISTA,ID_ORDEN:it.ID_ORDEN||''}; })
   };
   var btn=$id('comp-btn-ok'); _compGrabando=true; if(btn){btn.disabled=true;}
   try {
     var r=await gsRun('gsCOMP_Grabar',datos);
+    if(r&&!r.ok&&r.igual){ _compGrabando=false; if(btn) btn.disabled=false; if(await uiConfirmar(r.error+'. ¿Es otra compra distinta y la cargo igual?')) await confirmarCompra(true); return; }
     if(!r||!r.ok){ toast((r&&r.error)||'No se pudo grabar','r2'); return; }
     ['compras_enc','compras_det','cta_cte_proveedores','bd_articulos','m_insumos','stock_movimientos','movimientos_caja'].forEach(function(k){_mcDel(k);});
-    toast((tipo==='COMPRA'?'Compra':'NC Proveedor')+' registrada — '+fmt(r.TOTAL)+(r.CONTADO?' (pagada contado)':'')+' ✓','g');
+    toast((esX?'Compra sin factura '+r.NRO:(tipo==='COMPRA'?'Compra':'NC Proveedor'))+' registrada — '+fmt(r.TOTAL)+(r.CONTADO?' (pagada contado)':'')+' ✓','g');
     cartCompra=[];_compraImpuestos=[];
     await renderCargaCompras();
     // Si hay mercadería, se pide el remito en el momento
@@ -8770,7 +8812,7 @@ async function verDetalleCompra(id) {
       '<div class="g3 mb3">'+
       '<div><span class="tdim" style="font-size:11px">FECHA</span><div class="mono" style="font-weight:700">'+fmtD(comp.FECHA_COMPRA)+'</div></div>'+
       '<div><span class="tdim" style="font-size:11px">PROVEEDOR</span><div style="font-weight:700">'+(prov?prov.PROVEEDOR:comp.ID_PROVEEDOR)+'</div></div>'+
-      '<div><span class="tdim" style="font-size:11px">TIPO</span><div><span class="badge b-red" style="font-size:10px">'+(comp.TIPO_COMP||'COMPRA')+'</span> '+(comp.CONTADO==1?'<span class="badge b-green" style="font-size:10px">CONTADO</span>':'')+'</div></div>'+
+      '<div><span class="tdim" style="font-size:11px">TIPO</span><div><span class="badge b-red" style="font-size:10px">'+(comp.TIPO_COMP||'COMPRA')+'</span> '+(+comp.SIN_FACTURA===1?'<span class="badge b-orange" style="font-size:10px">SIN FACTURA</span> ':'')+(comp.CONTADO==1?'<span class="badge b-green" style="font-size:10px">CONTADO</span>':'')+'</div></div>'+
       '</div>'+
       (comp.ESTADO_COMPRA==='ANULADA'?'<div class="al al-r mb3" style="font-size:12px">ANULADA'+(comp.MOTIVO_ANULACION?' — '+comp.MOTIVO_ANULACION:'')+'</div>':'')+
       '<div class="tw"><table style="font-size:12px"><thead><tr><th>Tipo</th><th>Artículo</th><th class="tr">Cant.</th><th class="tr">Entra al stock</th><th class="tr">P.Neto</th><th class="tc">IVA%</th><th class="tr">Subtotal</th></tr></thead><tbody>'+
@@ -11060,7 +11102,7 @@ async function ccCompraImp(id) {
   var dets = (await ADB.getAll('compras_det')).filter(function(d) { return String(d.ID_COMPRA_ENC) === String(id); });
   var nom = CC_.ctp ? ccNomDe('ctp', comp.ID_PROVEEDOR) : String(comp.ID_PROVEEDOR), e = (CC_.ctp && CC_.ctp.em[String(comp.ID_PROVEEDOR)]) || {};
   var esNC = comp.TIPO_COMP && comp.TIPO_COMP !== 'COMPRA', an = comp.ESTADO_COMPRA === 'ANULADA';
-  var h = pcEncImp(esNC ? 'NOTA DE CRÉDITO DE PROVEEDOR' : 'COMPRA', comp.NRO_FACTURA || id, fmtD(comp.FECHA_COMPRA)) +
+  var h = pcEncImp((esNC ? 'NOTA DE CRÉDITO DE PROVEEDOR' : 'COMPRA') + (+comp.SIN_FACTURA === 1 ? ' SIN FACTURA' : ''), comp.NRO_FACTURA || id, fmtD(comp.FECHA_COMPRA)) +
     (an ? '<div style="border:2px solid #b91c1c;color:#b91c1c;font-weight:800;padding:6px 10px;margin:6px 0;text-align:center">ANULADA · ' + ccEsc(comp.MOTIVO_ANULACION || '') + '</div>' : '') +
     '<div class="dat"><div><b>Proveedor</b>' + ccEsc(nom) + '</div><div><b>CUIT</b>' + ccEsc(e.CUIT || '—') + '</div><div><b>Fecha</b>' + fmtD(comp.FECHA_COMPRA) + '</div><div><b>Comprobante</b>' + ccEsc(comp.NRO_FACTURA || '') + '</div></div>' +
     '<table><thead><tr><th>Artículo</th><th class="n">Cant.</th><th class="n">P. neto</th><th class="n">IVA %</th><th class="n">Subtotal</th></tr></thead><tbody>' +
@@ -11335,6 +11377,93 @@ function ctpVerProv(id) { ccVerMov('ctp', id); }
 </script>
 
 <script>
+// ── ENCARGADOS DE COMPRAS (24/12/2026, Anibal): plata entregada, lo que rindieron y el saldo de cada uno. Todo en el servidor (gsENC_*). ──
+var ENC_ = { d: null, sel: '' };
+var ENC_CL = { ENTREGA: 'Entrega', DEVOLUCION: 'Devolución', COMPRA_F: 'Compra con factura', COMPRA_X: 'Compra sin factura', PAGO: 'Pago a proveedor', GASTO: 'Gasto', OTRO: 'Otro' };
+function encSaldoTxt(s) { return s > 0.005 ? 'tiene para rendir' : (s < -0.005 ? 'puso plata suya: se le debe' : 'rindió todo'); }
+function renderEncargados() {
+  var el = $id('page-encargados'); if (!el) return;
+  var def = fechaDefecto30(); ENC_.sel = '';
+  el.innerHTML = '<div class="page-hdr"><div><div class="page-title"><i class="fas fa-user-tag" style="color:var(--accent)"></i> Encargados de compras</div>' +
+    '<div class="page-sub">PLATA ENTREGADA · COMPRAS Y GASTOS RENDIDOS · SALDO DE CADA UNO</div></div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-s btn-sm" onclick="encModalAlta()"><i class="fas fa-user-plus"></i> Nuevo encargado</button>' +
+    '<button class="btn btn-s btn-sm" onclick="encModalMover(\'DEVOLUCION\')"><i class="fas fa-undo"></i> Devolvió plata</button>' +
+    '<button class="btn btn-p btn-sm" onclick="encModalMover(\'ENTREGA\')"><i class="fas fa-hand-holding-usd"></i> Entregar plata</button></div></div>' +
+    '<div class="content"><div class="al al-b mb3" style="font-size:12px"><b>Cómo se rinde:</b> cargá la compra o el gasto como siempre y en la caja elegí <b>«A RENDIR · nombre»</b>. Se descuenta sola de lo que tiene ese encargado.</div>' +
+    '<div class="card mb4"><div class="fbar" style="flex-wrap:wrap;gap:8px"><span class="tdim" style="font-size:12px">Desde</span><input id="enc-desde" type="date" class="fi" style="width:140px" value="' + def.desde + '" onchange="encCargar()">' +
+    '<span class="tdim" style="font-size:12px">Hasta</span><input id="enc-hasta" type="date" class="fi" style="width:140px" value="' + def.hasta + '" onchange="encCargar()"></div><div id="enc-res"><div class="tc tdim" style="padding:16px">Cargando…</div></div></div><div id="enc-det"></div></div>';
+  encCargar();
+}
+async function encCargar() {
+  try { var r = await gsRun('gsENC_Datos', $v('enc-desde'), $v('enc-hasta')); if (!r || !r.ok) throw new Error((r && r.error) || 'sin datos'); ENC_.d = r; }
+  catch (e) { var b = $id('enc-res'); if (b) b.innerHTML = '<div class="al al-r">No se pudo leer: ' + cjEsc(e.message || e) + '</div>'; return; }
+  encPintar();
+}
+function encVer(id) { ENC_.sel = String(id); encPintar(); }
+function encDe(id) { return ENC_.d.ENCARGADOS.filter(function(x) { return String(x.ID_CAJA) === String(id); })[0]; }
+function encPintar() {
+  var el = $id('enc-res'), d = ENC_.d; if (!el || !d) return;
+  var L = d.ENCARGADOS.filter(function(x) { return x.ACTIVO || Math.abs(x.SALDO) > 0.005; });
+  if (!L.length) { el.innerHTML = '<div class="tc tdim" style="padding:20px">Todavía no hay encargados. Cargá el primero con <b>Nuevo encargado</b>.</div>'; $id('enc-det').innerHTML = ''; return; }
+  if (!ENC_.sel || !encDe(ENC_.sel)) ENC_.sel = String(L[0].ID_CAJA);
+  var n = function(v, c) { return '<td class="mono tr ' + (c || '') + '">' + (Math.abs(v) > 0.005 ? fmt(v) : '—') + '</td>'; }, S = function(k) { return Math.round(L.reduce(function(s, x) { return s + x[k]; }, 0) * 100) / 100; };
+  var KT = { ANTES: 'Tenía', ENTREGADO: 'Se le entregó', COMPRAS_F: 'Compras c/ factura', COMPRAS_X: 'Compras sin factura', PAGOS: 'Pagos a prov.', GASTOS: 'Gastos', DEVUELTO: 'Devolvió', OTROS: 'Otros' };
+  var K = Object.keys(KT).filter(function(k) { return k !== 'OTROS' || L.some(function(x) { return Math.abs(x.OTROS) > 0.005; }); });
+  el.innerHTML = '<div class="tw"><table style="font-size:12px"><thead><tr><th>Encargado</th><th class="tr">Saldo</th>' + K.map(function(k) { return '<th class="tr">' + KT[k] + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    L.map(function(x) {
+      return '<tr style="cursor:pointer' + (String(x.ID_CAJA) === ENC_.sel ? ';background:var(--accent-light,#eff6ff)' : '') + '" onclick="encVer(\'' + cjEsc(x.ID_CAJA) + '\')"><td style="font-weight:700">' + cjEsc(x.NOMBRE) + '</td>' +
+        '<td class="mono tr" style="font-weight:700;color:' + (x.FIN < -0.005 ? 'var(--danger)' : 'var(--text)') + '">' + fmt(x.FIN) + '<div class="tdim" style="font-size:10px;font-weight:400;font-family:inherit">' + encSaldoTxt(x.FIN) + (Math.abs(x.FIN - x.SALDO) > 0.005 ? ' · hoy ' + fmt(x.SALDO) : '') + '</div></td>' +
+        K.map(function(k) { return n(x[k], k === 'ENTREGADO' ? 'tgreen' : ''); }).join('') +
+        '</tr>';
+    }).join('') + '</tbody><tfoot><tr><td style="font-weight:700">TOTAL</td>' + ['FIN'].concat(K).map(function(k) { return '<td class="mono tr" style="font-weight:700">' + fmt(S(k)) + '</td>'; }).join('') + '</tr></tfoot></table></div>';
+  var e = encDe(ENC_.sel), ms = d.MOVS.filter(function(m) { return String(m.ID_CAJA) === ENC_.sel; });
+  $id('enc-det').innerHTML = '<div class="card"><div class="card-hd"><span class="card-title">Movimientos de ' + cjEsc(e.NOMBRE) + '</span><span style="display:flex;gap:8px"><button class="btn btn-xs btn-p" onclick="encImprimir(\'' + cjEsc(e.ID_CAJA) + '\')"><i class="fas fa-print"></i> Imprimir rendición</button>' + (e.ACTIVO ? '<button class="btn btn-xs btn-s" onclick="encBaja(\'' + cjEsc(e.ID_CAJA) + '\')">Dar de baja</button>' : '') + '</span></div>' +
+    '<div class="tw"><table style="font-size:12px"><thead><tr><th>Fecha</th><th>Qué es</th><th>Proveedor</th><th>Comprobante</th><th>Detalle</th><th class="tr">Recibe</th><th class="tr">Rinde o devuelve</th><th class="tr">Saldo</th><th>Usuario</th><th></th></tr></thead><tbody>' +
+    (ms.length ? ms.map(function(m) {
+      return '<tr' + (m.ANULADO ? ' style="opacity:.55"' : '') + '><td class="mono">' + fmtD(m.FECHA) + '</td><td>' + ENC_CL[m.CLASE] + (m.ANULADO ? ' <span class="badge b-red" style="font-size:9px">anulado</span>' : '') + '</td><td>' + cjEsc(m.PROVEEDOR) + '</td><td class="mono">' + cjEsc(m.COMPROBANTE) + '</td><td>' + cjEsc(m.CONCEPTO) + '</td>' +
+        n(m.ENTRA, 'tgreen') + n(m.SALE, 'tred') + '<td class="mono tr" style="font-weight:600">' + fmt(m.SALDO) + '</td><td class="tdim">' + cjEsc(m.USUARIO) + '</td><td>' + (m.ANULABLE ? '<button class="btn btn-xs btn-s" title="Anular" onclick="cjModalAnular(\'' + cjEsc(m.ID_MOV_CAJA) + '\')"><i class="fas fa-ban"></i></button>' : '') + '</td></tr>';
+    }).join('') : '<tr><td colspan="10" class="tc tdim" style="padding:16px">Sin movimientos en el período.</td></tr>') + '</tbody></table></div></div>';
+}
+function encModalAlta() {
+  var es = ((ENC_.d && ENC_.d.EMPLEADOS) || []).map(function(x) { return '<option value="' + cjEsc(x) + '">'; }).join('');
+  cjModal('Nuevo encargado de compras', '<div class="fg"><label class="fl">Nombre *</label><input id="enc-nom" class="fi" list="enc-emps" placeholder="Elegí un empleado o escribí el nombre"><datalist id="enc-emps">' + es + '</datalist></div>', 'encAlta()', '<i class="fas fa-save"></i> Guardar');
+}
+async function encAlta() {
+  var r = await cjEnviar('gsENC_Alta', $v('enc-nom'), function(x) { return x.NOMBRE + (x.REACTIVADO ? ' reactivado' : ' cargado'); });
+  if (r) { if (typeof _mcDel === 'function') _mcDel('cajas'); ENC_.sel = String(r.ID_CAJA); }
+}
+async function encBaja(id) {
+  var e = encDe(id); if (!(await uiConfirmar('¿Dar de baja a ' + e.NOMBRE + ' como encargado de compras? Sus movimientos quedan guardados.'))) return;
+  try { var r = await gsRun('gsENC_Baja', id); if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r2'); return; } toast('Dado de baja ✓', 'g'); if (typeof _mcDel === 'function') _mcDel('cajas'); ENC_.sel = ''; encCargar(); } catch (x) { toast('Error: ' + (x.message || x), 'r2'); }
+}
+function encModalMover(tipo) {
+  var d = ENC_.d; if (!d) return; var L = d.ENCARGADOS.filter(function(x) { return x.ACTIVO; }), ent = tipo === 'ENTREGA';
+  if (!L.length) { toast('Primero cargá un encargado', 'r2'); encModalAlta(); return; }
+  cjModal(ent ? 'Entregar plata para compras' : 'Devolvió plata', '<div class="fr mb3"><div class="fg"><label class="fl">Fecha *</label><input id="encm-fecha" class="fi" type="date" value="' + cjHoy() + '"></div>' +
+    '<div class="fg"><label class="fl">Encargado *</label><select id="encm-enc" class="fs">' + L.map(function(x) { return '<option value="' + cjEsc(x.ID_CAJA) + '"' + (String(x.ID_CAJA) === ENC_.sel ? ' selected' : '') + '>' + cjEsc(x.NOMBRE) + ' (' + fmt(x.SALDO) + ')</option>'; }).join('') + '</select></div></div>' +
+    '<div class="fg mb3"><label class="fl">' + (ent ? 'Sale de *' : 'Vuelve a *') + '</label><select id="encm-caja" class="fs"><option value="">— Elegí —</option>' + d.CAJAS.map(function(c) { return '<option value="' + cjEsc(c.ID_CAJA) + '">' + cjEsc(c.CAJA_DESC) + ' (' + fmt(c.SALDO) + ')</option>'; }).join('') + '</select></div>' +
+    '<div class="fr"><div class="fg"><label class="fl">Importe *</label><input id="encm-imp" class="fi" type="number" min="0" step="0.01"></div><div class="fg"><label class="fl">Detalle</label><input id="encm-det" class="fi" placeholder="' + (ent ? 'Para qué es' : 'Ej: vuelto') + '"></div></div>',
+    'encMover(\'' + tipo + '\')', ent ? '<i class="fas fa-hand-holding-usd"></i> Entregar' : '<i class="fas fa-undo"></i> Registrar');
+}
+function encMover(tipo) {
+  var o = { TIPO: tipo, ID_ENC: $v('encm-enc'), ID_CAJA: $v('encm-caja'), FECHA: $v('encm-fecha'), IMPORTE: cjNum($v('encm-imp')), DETALLE: ($v('encm-det') || '').trim() };
+  if (!o.ID_CAJA) { toast('Elegí la caja', 'r2'); return; }
+  if (!(o.IMPORTE > 0)) { toast('Falta el importe', 'r2'); return; }
+  ENC_.sel = String(o.ID_ENC);
+  cjEnviar('gsENC_Mover', o, function(r) { return (tipo === 'ENTREGA' ? 'Entrega registrada' : 'Devolución registrada') + ' · saldo de ' + r.NOMBRE + ' ' + fmt(r.SALDO); });
+}
+function encImprimir(id) {
+  var e = encDe(id), ms = ENC_.d.MOVS.filter(function(m) { return String(m.ID_CAJA) === String(id); }), f = function(v) { return Math.abs(v) > 0.005 ? fmt(v) : ''; }, d1 = $v('enc-desde'), d2 = $v('enc-hasta'), dm = function(x) { return x ? x.split('-').reverse().join('/') : ''; };
+  var fila = function(t, v) { return '<tr><td>' + t + '</td><td class="n">' + fmt(v) + '</td></tr>'; };
+  var h = pcEncImp('RENDICIÓN DE COMPRAS', e.NOMBRE, 'Del ' + dm(d1) + ' al ' + dm(d2)) +
+    '<table><tbody>' + fila('Tenía al comenzar', e.ANTES) + fila('Se le entregó', e.ENTREGADO) + fila('Compras con factura', -e.COMPRAS_F) + fila('Compras sin factura', -e.COMPRAS_X) + fila('Pagos a proveedores', -e.PAGOS) + fila('Gastos', -e.GASTOS) + fila('Devolvió', -e.DEVUELTO) + (Math.abs(e.OTROS) > 0.005 ? fila('Otros', e.OTROS) : '') +
+    '<tr class="tot"><td><b>Saldo · ' + encSaldoTxt(e.FIN) + '</b></td><td class="n"><b>' + fmt(e.FIN) + '</b></td></tr></tbody></table>' +
+    '<h2>Detalle</h2><table><thead><tr><th>Fecha</th><th>Qué es</th><th>Proveedor</th><th>Comprobante</th><th>Detalle</th><th class="n">Recibe</th><th class="n">Rinde o devuelve</th><th class="n">Saldo</th></tr></thead><tbody>' +
+    (ms.map(function(m) { return '<tr><td>' + fmtD(m.FECHA) + '</td><td>' + ENC_CL[m.CLASE] + (m.ANULADO ? ' (anulado)' : '') + '</td><td>' + cjEsc(m.PROVEEDOR) + '</td><td>' + cjEsc(m.COMPROBANTE) + '</td><td style="font-size:10px">' + cjEsc(m.CONCEPTO) + '</td><td class="n">' + f(m.ENTRA) + '</td><td class="n">' + f(m.SALE) + '</td><td class="n">' + fmt(m.SALDO) + '</td></tr>'; }).join('') || '<tr><td colspan="8">Sin movimientos</td></tr>') + '</tbody></table>' +
+    '<div style="display:flex;justify-content:space-around;margin-top:60px"><div style="border-top:1px solid #111;width:220px;text-align:center;padding-top:4px">Firma ' + cjEsc(e.NOMBRE) + '</div><div style="border-top:1px solid #111;width:220px;text-align:center;padding-top:4px">Recibió y controló</div></div>';
+  pcImprimir('Rendicion ' + e.NOMBRE, h, false);
+}
+
 // ── CAJA: saldos por caja/cuenta, movimientos del período, manuales, pases entre cajas y arqueo. Todo en el servidor (gsCAJA_*). ──
 var _CJ = { CAJAS: [], MOVS: [], ARQUEOS: [] };
 var CJ_ORIG_TXT = { MANUAL: 'Manual', TRANSFERENCIA_CAJA: 'Pase entre cajas', ARQUEO: 'Arqueo', COBRO: 'Cobro', ANULACION_COBRO: 'Anulación cobro', ORDEN_PAGO: 'Orden de pago', ANULACION_OP: 'Anulación OP',
@@ -11437,7 +11566,7 @@ async function cjEnviar(fn, arg, okTxt) {
     if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r2'); if (b) b.disabled = false; return null; }
     toast(okTxt(r) + ' ✓', 'g');
     if (typeof _mcDel === 'function') _mcDel('movimientos_caja');
-    closeModal(); cjCargar();
+    closeModal(); cjRefrescar();
     return r;
   } catch (e) { toast('Error: ' + (e.message || e), 'r2'); if (b) b.disabled = false; return null; }
 }
@@ -11482,8 +11611,10 @@ function cjGuardarArqueo() {
   if (o.CONTADO === '') { toast('Cargá lo que se contó', 'r2'); return; }
   cjEnviar('gsCAJA_Arqueo', o, function(r) { return Math.abs(r.DIFERENCIA) < 0.005 ? 'Arqueo sin diferencias' : 'Arqueo con diferencia de ' + fmt(r.DIFERENCIA); });
 }
+function cjRefrescar() { if ($id('page-encargados') && !$id('page-encargados').classList.contains('hidden')) encCargar(); else cjCargar(); }
 function cjModalAnular(id) {
-  var m = _CJ.MOVS.filter(function(x) { return String(x.ID_MOV_CAJA) === String(id); })[0]; if (!m) return;
+  var enP = $id('page-encargados') && !$id('page-encargados').classList.contains('hidden') && ENC_.d;
+  var m = (enP ? ENC_.d.MOVS.map(function(x) { return { ID_MOV_CAJA: x.ID_MOV_CAJA, CONCEPTO: x.CONCEPTO, CAJA: encDe(x.ID_CAJA).NOMBRE, IMPORTE: x.ENTRA || x.SALE, ORIGEN: 'TRANSFERENCIA_CAJA' }; }) : _CJ.MOVS).filter(function(x) { return String(x.ID_MOV_CAJA) === String(id); })[0]; if (!m) return;
   showModal('<div class="mh"><span class="mt">Anular movimiento</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2">' +
     '<div class="al al-b mb3" style="font-size:13px">' + cjEsc(m.CONCEPTO) + ' · ' + cjEsc(m.CAJA) + ' · <b>' + fmt(m.IMPORTE) + '</b>' + (m.ORIGEN === 'TRANSFERENCIA_CAJA' ? '<br>Se anulan las dos partes del pase.' : '') + '</div>' +
     '<div class="fg"><label class="fl">Motivo *</label><input id="cjn-mot" class="fi"></div></div>' +
@@ -11498,7 +11629,7 @@ async function cjAnular(id) {
     if (!r || !r.ok) { toast((r && r.error) || 'No se pudo anular', 'r2'); if (b) b.disabled = false; return; }
     toast('Movimiento anulado ✓', 'g');
     if (typeof _mcDel === 'function') _mcDel('movimientos_caja');
-    closeModal(); cjCargar();
+    closeModal(); cjRefrescar();
   } catch (e) { toast('Error: ' + (e.message || e), 'r2'); if (b) b.disabled = false; }
 }
 </script>
@@ -13610,7 +13741,7 @@ async function saveABM() {
     else if (page === 'abm-cajas') {
       if (!$v('abm-nom').trim()) { toast('Ingresar descripción de caja','r2'); return; }
       var idCaja = d ? d.ID_CAJA : (await nextId('cajas','ID_CAJA'));
-      rec = {ID_CAJA:idCaja, CAJA_DESC:$v('abm-nom').trim().toUpperCase(), SALDO_INICIAL:$vf('abm-saldo'), ESTADO:$v('abm-estado')||'ACTIVA', TIPO:$v('abm-tipo-caja')||(d && d.TIPO)||'CAJA', SUCURSAL:(d && d.SUCURSAL)||''};
+      rec = {ID_CAJA:idCaja, CAJA_DESC:$v('abm-nom').trim().toUpperCase(), SALDO_INICIAL:$vf('abm-saldo'), ESTADO:$v('abm-estado')||'ACTIVA', TIPO:$v('abm-tipo-caja')||(d && d.TIPO)||'CAJA', SUCURSAL:(d && d.SUCURSAL)||'', RESPONSABLE:(d && d.RESPONSABLE)||''};
       await ADB.put('cajas', rec);
     }
     else if (page === 'abm-localidades') {
@@ -28069,7 +28200,7 @@ async function calcER() {
       totalGastosGral = Math.max(0, _tGRaw - totalFinanc);
 
       // Si el servidor no informo costo de insumos, calcularlo localmente
-      if (!costoInsumos || costoInsumos === 0) {
+      if (!gs.detalle) {
         try { costoInsumos = await _calcCostoInsumosLocal(dt, ht); } catch(eLoc) { costoInsumos = 0; }
       }
 
@@ -28084,17 +28215,16 @@ async function calcER() {
         // Recalcular desglose de gastos
         totalGastosGral=0; totalFinanc=0; totalViatic=0; totalService=0;
         _gasFilt.forEach(function(g){
-          var t=String(g.TIPO_GASTO||''), imp=parseFloat(g.IMPORTE_GASTO)||0;
-          if(t.indexOf('FINANCIERO')===0){ var fd=_finDetALL.find(function(f){return String(f.ID_CARGA_GASTO)===String(g.ID_CARGA_GASTO);}); totalFinanc+=fd?parseFloat(fd.RETENCION)||0:imp; }
+          var t=String(g.TIPO_GASTO||''), imp=rptGastoCosto(g);
+          if(rptGastoFin(g)) totalFinanc+=imp;
           else if(t==='VIATICO')   totalViatic+=imp;
           else if(t==='SERVICE')   totalService+=imp;
           else if(t==='TRANSPORTE')totalTransporte+=imp;
           else if(t==='IMPOSITIVO')totalImpositivo+=imp;
           else totalGastosGral+=imp;
         });
-        totalSueldos   += _suALL.filter(function(s){return s.FECHA>=dt&&s.FECHA<=ht&&s.ESTADO!=='ANULADO';}).reduce(function(s,x){return s+(x.NETO||0);},0);
-        totalTransporte+= _trALL.filter(function(t){return t.FECHA>=dt&&t.FECHA<=ht&&t.ESTADO!=='ANULADO';}).reduce(function(s,t){return s+(t.IMPORTE||0);},0);
-        totalImpositivo+= _imALL.filter(function(i){return i.FECHA>=dt&&i.FECHA<=ht&&i.ESTADO!=='ANULADO';}).reduce(function(s,i){return s+(i.IMPORTE||0);},0);
+        /* 24/12: sueldos, transporte e impuestos ya vienen sumados del servidor */ if (!gs.detalle) totalTransporte+= _trALL.filter(function(t){return t.FECHA>=dt&&t.FECHA<=ht&&t.ESTADO!=='ANULADO';}).reduce(function(s,t){return s+(t.IMPORTE||0);},0);
+        if (!gs.detalle) totalImpositivo+= _imALL.filter(function(i){return i.FECHA>=dt&&i.FECHA<=ht&&i.ESTADO!=='ANULADO';}).reduce(function(s,i){return s+(i.IMPORTE||0);},0);
       } catch(eM) { console.error('Error modulos nuevos:', eM.message); }
 
       // Conteo de ventas en el rango
@@ -28810,7 +28940,7 @@ function gerGraficos() {
     { label: 'Ventas', data: [I.DEBITO, 0], backgroundColor: GER_C.cobrado, borderRadius: 4 },
     { label: 'Compras', data: [0, I.CRED_COMPRAS], backgroundColor: GER_C.compras, borderRadius: 4 },
     { label: 'Gastos', data: [0, I.CRED_GASTOS], backgroundColor: GER_C.gastos, borderRadius: 4 },
-    { label: 'Combustible', data: [0, I.CRED_COMB], backgroundColor: GER_C.combustible, borderRadius: 4 }] },
+    { label: 'Combustible', data: [0, I.CRED_COMB], backgroundColor: GER_C.combustible, borderRadius: 4 }, { label: 'Solo para IVA', data: [0, I.CRED_SOLO || 0], backgroundColor: GER_C.neutro, borderRadius: 4 }] },
     options: { indexAxis: 'y', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } }, scales: { x: Object.assign(gerEjeM(), { stacked: true }), y: { stacked: true, grid: { display: false }, ticks: { font: { size: 11 } } } } } });
   var prodDia = dias.map(function(k) { return 0; }), ix = {}; dias.forEach(function(k, i) { ix[k] = i; });
   (R.PRODUCCION.ITEMS || []).forEach(function(x) { var i = ix[fechaISO(new Date(x.FECHA))]; if (i !== undefined) prodDia[i]++; });
@@ -28872,7 +29002,7 @@ function gerDef(k) {
     var ivv = V.ITEMS.filter(function(x) { return x.CLASE !== 'X'; }), ivc = C.ITEMS.filter(function(x) { return x.IVA; });
     var ivg = G.ITEMS.filter(function(x) { return x.IVA; }), ivk = K.ITEMS.filter(function(x) { return x.IVA; });
     return { t: 'IVA del período', exp: 'Estimado con lo cargado en el sistema: el IVA de las ventas (débito) menos el IVA de compras, gastos con factura A y combustible (crédito). Lo que se presenta es lo de ARCA. Las retenciones y percepciones van aparte: se descuentan en la declaración según de qué impuesto sean.',
-      res: [['IVA de las ventas (débito)', I.DEBITO, 1], ['IVA de compras', I.CRED_COMPRAS], ['IVA de gastos', I.CRED_GASTOS], ['IVA de combustible', I.CRED_COMB], ['Total crédito', I.CREDITO, 1], ['IVA A PAGAR (débito − crédito)', I.SALDO, 1], ['Período anterior', A.IVA_SALDO], ['Retenciones que nos hicieron los clientes', I.RETENCIONES], ['Percepciones e impuestos en compras', I.PERCEPCIONES]],
+      res: [['IVA de las ventas (débito)', I.DEBITO, 1], ['IVA de compras', I.CRED_COMPRAS], ['IVA de gastos', I.CRED_GASTOS], ['IVA de combustible', I.CRED_COMB], ['Comprobantes solo para IVA', I.CRED_SOLO || 0], ['Total crédito', I.CREDITO, 1], ['IVA A PAGAR (débito − crédito)', I.SALDO, 1], ['Período anterior', A.IVA_SALDO], ['Retenciones que nos hicieron los clientes', I.RETENCIONES], ['Percepciones e impuestos en compras', I.PERCEPCIONES]],
       tablas: [{ t: 'Débito: ventas', l: ivv, c: GER_COL.ventas, tot: ['NETO', 'IVA', 'TOTAL'] }, { t: 'Crédito: compras', l: ivc, c: GER_COL.compras, tot: ['COSTO', 'IVA', 'TOTAL'] }, { t: 'Crédito: gastos', l: ivg, c: GER_COL.gastos, tot: ['COSTO', 'IVA', 'TOTAL'] }, { t: 'Crédito: combustible', l: ivk, c: GER_COL.combustible, tot: ['COSTO', 'IVA'] }] };
   }
   if (k === 'cobros') return { t: 'Cobranzas', exp: '«Plata que entró» = efectivo, transferencias y cheques. Las retenciones no son plata (son a cuenta de impuestos). La conciliación y lo cobrado en el sistema anterior tampoco es plata nueva: es ordenar lo que ya estaba.',
@@ -28976,7 +29106,7 @@ function gerEspec(k) {
   if (k === 'gastos') return { gt: 'Por tipo de gasto', gs: 'Sin IVA', graf: gerDona(G.POR_TIPO, 'CLAVE', 'COSTO'), rt: 'Los gastos más grandes', rs: 'Sin IVA', rank: { l: G.ITEMS.map(function(x) { return { N: (x.DESC || x.TIPO) + (x.PROV ? ' · ' + x.PROV : ''), V: x.COSTO }; }).sort(function(a, b) { return b.V - a.V; }), n: 'N', v: 'V', c: GER_C.gastos } };
   if (k === 'combustible') return { gt: 'Costo por día', gs: 'Sin IVA (facturas de la estación el día de la factura)', graf: gerBarDia([K.ITEMS], 'COSTO', GER_C.combustible, 'Combustible'), rt: 'Por vehículo', rs: 'Importe de los remitos y tickets', rank: { l: K.POR_VEH, n: 'CLAVE', v: 'IMPORTE', c: GER_C.combustible } };
   if (k === 'financiero') return { gt: 'Costo por día', gs: '', graf: gerBarDia([R.FINANCIERO.ITEMS], 'COSTO', GER_C.financiero, 'Costo'), rt: 'Por financiera', rs: 'Costo del descuento', rank: { l: gerAgrupar(R.FINANCIERO.ITEMS, 'ENTIDAD', 'COSTO'), n: 'N', v: 'V', c: GER_C.financiero } };
-  if (k === 'iva') { var I = R.IVA; return { gt: 'Débito contra crédito', gs: 'Estimado con lo cargado', graf: function(id) { gerChart(id, { type: 'bar', data: { labels: ['Débito (ventas)', 'Crédito', 'A pagar'], datasets: [{ label: 'Ventas', data: [I.DEBITO, 0, 0], backgroundColor: GER_C.cobrado }, { label: 'Compras', data: [0, I.CRED_COMPRAS, 0], backgroundColor: GER_C.compras }, { label: 'Gastos', data: [0, I.CRED_GASTOS, 0], backgroundColor: GER_C.gastos }, { label: 'Combustible', data: [0, I.CRED_COMB, 0], backgroundColor: GER_C.combustible }, { label: 'A pagar', data: [0, 0, I.SALDO], backgroundColor: GER_C.egresos }] }, options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } }, scales: { x: { stacked: true, grid: { display: false } }, y: Object.assign(gerEjeM(), { stacked: true }) } } }); } }; }
+  if (k === 'iva') { var I = R.IVA; return { gt: 'Débito contra crédito', gs: 'Estimado con lo cargado', graf: function(id) { gerChart(id, { type: 'bar', data: { labels: ['Débito (ventas)', 'Crédito', 'A pagar'], datasets: [{ label: 'Ventas', data: [I.DEBITO, 0, 0], backgroundColor: GER_C.cobrado }, { label: 'Compras', data: [0, I.CRED_COMPRAS, 0], backgroundColor: GER_C.compras }, { label: 'Gastos', data: [0, I.CRED_GASTOS, 0], backgroundColor: GER_C.gastos }, { label: 'Combustible', data: [0, I.CRED_COMB, 0], backgroundColor: GER_C.combustible }, { label: 'Solo para IVA', data: [0, I.CRED_SOLO || 0, 0], backgroundColor: GER_C.neutro }, { label: 'A pagar', data: [0, 0, I.SALDO], backgroundColor: GER_C.egresos }] }, options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } }, scales: { x: { stacked: true, grid: { display: false } }, y: Object.assign(gerEjeM(), { stacked: true }) } } }); } }; }
   if (k === 'cobros') return { gt: 'Cómo nos pagaron', gs: 'Incluye conciliación y retenciones (no son plata)', graf: gerDona(R.COBROS.POR_FORMA, 'CLAVE', 'TOTAL'), rt: 'Plata que entró por cliente', rs: 'Efectivo, transferencia y cheques', rank: { l: R.COBROS.POR_CLI, n: 'CLAVE', v: 'PLATA', c: GER_C.cobrado } };
   if (k === 'pagos') return { gt: 'Plata que salió por día', gs: 'Órdenes de pago (sin el sistema anterior)', graf: gerBarDia([R.PAGOS.ITEMS], 'PLATA', GER_C.pagado, 'Pagado'), rt: 'Por proveedor', rs: 'Plata que salió', rank: { l: R.PAGOS.POR_PROV, n: 'CLAVE', v: 'PLATA', c: GER_C.pagado } };
   if (k === 'egresos' || k === 'resultado') {
@@ -29227,9 +29357,9 @@ async function renderRentabilidad() {
     function calcPer(dt, ht) {
       // 19/12/2026: ventas sin IVA (negro por lo cobrado, sin la conciliación); compras sin IVA (estación = neto + impuestos); combustible sin los remitos ya facturados
       var tv = ventas.filter(function(v) { return v.FECHA >= dt && v.FECHA <= ht && rptEsVenta(v); }).reduce(function(s, v) { return s + rptNetoVenta(v); }, 0);
-      var tc = compras.filter(function(c) { return c.FECHA_COMPRA >= dt && c.FECHA_COMPRA <= ht && c.ESTADO_COMPRA !== 'ANULADA' && String(c.ACTIVO) !== '0'; }).reduce(function(s, c) { return s + rptCompraCosto(c, _estRT); }, 0);
-      var tg = gastos.filter(function(g) { return g.FECHA_GASTO >= dt && g.FECHA_GASTO <= ht && g.ESTADO_GASTO !== 'ANULADO'; }).reduce(function(s, g) { return s + (parseFloat(g.IMPORTE_GASTO) || 0); }, 0);
-      var tb = comb.filter(function(c) { return c.FECHA >= dt && c.FECHA <= ht && rptCombCuenta(c); }).reduce(function(s, c) { return s + (parseFloat(c.TOTAL) || 0); }, 0);
+      var est = 0, tc = compras.filter(function(c) { return c.FECHA_COMPRA >= dt && c.FECHA_COMPRA <= ht && c.ESTADO_COMPRA !== 'ANULADA' && String(c.ACTIVO) !== '0'; }).reduce(function(s, c) { if (rptEsEstacion(c, _estRT)) { est += rptCompraCosto(c, _estRT); return s; } return s + rptCompraCosto(c, _estRT); }, 0);
+      var tg = gastos.filter(function(g) { return g.FECHA_GASTO >= dt && g.FECHA_GASTO <= ht && g.ESTADO_GASTO !== 'ANULADO'; }).reduce(function(s, g) { return s + rptGastoCosto(g); }, 0);
+      var tb = comb.filter(function(c) { return c.FECHA >= dt && c.FECHA <= ht && rptCombCuenta(c); }).reduce(function(s, c) { return s + rptCombCosto(c); }, 0) + est;
       var ci = 0;   // los insumos ya están en compras
       var te = tc + tg + tb + ci;
       return { tv: tv, tc: tc, tg: tg, tb: tb, ci: ci, te: te, res: tv - te, mgn: tv > 0 ? Math.round((tv - te) / tv * 100) : 0 };
@@ -29773,7 +29903,7 @@ async function renderRptVentas() {
     '<div class="card mb4"><div class="card-body"><div class="g3">' +
     '<div class="fg"><label class="fl">Desde</label><input id="rvt-d" class="fi" type="date" value="' + d0 + '" onchange="calcRptVentas()"/></div>' +
     '<div class="fg"><label class="fl">Hasta</label><input id="rvt-h" class="fi" type="date" value="' + rdibHoy(0) + '" onchange="calcRptVentas()"/></div>' +
-    '<div class="fg"><label class="fl">Ver</label><select id="rvt-t" class="fs" onchange="calcRptVentas(true)"><option value="">Todo</option><option value="SERVICIO">Solo servicios</option><option value="ARTICULO">Solo artículos</option></select></div>' +
+    '<div class="fg"><label class="fl">Ver</label><select id="rvt-t" class="fs" onchange="calcRptVentas(true)"><option value="">Todo</option><option value="SERVICIO">Solo servicios</option><option value="ARTICULO">Solo artículos</option><option value="SINDET">Sin detalle</option></select></div>' +
     '</div></div></div><div id="rvt-res"><div class="tdim">Cargando…</div></div></div>';
   calcRptVentas();
 }
@@ -29792,30 +29922,30 @@ async function calcRptVentas(soloFiltro) {
     if (!rptEsVenta(v) || !(v.FECHA >= dt && v.FECHA <= ht)) return; // 19/12: tampoco las deudas de la conciliación
     signo[String(v.ID_VENTA)] = tc.indexOf('NC') === 0 ? -1 : 1; if (rptEsNegro(v)) negro[String(v.ID_VENTA)] = true; nComp++;
   });
-  var tipos = { SERVICIO: { imp: 0, cant: 0 }, ARTICULO: { imp: 0, cant: 0 } }, prod = {}, artServ = {};
+  var tipos = { SERVICIO: { imp: 0, cant: 0 }, ARTICULO: { imp: 0, cant: 0 }, SINDET: { imp: 0, cant: 0 } }, prod = {}, artServ = {};
   // El servicio facturado desde un remito queda como renglón de artículo: se toma el tipo del artículo (SERVICIO o PRODUCTO)
   (RVT_.b.bd_articulos || []).forEach(function(a) { if (String(a.TIPO_ARTICULO || '').toUpperCase() === 'SERVICIO') artServ[String(a.ID_ARTICULO)] = true; });
   (RVT_.b.ventas_det || []).forEach(function(x) {
     var sg = signo[String(x.ID_VENTA)]; if (!sg) return;
     if (/^CHEQUE RECHAZADO/i.test(String(x.NOMBRE || ''))) return; // 19/12: el cheque rechazado de una nota de débito no es venta (no gravado)
-    var t = String(x.TIPO_ITEM || '') === 'SERVICIO' || artServ[String(x.CODIGO_PRODUCTO)] ? 'SERVICIO' : 'ARTICULO';
+    var t = rptTipoVta(x, artServ);
     var imp = negro[String(x.ID_VENTA)] ? (parseFloat(x.SUBTOTAL) || 0) : (parseFloat(x.PRECIO_NETO) > 0 ? parseFloat(x.PRECIO_NETO) : (parseFloat(x.SUBTOTAL) || 0) / (1 + (parseFloat(x.IVA_ALICUOTA) || 0) / 100)), cant = parseFloat(x.CANTIDAD) || 0; // venta en negro: lo cobrado
     tipos[t].imp += sg * imp; tipos[t].cant += sg * cant;
     var k = t + '|' + String(x.NOMBRE || x.CODIGO_PRODUCTO || 'Sin nombre');
     if (!prod[k]) prod[k] = { t: t, n: String(x.NOMBRE || x.CODIGO_PRODUCTO || 'Sin nombre'), imp: 0, cant: 0 };
     prod[k].imp += sg * imp; prod[k].cant += sg * cant;
   });
-  var tot = tipos.SERVICIO.imp + tipos.ARTICULO.imp;
+  var tot = tipos.SERVICIO.imp + tipos.ARTICULO.imp + tipos.SINDET.imp;
   var $m = function(n) { return '$ ' + (Math.round(n * 100) / 100).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
   var pc = function(n) { return tot ? Math.round(n / tot * 1000) / 10 + ' %' : '—'; };
   var kp = function(tit, v, sub, col) { return '<div class="card" style="flex:1 1 180px"><div class="card-body"><div class="tdim" style="font-size:12px">' + tit + '</div><div style="font-size:22px;font-weight:800;color:' + (col || 'inherit') + '">' + v + '</div><div class="tdim" style="font-size:12px">' + sub + '</div></div></div>'; };
   var h = '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">' +
     kp('Total vendido sin IVA', $m(tot), nComp + ' comprobante' + (nComp === 1 ? '' : 's')) +
     kp('Servicios', $m(tipos.SERVICIO.imp), pc(tipos.SERVICIO.imp) + ' de lo vendido', '#2563eb') +
-    kp('Artículos', $m(tipos.ARTICULO.imp), pc(tipos.ARTICULO.imp) + ' de lo vendido', '#16a34a') + '</div>';
+    kp('Artículos', $m(tipos.ARTICULO.imp), pc(tipos.ARTICULO.imp) + ' de lo vendido', '#16a34a') + (Math.abs(tipos.SINDET.imp) >= 0.01 ? kp('Sin detalle', $m(tipos.SINDET.imp), 'facturas del sistema anterior', '#64748b') : '') + '</div>';
   var fil = Object.keys(prod).map(function(k) { return prod[k]; }).filter(function(p) { return !ft || p.t === ft; }).sort(function(a, b) { return b.imp - a.imp; });
   h += '<div class="card"><div class="card-hd"><span class="card-title">Qué se vendió (' + fil.length + ')</span></div><div class="tw"><table><thead><tr><th>Tipo</th><th>Producto o servicio</th><th class="tr">Cantidad</th><th class="tr">Vendido sin IVA</th><th class="tr">% del total</th></tr></thead><tbody>' +
-    (fil.length ? fil.map(function(p) { return '<tr><td>' + (p.t === 'SERVICIO' ? 'Servicio' : 'Artículo') + '</td><td>' + vEscR(p.n) + '</td><td class="mono tr">' + Math.round(p.cant * 100) / 100 + '</td><td class="mono tr">' + $m(p.imp) + '</td><td class="mono tr">' + pc(p.imp) + '</td></tr>'; }).join('')
+    (fil.length ? fil.map(function(p) { return '<tr><td>' + (p.t === 'SERVICIO' ? 'Servicio' : p.t === 'SINDET' ? 'Sin detalle' : 'Artículo') + '</td><td>' + vEscR(p.n) + '</td><td class="mono tr">' + Math.round(p.cant * 100) / 100 + '</td><td class="mono tr">' + $m(p.imp) + '</td><td class="mono tr">' + pc(p.imp) + '</td></tr>'; }).join('')
       : '<tr><td colspan="5" class="tdim">No hay ventas en esas fechas</td></tr>') + '</tbody></table></div></div>';
   box.innerHTML = h;
 }
