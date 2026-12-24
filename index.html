@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "ger241220300"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "tal241220301"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4060,7 +4060,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD = '202612240850';
+var EMA_BUILD = '202612240940';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -12061,6 +12061,7 @@ function stGenPintar() {
     '<button class="btn ' + (STG_.vista === 'ART' ? 'btn-p' : 'btn-s') + '" onclick="STG_.vista=\'ART\';STG_.rubro=\'\';STG_.lim=150;if(STG_.est===\'MOV\')STG_.est=\'\';stGenPintar()">🚗 Cubiertas y artículos de venta</button></span>' +
     '<span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-sm btn-p" onclick="stgReporte()" title="Todo lo que hay en stock, con piezas, costo y valor (no depende de los filtros)">📄 Reporte de stock (PDF)</button>' +
     '<button class="btn btn-sm btn-s" onclick="stgReporteExcel()" title="El mismo reporte completo en Excel">📊 Reporte en Excel</button>' +
+    '<button class="btn btn-sm btn-p" onclick="stgContador()" title="El total es solo lo que se puede vender; materia prima y uso de la fábrica aparte">📒 Para el contador (PDF)</button><button class="btn btn-sm btn-s" onclick="stgContadorExcel()">📒 Para el contador (Excel)</button>' +
     '<button class="btn btn-sm btn-s" onclick="stGenCargar()">↻ Actualizar</button></span></div>' +
     (STG_.vista === 'ART' ? '<div class="fbar" style="gap:6px;flex-wrap:wrap;align-items:center"><b style="font-size:12px">Sucursal:</b>' + ((STG_.d.MI_SUC && STG_.d.MI_SUC !== 'TODAS') ? '' : '<button class="btn btn-sm ' + (!STG_.suc ? 'btn-p' : 'btn-s') + '" onclick="STG_.suc=\'\';STG_.lim=150;stGenPintar()">Todas (por sucursal)</button>') + stgSucs().filter(function(s) { return !(STG_.d.MI_SUC && STG_.d.MI_SUC !== 'TODAS') || s.CODIGO === STG_.d.MI_SUC; }).map(function(s) { return '<button class="btn btn-sm ' + (STG_.suc === s.CODIGO ? 'btn-p' : 'btn-s') + '" onclick="STG_.suc=\'' + s.CODIGO + '\';STG_.lim=150;stGenPintar()">' + stgE(s.NOMBRE) + '</button>'; }).join('') + '</div>' : '') +
     '<div class="fbar" style="gap:8px;flex-wrap:wrap"><input id="stg-q" class="fi" style="max-width:280px" placeholder="Buscar por nombre o código…" value="' + stgE(STG_.q) + '" oninput="STG_.q=this.value;STG_.lim=150;stgTabla()"/>' +
@@ -12138,6 +12139,42 @@ function stgReporte() {
     '<div class="nota">Stock del sistema al ' + hoy + '. ' + (ins ? 'Piezas = kilos ÷ kilos por pieza (bandas, tacos, cojín, calandrado). ' : '') + 'La columna ✓ es para tildar a mano al contar. Costo de cada renglón: lista de proveedor vigente, factura de compra o, si no hubo compra, costo inicial de inventario (pasá el mouse sobre el costo en la pantalla para ver de dónde sale)' + (R.filas.filter(function(f) { return !f.COK; }).length ? '; ' + R.filas.filter(function(f) { return !f.COK; }).length + ' renglones sin costo controlado no se valorizan' : '') + '.</div>' +
     '<div class="firmas"><div>Contó</div><div>Controló</div></div>';
   pcImprimir((ins ? 'Stock insumos ' : 'Stock articulos ') + fechaISO(ahora), h, R.sucs.length > 1);
+}
+// 24/12/2026 (Anibal): stock valorizado para el contador. El total es SOLO lo que se puede vender; la materia prima y lo de uso de la fábrica van aparte, con su subtotal, y no suman.
+var STG_GRP = { 'CUBIERTAS Y LLANTAS': 1, 'VALVULAS Y CAMARAS': 1, 'BANDAS Y TACOS': 2, 'GOMAS Y COJINES': 2, 'PARCHES': 2, 'QUIMICOS Y PINTURAS': 2, 'TELAS Y FILMS': 2, 'INSUMOS DE REPARACION': 2 };
+var STG_GRPN = { 1: 'Para vender', 2: 'Materia prima para recapar', 3: 'Uso de la fábrica' };
+function stgCtFilas() {
+  var L = [], pon = function(x, g) { if (!(x.STOCK > 0)) return; L.push({ G: g, RUBRO: String(x.RUBRO || 'SIN RUBRO'), COD: String(x.CODIGO || x.ID), NOM: String(x.NOMBRE || ''), ST: x.STOCK, UNI: String(x.UNIDAD || 'u'), COK: stgCok(x), COSTO: stgCok(x) ? x.COSTO : 0, VALOR: stgCok(x) ? (x.VALOR || 0) : 0 }); };
+  STG_.d.ARTICULOS.forEach(function(x) { pon(x, 1); });
+  STG_.d.INSUMOS.forEach(function(x) { pon(x, STG_GRP[String(x.RUBRO || '').toUpperCase()] || 3); });
+  L.sort(function(a, b) { return a.G - b.G || a.RUBRO.localeCompare(b.RUBRO) || a.NOM.localeCompare(b.NOM, 'es', { numeric: true }); });
+  var T = { 1: 0, 2: 0, 3: 0 }, N = { 1: 0, 2: 0, 3: 0 }; L.forEach(function(f) { T[f.G] += f.VALOR; N[f.G]++; });
+  return { L: L, T: T, N: N, SIN: L.filter(function(f) { return !f.COK; }).length };
+}
+function stgContador() {
+  if (!STG_.d) { toast('Esperá que cargue el stock', 'r2'); return; }
+  var R = stgCtFilas(), ahora = new Date(), hoy = fmtD(ahora) + ' ' + ahora.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+  if (!R.L.length) { toast('No hay nada en stock', 'r2'); return; }
+  var h = pcEncImp('Stock valorizado para el contador', hoy, 'Costo sin IVA');
+  h += '<table class="det"><thead><tr><th>Grupo</th><th class="n" style="width:14%">Renglones</th><th class="n" style="width:22%">Valor</th></tr></thead><tbody><tr class="tot"><td><b>STOCK VALORIZADO: lo que se puede vender</b></td><td class="n"><b>' + R.N[1] + '</b></td><td class="n"><b>' + stgP(R.T[1]) + '</b></td></tr>' +
+    [2, 3].map(function(g) { return '<tr><td>' + STG_GRPN[g] + ' (aparte, no suma)</td><td class="n">' + R.N[g] + '</td><td class="n">' + stgP(R.T[g]) + '</td></tr>'; }).join('') + '</tbody></table>';
+  [1, 2, 3].forEach(function(g) {
+    var l = R.L.filter(function(f) { return f.G === g; }), rub = null, sv = 0, n = 0; if (!l.length) return;
+    var cierre = function() { return rub === null ? '' : '<tr class="tot"><td colspan="4">Subtotal ' + stgE(rub) + ' · ' + n + ' renglones</td><td class="n"><b>' + stgP(sv) + '</b></td></tr>'; };
+    h += '<h2>' + STG_GRPN[g] + (g === 1 ? '' : ' (aparte, no suma)') + '</h2><table class="det"><thead><tr><th style="width:15%">Código</th><th>Artículo</th><th class="n" style="width:13%">Stock</th><th class="n" style="width:14%">Costo u.</th><th class="n" style="width:15%">Valor</th></tr></thead><tbody>';
+    l.forEach(function(f) { if (f.RUBRO !== rub) { h += cierre(); rub = f.RUBRO; sv = 0; n = 0; h += '<tr><td colspan="5" style="background:#e5e7eb;font-weight:700">' + stgE(rub) + '</td></tr>'; } sv += f.VALOR; n++;
+      h += '<tr><td style="font-family:monospace">' + stgE(f.COD) + '</td><td>' + stgE(f.NOM) + '</td><td class="n">' + stgN(f.ST) + ' ' + stgE(f.UNI) + '</td>' + (f.COK ? '<td class="n">' + stgP(f.COSTO) + '</td><td class="n">' + stgP(f.VALOR) + '</td>' : '<td class="n" colspan="2">sin costo controlado</td>') + '</tr>'; });
+    h += cierre() + '<tr class="tot"><td colspan="4"><b>Total ' + STG_GRPN[g].toLowerCase() + '</b></td><td class="n"><b>' + stgP(R.T[g]) + '</b></td></tr></tbody></table>';
+  });
+  h += '<div class="nota">Stock y costos del sistema al ' + hoy + ', todas las sucursales. El total es solo lo que se puede vender.' + (R.SIN ? ' ' + R.SIN + ' renglones sin costo controlado no se valorizan.' : '') + '</div>';
+  pcImprimir('Stock valorizado contador ' + fechaISO(ahora), h);
+}
+function stgContadorExcel() {
+  if (!STG_.d || typeof XLSX === 'undefined') { toast('No se pudo armar el Excel', 'r2'); return; }
+  var R = stgCtFilas(), wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Stock valorizado para el contador · ' + fmtD(new Date()) + ' · costo sin IVA'], ['Grupo', 'Renglones', 'Valor'], ['STOCK VALORIZADO: lo que se puede vender', R.N[1], R.T[1]], [STG_GRPN[2] + ' (aparte, no suma)', R.N[2], R.T[2]], [STG_GRPN[3] + ' (aparte, no suma)', R.N[3], R.T[3]]]), 'Resumen');
+  [1, 2, 3].forEach(function(g) { XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Rubro', 'Código', 'Artículo', 'Stock', 'Unidad', 'Costo u.', 'Valor']].concat(R.L.filter(function(f) { return f.G === g; }).map(function(f) { return [f.RUBRO, f.COD, f.NOM, f.ST, f.UNI, f.COK ? f.COSTO : 'sin costo controlado', f.COK ? f.VALOR : '']; })).concat([['TOTAL', '', '', '', '', '', R.T[g]]])), STG_GRPN[g].substring(0, 30)); });
+  XLSX.writeFile(wb, 'Stock_valorizado_contador_' + fechaISO(new Date()) + '.xlsx');
 }
 function stgReporteExcel() {
   if (!STG_.d || typeof XLSX === 'undefined') { toast('No se pudo armar el Excel', 'r2'); return; }
@@ -23802,7 +23839,7 @@ function mtPresTildes(agregar) {
       var uno = sg.length === 1;
       sg.forEach(function(sv, n) { rows.push({ OE: x.ID_OE, ITEM: i.ID, NOMBRE: i.NOMBRE, R: v.R, MAL: mal, OBS: obs, ALT: n > 0, ON: uno ? 1 : 0, ELEGIR: uno ? 0 : 1, SERV: sv, CANT: 1, PU: mtTilPLista(sv) }); }); }); }); });
   // 04/12/2026: los trabajos escritos a mano en el check list salen cada uno en su renglón, tildados, para ponerles precio
-  (MT_.ord.EQUIPOS || []).forEach(function(x) { (x.EXTRAS || []).forEach(function(e) { rows.push({ OE: x.ID_OE, ITEM: e.ITEM || '', EXTRA: e.ID, NOMBRE: e.DESC, R: '', MAL: false, OBS: '', ON: 1, SERV: '', CANT: 1, PU: '' }); }); });
+  (MT_.ord.EQUIPOS || []).forEach(function(x) { (x.EXTRAS || []).forEach(function(e) { rows.push({ OE: x.ID_OE, ITEM: e.ITEM || '', EXTRA: e.ID, NOMBRE: e.DESC, R: '', MAL: false, OBS: '', ON: 1, SERV: '', CANT: 1, PU: (mtTilUltX(e.DESC) || {}).PU || '' }); }); });
   MT_.til = { rows: rows, agregar: !!agregar }; mtOrdenVer();
 }
 // 25/11/2026 (Anibal): modificar el presupuesto grabado sobre el check list original: cada punto que dio NO u observación,
@@ -23843,7 +23880,11 @@ function mtPresTildesEditar() {
   mtOrdenVer();
 }
 function mtTilS(id) { return id ? MT_.d.SERVICIOS.filter(function(z) { return String(z.ID_SERVICIO) === String(id); })[0] : null; }
-function mtTilPLista(id) { var s = mtTilS(id); return s && s.PRECIO > 0 ? s.PRECIO : ''; }
+// 24/12/2026 (Anibal): primero el último precio cobrado de ese trabajo; si nunca se cobró, el de la lista
+function mtTilPLista(id) { var s = mtTilS(id); if (s && s.ULT && s.ULT.PU > 0) return s.ULT.PU; return s && s.PRECIO > 0 ? s.PRECIO : ''; }
+function mtKmU(e) { return /AUTOELEV|PALA|RETRO|MOTONIV|TRACTOR|COSECH|PLANTA/i.test(mtEqTipo(e)) ? ' hs' : ' km'; }
+function mtTilUltX(d) { return ((MT_.d && MT_.d.ULT_X) || {})[String(d || '').split(' — ')[0].toUpperCase().replace(/\s+/g, ' ').trim()] || null; }
+function mtTilUltTxt(r) { var s = r.EXTRA ? null : mtTilS(r.SERV), u = r.EXTRA ? mtTilUltX(r.NOMBRE) : (s && s.ULT); if (!u && !s) return r.EXTRA ? 'Sin trabajo anterior: poné el precio estimado' : ''; return u ? 'Último precio aprobado: ' + mtPlata(u.PU) + ' (' + u.OT + ', ' + fmtD(u.F) + ')' : (s.PRECIO > 0 ? 'Precio de lista: todavía no hay un trabajo anterior aprobado' : 'Sin trabajo anterior ni precio de lista: poné el precio estimado'); }
 function mtTilGrab(r) { return !!(r.ANT && String(r.SERV) === String(r.SERV_ANT)); }
 function mtTilRepsF(r) { if (!r.REPS) return []; var f = (Number(r.CANT) || 0) / (Number(r.CANT_ANT) || 1); return r.REPS.map(function(d) { var c = {}; Object.keys(d).forEach(function(q) { c[q] = d[q]; }); c.CANTIDAD = Math.round(Number(d.CANTIDAD) * f * 1000) / 1000; return c; }); }
 function mtTilRec(r) { if (mtTilGrab(r)) { var t0 = 0; mtTilRepsF(r).forEach(function(d) { t0 += (Number(d.PRECIO_UNIT) || 0) * d.CANTIDAD; }); return Math.round(t0 * 100) / 100; }
@@ -23855,7 +23896,7 @@ function mtTilEqTxt(oe) { var x = MT_.ord.EQUIPOS.filter(function(q) { return St
 function mtTilTot() { var t = 0, n = 0; (MT_.til.editar && MT_.til.fijas || []).forEach(function(d) { t += Number(d.SUBTOTAL) || 0; n++; }); MT_.til.rows.forEach(function(r, k) { if (r.ON) { t += mtTilSub(r); n++; } var e = $id('mt-tsub-' + k); if (e) e.textContent = r.ON ? mtPlata(mtTilSub(r)) : '—'; var rt = $id('mt-trec-' + k); if (rt) rt.textContent = mtTilRecTxt(r); var w = $id('mt-tr-' + k); if (w) w.style.opacity = r.ON ? '1' : '.45'; });
   t = Math.round(t * 100) / 100; var e2 = $id('mt-ttot'); if (e2) e2.innerHTML = n + (n === 1 ? ' renglón' : ' renglones') + ' · Total sin IVA <b>' + mtPlata(t) + '</b> · con IVA <b>' + mtPlata(Math.round(t * 121) / 100) + '</b>'; }
 function mtTilServ(sel, uid) { var k = Number(String(uid).replace('mt-ts-', '')), r = MT_.til.rows[k]; if (!r) return; r.SERV = sel.length ? Number(sel[0]) : ''; var pl = mtTilPLista(r.SERV); r.PU = pl; r.ON = 1;
-  var c = $id('mt-tc-' + k); if (c) c.checked = true; var p1 = $id('mt-tp-' + k), p2 = $id('mt-tq-' + k); if (p1) p1.value = pl ? String(pl).replace('.', ',') : ''; if (p2) p2.value = pl ? String(Math.round(pl * 121) / 100).replace('.', ',') : ''; var w = $id('mt-tr-' + k); if (w) { w.style.background = ''; } mtTilTot(); }
+  var c = $id('mt-tc-' + k); if (c) c.checked = true; var p1 = $id('mt-tp-' + k), p2 = $id('mt-tq-' + k); if (p1) p1.value = pl ? String(pl).replace('.', ',') : ''; if (p2) p2.value = pl ? String(Math.round(pl * 121) / 100).replace('.', ',') : ''; var w = $id('mt-tr-' + k); if (w) { w.style.background = ''; } var u = $id('mt-tult-' + k); if (u) u.textContent = mtTilUltTxt(r); mtTilTot(); }
 function mtTilPrecio(k, q, v) { var r = MT_.til.rows[k], x = mtNum(v); if (q === 'CANT') r.CANT = x; else { r.PU = q === 'CON' ? Math.round(x / 1.21 * 100) / 100 : x; var o = $id(q === 'CON' ? 'mt-tp-' + k : 'mt-tq-' + k); if (o) o.value = r.PU ? String(q === 'CON' ? r.PU : Math.round(r.PU * 121) / 100).replace('.', ',') : ''; var w = $id('mt-tr-' + k); if (w && r.PU > 0) w.style.background = ''; } mtTilTot(); }
 function mtTilAdd(sel, uid) { if (!sel.length) return; var oe = Number(String(uid).replace('mt-ta-', '')), s = mtTilS(sel[0]); if (!s) return;
   MT_.til.rows.push({ OE: oe, ITEM: '', NOMBRE: s.NOMBRE, R: '', MAL: false, OBS: '', ON: 1, SERV: s.ID_SERVICIO, CANT: 1, PU: mtTilPLista(s.ID_SERVICIO), HOJA: 1 }); mtOrdenVer(); }
@@ -23874,7 +23915,7 @@ function mtTilHtml() {
     rs.forEach(function(k) { var r = T.rows[k], pu = Number(r.PU) || 0;
       h += '<div class="mt-tg" id="mt-tr-' + k + '" style="' + (r.ON ? '' : 'opacity:.45') + '"><input type="checkbox" id="mt-tc-' + k + '"' + (r.ON ? ' checked' : '') + ' onchange="MT_.til.rows[' + k + '].ON=this.checked?1:0;mtTilTot()">' +
         '<div style="font-size:13px"><b>' + pcEsc(r.NOMBRE) + '</b> ' + (r.EXTRA ? '<span class="mt-bd mt-b-b">escrito a mano</span>' : r.HOJA ? '<span class="mt-bd mt-b-b">agregado</span>' : '<span class="mt-bd ' + (r.MAL ? 'mt-b-o' : 'mt-b-x') + '">' + pcEsc(r.R) + '</span>') + (r.OBS && !r.ALT ? '<div class="tdim" style="font-size:12px">' + pcEsc(r.OBS) + '</div>' : '') + (r.ELEGIR && !r.ALT && !T.editar ? '<div style="font-size:11.5px;color:#9a3412;font-weight:600">Varios servicios posibles para este punto: tildá solo el que se hizo</div>' : '') + (r.ALT ? '<div class="tdim" style="font-size:12px">otro servicio del mismo punto</div>' : '') + (T.editar ? (r.ANT ? '<div style="font-size:11.5px;color:#166534;font-weight:600">✔ estaba en el presupuesto: ' + String(r.CANT).replace('.', ',') + ' × ' + (r.PU_ANT > 0 ? mtPlata(r.PU_ANT) : 'sin cargo') + '</div>' : '<div style="font-size:11.5px;color:#9a3412;font-weight:600">✖ no estaba en el presupuesto</div>') : '') + '</div>' +
-        '<div class="c2">' + (r.EXTRA ? '<span class="tdim" style="font-size:12px">Trabajo escrito a mano: va así al presupuesto</span>' : uiBusca('mt-ts-' + k, { opciones: opS, sel: r.SERV ? [String(r.SERV)] : [], max: 0, ph: 'Servicio (opcional: si no, va como dice el check list)', onchange: 'mtTilServ' })) + '<div class="tdim" id="mt-trec-' + k + '" style="font-size:11px">' + mtTilRecTxt(r) + '</div></div>' +
+        '<div class="c2">' + (r.EXTRA ? '<span class="tdim" style="font-size:12px">Trabajo escrito a mano: va así al presupuesto</span>' : uiBusca('mt-ts-' + k, { opciones: opS, sel: r.SERV ? [String(r.SERV)] : [], max: 0, ph: 'Servicio (opcional: si no, va como dice el check list)', onchange: 'mtTilServ' })) + '<div class="tdim" id="mt-trec-' + k + '" style="font-size:11px">' + mtTilRecTxt(r) + '</div><div id="mt-tult-' + k + '" style="font-size:11.5px;color:#1d4ed8">' + pcEsc(mtTilUltTxt(r)) + '</div></div>' +
         '<div class="mt-tn"><label><span class="mt-tl">Cantidad</span><input class="fi tr" inputmode="decimal" value="' + r.CANT + '" oninput="mtTilPrecio(' + k + ',\'CANT\',this.value)"></label>' +
         '<label><span class="mt-tl">Precio sin IVA</span><input class="fi tr" id="mt-tp-' + k + '" inputmode="decimal" placeholder="poné el precio" value="' + (pu ? String(pu).replace('.', ',') : '') + '" oninput="mtTilPrecio(' + k + ',\'SIN\',this.value)"></label>' +
         '<label><span class="mt-tl">Precio con IVA</span><input class="fi tr" id="mt-tq-' + k + '" inputmode="decimal" value="' + (pu ? String(Math.round(pu * 121) / 100).replace('.', ',') : '') + '" oninput="mtTilPrecio(' + k + ',\'CON\',this.value)"></label></div>' +
@@ -24350,7 +24391,7 @@ async function mtImpOrden(id, solo) {
     '<div class="dat"><div><b>Cliente</b>' + pcEsc(o.CLIENTE || 'Interno') + '</div><div><b>Fecha</b>' + fmtD(o.FECHA) + '</div><div><b>Pidió</b>' + pcEsc(o.SOLICITANTE || '—') + '</div><div><b>Estado</b>' + pcEsc((MT_EST[r.ORDEN.ESTADO] || [0, r.ORDEN.ESTADO])[1]) + '</div></div>' + (o.OBSERVACIONES && !solo ? '<div class="nota">' + pcEsc(o.OBSERVACIONES) + '</div>' : '');
   var kq = 0; r.EQUIPOS.forEach(function(x) { var e = mtEq(x.ID_EQUIPO), pl = mtPl(x.ID_PLANTILLA); if (!pl) return;
     if (solo && !Object.keys(x.RESP || {}).some(function(k) { return ['OK', 'SI', 'NO'].indexOf((x.RESP[k] || {}).R) !== -1; }) && !(x.EXTRAS || []).length) return;
-    c += (kq++ ? '<div style="page-break-before:always"></div>' : '') + '<div style="border:2px solid #111;padding:4px 8px;margin:8px 0 4px;font-size:12px;font-weight:700">' + pcEsc(r.ORDEN.NRO) + ' · UNIDAD ' + pcEsc(mtEqIdent(e)) + ' · ' + pcEsc(mtEqTipo(e).toUpperCase()) + ' · ID ' + x.ID_OE + '' + (solo ? '' : ' — marcá con una cruz o tilde dentro del casillero; en ruedas encerrá OK, R, V, C o N/A') + '</div><h2>' + pcEsc(pl.CODIGO + ' · ' + pl.NOMBRE) + ' — ' + pcEsc(mtEqIdent(e)) + ' · ' + pcEsc(mtEqTipo(e).toUpperCase()) + ' · ' + pcEsc(e.MARCA + ' ' + e.MODELO) + (x.KM_HS ? ' · ' + Number(x.KM_HS).toLocaleString('es-AR') + ' km/h' : '') + '</h2>' + mtCubTxt(e, 'p') + mtChkTablaImp(pl, x.RESP, solo);
+    c += (kq++ ? '<div style="page-break-before:always"></div>' : '') + '<div style="border:2px solid #111;padding:4px 8px;margin:8px 0 4px;font-size:12px;font-weight:700">' + pcEsc(r.ORDEN.NRO) + ' · UNIDAD ' + pcEsc(mtEqIdent(e)) + ' · ' + pcEsc(mtEqTipo(e).toUpperCase()) + ' · ID ' + x.ID_OE + '' + (solo ? '' : ' — marcá con una cruz o tilde dentro del casillero; en ruedas encerrá OK, R, V, C o N/A') + '</div><h2>' + pcEsc(pl.CODIGO + ' · ' + pl.NOMBRE) + ' — ' + pcEsc(mtEqIdent(e)) + ' · ' + pcEsc(mtEqTipo(e).toUpperCase()) + ' · ' + pcEsc(e.MARCA + ' ' + e.MODELO) + (x.KM_HS ? ' · ' + Number(x.KM_HS).toLocaleString('es-AR') + mtKmU(e) : '') + '</h2>' + mtCubTxt(e, 'p') + mtChkTablaImp(pl, x.RESP, solo);
     if ((x.EXTRAS || []).length) c += '<div class="nota"><b>Trabajos agregados (no están en la lista):</b><ol style="margin:4px 0 0 18px;padding:0">' + x.EXTRAS.map(function(e) { return '<li>' + pcEsc(e.DESC) + '</li>'; }).join('') + '</ol></div>';
     c += (x.OBSERVACIONES ? '<div class="nota">Observaciones: ' + pcEsc(x.OBSERVACIONES) + '</div>' : '') + ((r.ORDEN.ESTADO === 'CHECK_LIST' && !solo) || Object.keys(x.RUEDAS || {}).length || Object.keys(x.ALIN || {}).length ? mtRuedasImp(e, x) : ''); });
   if (solo && !kq) { toast('Esta orden todavía no tiene nada tildado en el check list', 'r2'); return; }
@@ -24381,7 +24422,7 @@ async function mtImpTrabajo(id) {
     // todavía sin presupuesto ni tareas: lo que el check list marcó para reparar y lo escrito a mano
     if (!filas.length && !rep.length) { var pl = mtPl(x.ID_PLANTILLA), R = x.RESP || {}; if (pl) pl.GRUPOS.forEach(function(g) { g.ITEMS.forEach(function(i) { var v = R[i.ID] || {}; if (v.R && v.R === mtMalaResp(g)) filas.push({ D: i.NOMBRE, C: '', O: v.OBS || '' }); }); }); (x.EXTRAS || []).forEach(function(z) { filas.push({ D: z.DESC, C: '', O: '' }); }); }
     if (!filas.length && !rep.length) return; hay++;
-    c += '<div style="border:2px solid #111;padding:5px 8px;margin:12px 0 6px;font-size:13px;font-weight:700">UNIDAD ' + pcEsc(ide) + ' · ' + pcEsc(mtEqTipo(e).toUpperCase()) + ' · ' + pcEsc((e.MARCA + ' ' + e.MODELO).trim()) + (x.KM_HS ? ' · ' + Number(x.KM_HS).toLocaleString('es-AR') + ' km/h' : '') + '</div>';
+    c += '<div style="border:2px solid #111;padding:5px 8px;margin:12px 0 6px;font-size:13px;font-weight:700">UNIDAD ' + pcEsc(ide) + ' · ' + pcEsc(mtEqTipo(e).toUpperCase()) + ' · ' + pcEsc((e.MARCA + ' ' + e.MODELO).trim()) + (x.KM_HS ? ' · ' + Number(x.KM_HS).toLocaleString('es-AR') + mtKmU(e) : '') + '</div>';
     if (filas.length) c += '<table class="det"><thead><tr><th style="width:52%">Trabajo</th><th class="n" style="width:9%">Cant.</th><th style="width:9%">Hecho</th><th>Observación</th></tr></thead><tbody>' + filas.map(function(f) { return '<tr><td>' + pcEsc(f.D) + '</td><td class="n">' + pcEsc(f.C) + '</td>' + caja + '<td>' + pcEsc(f.O) + '</td></tr>'; }).join('') + '</tbody></table>';
     if (rep.length) c += '<table class="det" style="margin-top:8px"><thead><tr><th style="width:52%">Repuesto</th><th class="n" style="width:9%">Cant.</th><th style="width:9%">Puesto</th><th>Observación</th></tr></thead><tbody>' + rep.map(function(d) { return '<tr><td>' + pcEsc(corto(d.DESCRIPCION)) + '</td><td class="n">' + num(d.CANTIDAD) + '</td>' + caja + '<td>' + (d.CLASE === 'CLIENTE' ? 'Lo trae el cliente' : '') + '</td></tr>'; }).join('') + '</tbody></table>';
   });
@@ -24439,7 +24480,7 @@ function mtCubTxt(e, tag) {
 function mtEqVer(id) {
   var e = mtEq(id), d = MT_.d, os = d.ORDENES.filter(function(o) { return o.EQUIPOS.some(function(x) { return x.ID_EQUIPO === id; }); });
   showModal('<div class="mh"><span class="mt">' + pcEsc((mtEqIdent(e)) + ' · ' + e.MARCA + ' ' + e.MODELO) + '</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2" style="font-size:13.5px">' +
-    '<div>Código <b>' + pcEsc(e.CODIGO) + '</b> · Chasis ' + pcEsc(e.CHASIS || '—') + ' · Año ' + (e.ANIO || '—') + ' · ' + (e.KM_HS ? Number(e.KM_HS).toLocaleString('es-AR') + ' km/h' : '') + '</div><div>Cliente: <b>' + pcEsc(e.CLIENTE || 'Propio') + '</b></div>' + mtCubTxt(e, 'div') + (e.OBSERVACIONES ? '<div class="tdim">' + pcEsc(e.OBSERVACIONES) + '</div>' : '') +
+    '<div>Código <b>' + pcEsc(e.CODIGO) + '</b> · Chasis ' + pcEsc(e.CHASIS || '—') + ' · Año ' + (e.ANIO || '—') + ' · ' + (e.KM_HS ? Number(e.KM_HS).toLocaleString('es-AR') + mtKmU(e) : '') + '</div><div>Cliente: <b>' + pcEsc(e.CLIENTE || 'Propio') + '</b></div>' + mtCubTxt(e, 'div') + (e.OBSERVACIONES ? '<div class="tdim">' + pcEsc(e.OBSERVACIONES) + '</div>' : '') +
     (function() { var c = mtFL().CONFIGS.filter(function(x) { return String(x.ID) === String(e.ID_CONFIG); })[0]; return c && typeof flDibujo === 'function' ? '<h4 class="mt2">Mapa de ruedas · ' + pcEsc(c.NOMBRE) + '</h4><div class="fl-map">' + flDibujo(c.EJES, c.POS, { ancho: 240 }) + '</div>' : ''; })() + '<h4 class="mt2">Órdenes</h4>' + (os.length ? os.map(function(o) { return '<div>' + pcEsc(o.NRO) + ' · ' + fmtD(o.FECHA) + ' · ' + mtBadge(o.ESTADO) + (o.PRESUP ? ' · ' + mtPlata(o.PRESUP.TOTAL) : '') + '</div>'; }).join('') : '<div class="tdim">Sin órdenes.</div>') +
     '</div><div class="mf"><button class="btn btn-s" onclick="closeModal()">Cerrar</button></div>');
 }
@@ -28691,6 +28732,7 @@ function gerRubros() {
   return [
     { k: 'compras', n: 'Compras de materiales', v: R.COMPRAS.MATERIALES, c: GER_C.compras },
     { k: 'compras', n: 'Servicios de proveedores', v: R.COMPRAS.SERVICIOS, c: GER_C.servicios },
+    { k: 'compras', n: 'Facturas sin detalle', v: R.COMPRAS.SINDET || 0, c: GER_C.neutro },
     { k: 'gastos', n: 'Gastos', v: R.GASTOS.COSTO, c: GER_C.gastos },
     { k: 'combustible', n: 'Combustible', v: R.COMBUSTIBLE.COSTO, c: GER_C.combustible },
     { k: 'financiero', n: 'Descuento de cheques', v: R.FINANCIERO.TOTAL, c: GER_C.financiero },
@@ -28711,6 +28753,10 @@ function gerPintar() {
   if (!S.TOTAL) notas.push('Los <b>sueldos</b> no se cargan en el sistema: el resultado no los descuenta.');
   if (H.FAC_CUENTA_NETO > 0) notas.push('Las ventas incluyen <b>' + gerNum(H.FAC_CUENTA_CUB) + ' cubiertas facturadas a cuenta sin entregar</b> (' + gerM(H.FAC_CUENTA_NETO) + ').');
   if (!A.GASTOS && !A.COMBUSTIBLE && (G.COSTO || K.COSTO)) notas.push('En el período anterior no había gastos ni combustible cargados: la comparación de egresos no es pareja.');
+  // 24/12/2026 (Anibal): lo que los totales no suman, o suman distinto, tiene que estar dicho en la pantalla
+  var cbAnt = (CB.POR_FORMA || []).filter(function(x) { return x.CLAVE === 'Cobrado en el sistema anterior'; })[0];
+  if (cbAnt && Math.abs(cbAnt.TOTAL) >= 1) notas.push('Cobrado <b>no suma ' + mtPlata(cbAnt.TOTAL) + '</b> de recibos cobrados en el sistema anterior.');
+  if (V.X > 0) notas.push('Las ventas incluyen <b>' + mtPlata(V.X) + '</b> de ventas X, que van por su total.');
   if (notas.length) h += '<div class="ger-nota"><b>A tener en cuenta:</b> ' + notas.join(' · ') + '</div>';
 
   h += '<div class="ger-row ger-r21"><div class="ger-c clic" onclick="gerVer(\'resultado\')"><h3>Ventas y egresos por día <small>sin IVA</small></h3><div class="sub">Barras: lo de cada día · Línea: resultado acumulado</div><div class="ger-cv"><canvas id="ger-c-dia"></canvas></div></div>' +
@@ -28771,7 +28817,7 @@ function gerGraficos() {
   var cfgP = { type: 'bar', data: { labels: et, datasets: [{ label: 'Cubiertas', data: prodDia, backgroundColor: GER_C.ventas, borderRadius: 3 }] }, options: { plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 0, autoSkip: true } }, y: { ticks: { precision: 0, font: { size: 10 } }, grid: { color: '#eef2f7' }, border: { display: false } } } }, _num: 1 };
   gerChart('ger-c-prod', cfgP);
   var cat = (R.COMPRAS.POR_CAT || []).filter(function(x) { return x.COSTO > 0; }), pal = [GER_C.compras, GER_C.servicios, '#0d9488', '#6366f1', '#a3a3a3', '#be185d'];
-  gerChart('ger-c-cmp', { type: 'doughnut', data: { labels: cat.map(function(x) { return x.CLAVE; }), datasets: [{ data: cat.map(function(x) { return x.COSTO; }), backgroundColor: cat.map(function(x, i) { return x.CLAVE === 'Servicios' ? GER_C.servicios : pal[i % pal.length]; }), borderWidth: 2, borderColor: '#fff' }] }, options: { cutout: '60%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } } } });
+  gerChart('ger-c-cmp', { type: 'doughnut', data: { labels: cat.map(function(x) { return x.CLAVE; }), datasets: [{ data: cat.map(function(x) { return x.COSTO; }), backgroundColor: cat.map(function(x, i) { return x.CLAVE === 'Servicios' ? GER_C.servicios : x.CLAVE === 'Sin detalle de la factura' ? GER_C.neutro : pal[i % pal.length]; }), borderWidth: 2, borderColor: '#fff' }] }, options: { cutout: '60%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } } } });
   var T = GER_.t || [], mesTxt = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   gerChart('ger-c-tend', { data: { labels: T.map(function(m) { return mesTxt[Number(m.MES.substring(5, 7)) - 1] + ' ' + m.MES.substring(2, 4); }), datasets: [
     { type: 'bar', label: 'Ventas', data: T.map(function(m) { return m.VENTAS; }), backgroundColor: GER_C.ventas, borderRadius: 4 },
@@ -28808,7 +28854,7 @@ function gerDef(k) {
   }
   if (k === 'compras') return { t: 'Compras a proveedores',
     exp: 'Facturas de proveedores sin IVA (cuando el IVA no se puede computar va el total), menos sus notas de crédito. La factura de la estación de servicio no está acá: está en Combustible. «Qué es» sale de los renglones de cada factura (insumos de producción, servicios o artículos).',
-    res: [['Insumos de producción', C.INSUMOS], ['Artículos', C.ARTICULOS], ['Compras de materiales', C.MATERIALES, 1], ['Servicios de proveedores', C.SERVICIOS], ['TOTAL COMPRAS SIN IVA', C.COSTO, 1], ['Período anterior', A.COMPRAS], ['IVA (crédito fiscal)', C.IVA], ['Percepciones e impuestos de las facturas', C.PERC], ['Total de las facturas', C.TOTAL]],
+    res: [['Insumos de producción', C.INSUMOS], ['Artículos', C.ARTICULOS], ['Compras de materiales', C.MATERIALES, 1], ['Servicios de proveedores', C.SERVICIOS], ['Facturas sin detalle', C.SINDET || 0], ['TOTAL COMPRAS SIN IVA', C.COSTO, 1], ['Período anterior', A.COMPRAS], ['IVA (crédito fiscal)', C.IVA], ['Percepciones e impuestos de las facturas', C.PERC], ['Total de las facturas', C.TOTAL]],
     tablas: [{ t: 'Por tipo de compra', l: C.POR_CAT, c: [['CLAVE', 'Qué es'], ['COSTO', 'Sin IVA', 'm']], tot: ['COSTO'] }, { t: 'Por proveedor', l: C.POR_PROV, c: [['CLAVE', 'Proveedor'], ['N', 'Comprob.', 'n'], ['COSTO', 'Sin IVA', 'm'], ['IVA', 'IVA', 'm'], ['TOTAL', 'Total', 'm']], tot: ['COSTO', 'IVA', 'TOTAL'] }, { t: 'Comprobantes', l: C.ITEMS, c: GER_COL.compras, tot: ['COSTO', 'IVA', 'PERC', 'TOTAL'], busca: 1 }] };
   if (k === 'gastos') {
     var tipos = []; G.POR_TIPO.forEach(function(t) { tipos.push({ CLAVE: t.CLAVE, N: t.N, COSTO: t.COSTO, IVA: t.IVA, TOTAL: t.TOTAL, SUBS: (t.SUBS || []).map(function(s) { return s.CLAVE + ' ' + fmt(s.COSTO); }).join(' · ') }); });
@@ -28837,7 +28883,7 @@ function gerDef(k) {
     tablas: [{ t: 'Por forma de pago', l: R.PAGOS.POR_FORMA, c: [['CLAVE', 'Forma'], ['N', 'Cant.', 'n'], ['TOTAL', 'Importe', 'm']], tot: ['TOTAL'] }, { t: 'Por proveedor', l: R.PAGOS.POR_PROV, c: [['CLAVE', 'Proveedor'], ['N', 'Órdenes', 'n'], ['PLATA', 'Plata', 'm'], ['AJUSTE', 'Sistema anterior', 'm']], tot: ['PLATA', 'AJUSTE'] }, { t: 'Órdenes de pago', l: R.PAGOS.ITEMS, c: GER_COL.pagos, tot: ['PLATA', 'AJUSTE'], busca: 1 }] };
   if (k === 'egresos' || k === 'resultado') {
     var rub = gerRubros(), ant = { compras: null };
-    var filas = [['Compras de materiales', R.COMPRAS.MATERIALES, 'compras'], ['Servicios de proveedores', R.COMPRAS.SERVICIOS, 'compras'], ['Gastos', R.GASTOS.COSTO, 'gastos', A.GASTOS], ['Combustible', R.COMBUSTIBLE.COSTO, 'combustible', A.COMBUSTIBLE], ['Financiero (descuento de cheques)', R.FINANCIERO.TOTAL, 'financiero', A.FINANCIERO], ['Sueldos', R.SUELDOS.TOTAL, '', A.SUELDOS]];
+    var filas = [['Compras de materiales', R.COMPRAS.MATERIALES, 'compras'], ['Servicios de proveedores', R.COMPRAS.SERVICIOS, 'compras'], ['Facturas sin detalle', R.COMPRAS.SINDET || 0, 'compras'], ['Gastos', R.GASTOS.COSTO, 'gastos', A.GASTOS], ['Combustible', R.COMBUSTIBLE.COSTO, 'combustible', A.COMBUSTIBLE], ['Financiero (descuento de cheques)', R.FINANCIERO.TOTAL, 'financiero', A.FINANCIERO], ['Sueldos', R.SUELDOS.TOTAL, '', A.SUELDOS]];
     var l = filas.map(function(f) { return { CLAVE: f[0], TOTAL: f[1], PCT: RS.EGRESOS ? Math.round(f[1] / RS.EGRESOS * 1000) / 10 : 0, ANT: f[3] === undefined ? '' : f[3], _k: f[2] }; });
     var res = k === 'resultado' ? [['Ventas sin IVA', RS.VENTAS, 1], ['Compras', -R.COMPRAS.COSTO], ['Gastos', -R.GASTOS.COSTO], ['Combustible', -R.COMBUSTIBLE.COSTO], ['Financiero', -R.FINANCIERO.TOTAL], ['Sueldos', -R.SUELDOS.TOTAL], ['RESULTADO', RS.RESULTADO, 1], ['% de las ventas', null, 0, String(RS.MARGEN).replace('.', ',') + ' %'], ['Resultado del período anterior', A.RESULTADO]]
       : [['TOTAL EGRESOS SIN IVA', RS.EGRESOS, 1], ['Período anterior', A.EGRESOS], ['Compras (período anterior)', A.COMPRAS]];
