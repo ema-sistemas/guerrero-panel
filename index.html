@@ -4126,7 +4126,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD='202612250830';
+var EMA_BUILD='202612250930';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -4689,7 +4689,7 @@ function dbPintar(X) {
   var b = X.b, dt = X.dt, ht = X.ht, hoy = dbDia(Date.now());
   var nombreP = { hoy: 'hoy', semana: 'esta semana', mes: 'este mes', mes_ant: 'el mes anterior', todo: 'todo el tiempo' }[X.periodo] || '';
   // período anterior del mismo largo (para comparar ventas)
-  var largo = Math.min(ht, Date.now()) - dt, pdt = dt - largo - 1, pht = dt - 1;
+  var largo = Math.min(ht, dbDia(Date.now()) + 864e5 - 1) - dt, pdt = dt - largo - 1, pht = dt - 1;
   if (X.periodo === 'mes') { var a = new Date(dt); pdt = new Date(a.getFullYear(), a.getMonth() - 1, 1).getTime(); pht = pdt + largo; }
   function netoV(v) { return rptNetoVenta(v); } // 19/12: facturas sin IVA, ventas en negro por lo cobrado
   var ventasPrev = (b.ventas_enc || []).filter(function(v) { return rptEsVenta(v) && (v.FECHA || 0) >= pdt && (v.FECHA || 0) <= pht; }).reduce(function(s, v) { return s + netoV(v); }, 0);
@@ -4807,14 +4807,14 @@ async function dbExtras() {
       cs.map(function(c) { return '<div class="dbr" onclick="navTo(\'caja\')"><div>' + (c.TIPO === 'BANCO' ? '🏦 ' : '💵 ') + dbEsc(c.CAJA_DESC) + '</div><div class="m" style="color:' + ((Number(c.SALDO) || 0) < 0 ? '#fca5a5' : '#e6ebf5') + '">' + dbM(c.SALDO) + '</div></div>'; }).join(''); }
   catch (e) { var el2 = $id('db-cajas'); if (el2) el2.innerHTML = '<h3>Caja y bancos</h3><div class="dbnota">' + dbNoVe(e, 'las cajas') + '</div>'; }
   if (dbSinPlanta()) return;
-  try { var lst = [], vistos = {};
-    try { var cb = await gsRun('gsINS_Cobertura', { ALERTA: 1 }); ((cb && cb.ok && cb.filas) || []).forEach(function(f) { vistos[String(f.NOMBRE)] = 1; lst.push({ n: f.NOMBRE, r: f.NIVEL === 'r', txt: f.STOCK <= 0 ? 'sin stock' : f.DIAS === null || f.DIAS === undefined ? 'sin dato de consumo' : f.DIAS <= 0 ? 'se acaba hoy' : f.DIAS === 1 ? 'queda 1 día' : 'quedan ' + f.DIAS + ' días', p: f.STOCK <= 0 ? 0 : Math.min(1, (f.DIAS || 0) / 15) }); }); } catch (ec) {}
+  try { var lst = [], vistos = {}, nIns = 0;
+    try { var cb = await gsRun('gsINS_Cobertura', { ALERTA: 1 }); nIns = (cb && cb.ok && Number(cb.rojas)) || 0; ((cb && cb.ok && cb.filas) || []).forEach(function(f) { vistos[String(f.NOMBRE)] = 1; lst.push({ ins: 1, n: f.NOMBRE, r: f.NIVEL === 'r', txt: f.STOCK <= 0 ? 'sin stock' : f.DIAS === null || f.DIAS === undefined ? 'sin dato de consumo' : f.DIAS <= 0 ? 'se acaba hoy' : f.DIAS === 1 ? 'queda 1 día' : 'quedan ' + f.DIAS + ' días', p: f.STOCK <= 0 ? 0 : Math.min(1, (f.DIAS || 0) / 15) }); }); } catch (ec) {}
     var s = await gsRun('gsST_General');
     ((s && s.INSUMOS) || []).concat((s && s.ARTICULOS) || []).forEach(function(x) { if (x.MINIMO > 0 && x.STOCK < x.MINIMO && !vistos[String(x.NOMBRE)]) lst.push({ n: x.NOMBRE, r: x.STOCK <= 0, txt: x.STOCK + ' de mínimo ' + x.MINIMO + ' ' + (x.UNIDAD || ''), p: Math.max(0, x.STOCK / x.MINIMO), pr: x.POR_RECIBIR || 0 }); });
     lst.sort(function(a, b) { return (a.r ? 0 : 1) - (b.r ? 0 : 1) || a.p - b.p; });
-    var nr = lst.filter(function(x) { return x.r; }).length;
+    var nr = lst.filter(function(x) { return x.r; }).length, enIns = lst.filter(function(x) { return x.r && x.ins; }).length;
     var btnNP = typeof npPuede === 'function' && npPuede() ? '<span style="float:right;display:flex;gap:6px"><button class="btn btn-sm" style="background:#16a34a;border-color:#16a34a;color:#fff" onclick="event.stopPropagation();npAbrir()">🛒 Armar pedido</button><button class="btn btn-sm" onclick="event.stopPropagation();npLista()">📋 Pedidos hechos</button></span>' : '';
-    var el3 = $id('db-stock'); if (el3) el3.innerHTML = btnNP + '<h3>Insumos por acabarse <span class="dbt" style="background:' + (nr ? '#4c1010;color:#fecaca' : lst.length ? '#4a2a07;color:#fde68a' : '#0f3d24;color:#86efac') + '">' + (nr ? nr + ' para pedir YA' : lst.length ? lst.length + ' para pedir pronto' : 'todo cubierto') + '</span></h3><p class="sub">Según lo que se consume por día y el stock mínimo · tocar para ir al stock</p>' +
+    var el3 = $id('db-stock'); if (el3) el3.innerHTML = btnNP + '<h3>Insumos y repuestos por acabarse <span class="dbt" style="background:' + (nr ? '#4c1010;color:#fecaca' : lst.length ? '#4a2a07;color:#fde68a' : '#0f3d24;color:#86efac') + '">' + (nr ? (nIns ? nIns + ' insumos para pedir YA' : '') + (nr - enIns > 0 ? (nIns ? ' · ' : '') + (nr - enIns) + ' repuestos y artículos sin stock' : '') : lst.length ? lst.length + ' para pedir pronto' : 'todo cubierto') + '</span></h3><p class="sub">Según lo que se consume por día y el stock mínimo · tocar para ir al stock</p>' +
       (lst.length ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0 18px">' + lst.slice(0, 12).map(function(x) { return '<div class="dbr" onclick="navTo(\'stock-insumos\')"><div><div>' + (x.r ? '🔴 ' : '🟡 ') + dbEsc(x.n) + (x.pr ? '<span class="dbt" style="background:#10223f;color:#93c5fd">llega ' + x.pr + '</span>' : '') + '</div><div class="dbhb"><i style="width:' + Math.max(3, x.p * 100).toFixed(1) + '%;background:' + (x.r ? '#ef4444' : '#f59e0b') + '"></i></div></div><div class="m" style="color:' + (x.r ? '#fca5a5' : '#fde68a') + '">' + dbEsc(x.txt) + '</div></div>'; }).join('') + '</div>' + (lst.length > 12 ? '<div class="dbnota">y ' + (lst.length - 12) + ' más</div>' : '') : '<div class="dbnota">Nada por acabarse.</div>'); }
   catch (e2) { var el4 = $id('db-stock'); if (el4) el4.innerHTML = '<h3>Insumos por acabarse</h3><div class="dbnota">' + dbNoVe(e2, 'el stock') + '</div>'; }
 }
@@ -28251,6 +28251,16 @@ async function _calcCostoInsumosLocal(dt, ht) {
     .reduce(function(s,c){ return s+(parseFloat(c.CANT_USADA)||0)*(parseFloat(c.COSTO_UNITARIO)||0); }, 0);
 }
 
+// 25/12/2026: cada cuadro abre los comprobantes que forman ese número, con el mismo detalle del Panel gerencial y el período elegido. Lo que no tiene detalle ahí, abre su pantalla.
+async function erVer(k, pag) {
+  if (!k) { navTo(pag); return; }
+  try {
+    var h = $v('er-h') || fechaISO(new Date()), d = $v('er-d') || '2020-01-01';
+    var rs = await Promise.all([gsRun('gsGER_Panel', { DESDE: d, HASTA: h }), gerChartJs().catch(function(e) { return e; })]);
+    if (!rs[0] || !rs[0].ok) { navTo(pag); return; }
+    GER_.d = rs[0]; gerVer(k);
+  } catch (e) { navTo(pag); }
+}
 async function calcER() {
   var d = $v('er-d'), h = $v('er-h');
   var dt = d ? new Date(d + 'T00:00:00').getTime() : 0;
@@ -28396,21 +28406,21 @@ async function calcER() {
   var margenColor = margen >= 20 ? 'var(--success)' : margen >= 0 ? 'var(--warn)' : 'var(--danger)';
 
   var _erMods = [
-    {l:'Insumos Produccion', v:costoInsumos,    c:'var(--purple)'},
-    {l:'Compras Materiales', v:totalCompras,     c:'var(--danger)'},
-    {l:'Combustible',        v:totalComb,        c:'#f97316'},
-    {l:'Gastos Generales',   v:totalGastosGral,  c:'var(--warn)'},
-    {l:'Financiero',         v:totalFinanc,      c:'#7c3aed'},
-    {l:'Sueldos',            v:totalSueldos,     c:'var(--accent)'},
-    {l:'Transporte',         v:totalTransporte,  c:'var(--success)'},
-    {l:'Impositivo',         v:totalImpositivo,  c:'var(--orange)'},
-    {l:'Viaticos',           v:totalViatic,      c:'var(--warn)'},
-    {l:'Service',            v:totalService,     c:'var(--dim)'},
+    {l:'Insumos Produccion', v:costoInsumos,    p:'rpt-produccion', c:'var(--purple)'},
+    {l:'Compras Materiales', v:totalCompras,     k:'compras',p:'carga-compras', c:'var(--danger)'},
+    {l:'Combustible',        v:totalComb,        k:'combustible',p:'carga-combustible', c:'#f97316'},
+    {l:'Gastos Generales',   v:totalGastosGral,  k:'gastos',p:'carga-gastos', c:'var(--warn)'},
+    {l:'Financiero',         v:totalFinanc,      k:'financiero',p:'cheques', c:'#7c3aed'},
+    {l:'Sueldos',            v:totalSueldos,     p:'carga-sueldos', c:'var(--accent)'},
+    {l:'Transporte',         v:totalTransporte,  p:'carga-transporte', c:'var(--success)'},
+    {l:'Impositivo',         v:totalImpositivo,  p:'carga-impositivo', c:'var(--orange)'},
+    {l:'Viaticos',           v:totalViatic,      p:'carga-gastos', c:'var(--warn)'},
+    {l:'Service',            v:totalService,     p:'carga-gastos', c:'var(--dim)'},
   ];
   res.innerHTML =
     '<div style="font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--success);margin-bottom:6px">INGRESOS</div>'+
     '<div class="er-kpi" style="grid-template-columns:1fr">' +
-    '<div class="stat" style="border-top:4px solid var(--success);background:var(--success-light)">' +
+    '<div class="stat" style="border-top:4px solid var(--success);background:var(--success-light);cursor:pointer" onclick="erVer(\'ventas\',\'ventas\')" title="Ver detalle">' +
     '<div class="stat-label">VENTAS REALIZADAS</div>' +
     '<div class="stat-val sv-green" style="font-size:26px">' + fmt(totalVentas) + '</div>' +
     '<div class="stat-sub">' + nVentas + ' comprobantes</div></div>' +
@@ -28418,7 +28428,7 @@ async function calcER() {
     '<div style="font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--danger);margin-bottom:6px;margin-top:12px">EGRESOS</div>'+
     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:12px">' +
     _erMods.map(function(m){
-      return '<div class="stat" style="border-top:4px solid '+m.c+';cursor:pointer" onclick="navTo(\''+m.p+'\')" title="Ver detalle">' +
+      return '<div class="stat" style="border-top:4px solid '+m.c+';cursor:pointer" onclick="erVer(\''+(m.k||'')+'\',\''+m.p+'\')" title="Ver detalle">' +
         '<div class="stat-label" style="font-size:10px">'+m.l+'</div>' +
         '<div style="font-size:16px;font-weight:800;color:'+m.c+'">'+fmt(m.v)+'</div>' +
         '<div style="font-size:9px;color:var(--dim);margin-top:2px">click para ver</div>' +
@@ -28447,7 +28457,7 @@ async function calcER() {
     '<div class="er-line er-cost flex jb"><span> Compras de Materiales</span><span class="mono tred">(' + fmt(totalCompras) + ')</span></div>' +
     '<div class="er-line er-cost flex jb"><span> Combustible Vehiculos</span><span class="mono tred">(' + fmt(totalComb) + ')</span></div>' +
     (totalGastosGral>0?'<div class="er-line er-cost flex jb"><span> Gastos Generales</span><span class="mono tred">(' + fmt(totalGastosGral) + ')</span></div>':'') +
-    (totalFinanc>0?'<div class="er-line er-cost flex jb"><span style="color:var(--purple)"> Gastos Financieros (retenciones)</span><span class="mono" style="color:var(--purple)">(' + fmt(totalFinanc) + ')</span></div>':'') +
+    (totalFinanc>0?'<div class="er-line er-cost flex jb"><span style="color:var(--purple)"> Gastos Financieros (descuento de cheques)</span><span class="mono" style="color:var(--purple)">(' + fmt(totalFinanc) + ')</span></div>':'') +
     (totalSueldos>0?'<div class="er-line er-cost flex jb"><span style="color:var(--accent)"> Sueldos y Personal</span><span class="mono" style="color:var(--accent)">(' + fmt(totalSueldos) + ')</span></div>':'') +
     (totalTransporte>0?'<div class="er-line er-cost flex jb"><span style="color:var(--success)"> Gastos de Transporte</span><span class="mono" style="color:var(--success)">(' + fmt(totalTransporte) + ')</span></div>':'') +
     (totalImpositivo>0?'<div class="er-line er-cost flex jb"><span style="color:var(--orange)"> Gastos Impositivos</span><span class="mono" style="color:var(--orange)">(' + fmt(totalImpositivo) + ')</span></div>':'') +
@@ -28478,7 +28488,7 @@ function expERExcel() {
     ['(-) Compras de Materiales', _erData.totalCompras],
     ['(-) Combustible Vehiculos', _erData.totalComb],
     ['(-) Gastos Generales', _erData.totalGastosGral||0],
-    ['(-) Gastos Financieros (retenciones)', _erData.totalFinanc||0],
+    ['(-) Gastos Financieros (descuento de cheques)', _erData.totalFinanc||0],
     ['(-) Sueldos y Personal', _erData.totalSueldos||0],
     ['(-) Gastos de Transporte', _erData.totalTransporte||0],
     ['(-) Gastos Impositivos', _erData.totalImpositivo||0],
