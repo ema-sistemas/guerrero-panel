@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "enc251220306"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "dsc251220307"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4126,7 +4126,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD='202612250930';
+var EMA_BUILD='202612251255';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -4317,7 +4317,7 @@ function gridImprimir(btn) {
   var tit = gridTitulo_(tw), hoy = typeof fmtD === 'function' ? fmtD(new Date()) : new Date().toLocaleDateString('es-AR');
   var h = (typeof pcEncImp === 'function' ? pcEncImp(tit, hoy, filas + ' renglones') : '<h1>' + tit + '</h1>') + cl.outerHTML;
   if (typeof pcImprimir === 'function') pcImprimir(tit + ' ' + hoy.replace(/\//g, '-'), h, cols > 7);
-  else { var w = window.open('', '_blank'); w.document.write(h); w.document.close(); w.print(); }
+  else { var w = window.open('', '_blank'); if (!w) { toast('El navegador bloqueó la ventana: permití las ventanas emergentes de este sitio y probá de nuevo', 'r2'); return; } w.document.write(h); w.document.close(); w.print(); }
 }
 function gridPonerBotones_() {
   var tws = document.querySelectorAll('.tw');
@@ -7395,12 +7395,13 @@ function vpPintarLin() {
     ls.map(function(l, i) { return '<tr><td style="font-size:12px">' + vEsc(l.NOMBRE) + '</td><td class="mono tr">' + l.CANT + '</td><td class="mono tr">' + fmt(l.NETO) + '</td><td class="mono tr">' + (l.DTO ? l.DTO + '%' : '') + '</td><td class="mono tr">' + l.IVA + '%</td><td class="mono tr">' + fmt(vpLinCalc(l).sub) + '</td><td><button class="btn btn-xs btn-s" title="Quitar" onclick="vpQuitar(' + i + ')">×</button></td></tr>'; }).join('') +
     '</tbody></table></div><div class="tr mono" style="margin-top:6px;font-size:13px">Neto ' + fmt(t.neto) + ' · IVA ' + fmt(t.iva) + ' · <b style="font-size:16px">Total ' + fmt(t.total) + '</b></div>';
 }
-async function vpGrabar() {
+async function vpGrabar(pin) {
   var e = VP_.ed, cli = $v('vp-cli'), val = parseInt($v('vp-val'), 10);
   if (!cli) { toast('Elegí el cliente', 'r2'); return; } if (!e.LINEAS.length) { toast('Agregá al menos un renglón', 'r2'); return; } if (!(val >= 1 && val <= 365)) { toast('La validez tiene que ser de 1 a 365 días', 'r2'); return; }
   var b = $id('vp-ok'); b.disabled = true;
   try {
-    var r = await gsRun('gsVP_Grabar', { ID_VP: e.ID_VP || '', ID_CLIENTE: cli, FECHA: $v('vp-fecha'), VALIDEZ_DIAS: val, OBS: $v('vp-obs'), LINEAS: e.LINEAS });
+    var r = await gsRun('gsVP_Grabar', { ID_VP: e.ID_VP || '', ID_CLIENTE: cli, FECHA: $v('vp-fecha'), VALIDEZ_DIAS: val, OBS: $v('vp-obs'), LINEAS: e.LINEAS, PIN: typeof pin === 'string' ? pin : '' });
+    if (r && !r.ok && r.PIDE_PIN) { if (!/incorrecto/i.test(r.error || '')) toast(r.error, 'r2'); var np = await vbPedirPin(r); b.disabled = false; if (np) return vpGrabar(np); return; }
     if (!r || !r.ok) { toast((r && r.error) || 'No se pudo grabar', 'r2'); b.disabled = false; return; }
     closeModal(); toast('Presupuesto ' + r.NRO + (r.MODIFICADO ? ' modificado' : ' grabado') + ' ✓ · ' + fmt(r.TOTAL) + ' · no movió stock ni cuenta corriente', 'g');
     await vpPagina(); vpImprimir(r.ID_VP);
@@ -28757,7 +28758,7 @@ async function renderEstadoDetallado() {
       btnPdf.addEventListener('click', function() {
         var printContent = document.getElementById('er-det-imprimible');
         if (!printContent) return;
-        var winPrint = window.open('','','left=0,top=0,width=900,height=700,toolbar=0,scrollbars=1,status=0');
+        var winPrint = window.open('','','left=0,top=0,width=900,height=700,toolbar=0,scrollbars=1,status=0'); if (!winPrint) { toast('El navegador bloqueó la ventana: permití las ventanas emergentes de este sitio y probá de nuevo', 'r2'); return; }
         winPrint.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8">');
         winPrint.document.write('<title>Estado de Resultados Detallado -- ' + d + ' al ' + h + '</title>');
         winPrint.document.write('<style>body{font-family:Arial,sans-serif;font-size:12px;color:#111;margin:20px}');
