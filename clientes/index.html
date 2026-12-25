@@ -341,7 +341,7 @@ function cbPintar(eqSel) {
   var f = function(lab, html) { return '<div class="fld"><label>' + lab + ' *</label>' + html + '</div>'; };
   h += '<div class="card pad" style="display:flex;flex-direction:column;gap:12px"><div class="t">⛽ Nueva carga</div>' +
     f('Unidad', '<select class="in" id="cb-eq" onchange="cbUni()">' + opt(d.UNIDADES.map(function(u) { return [u.ID, u.IDENT + (u.MM ? ' · ' + u.MM : '') + (u.PEND ? ' (sin confirmar por Vulcan)' : '')]; }), '— elegí la unidad —') + '</select><div class="s" id="cb-ult"></div>') +
-    f('Litros', '<input class="in" id="cb-lt" inputmode="decimal" placeholder="Ej.: 380" oninput="cbTot()">') +
+    f('Litros', '<input class="in" id="cb-lt" inputmode="decimal" step="any" placeholder="Ej.: 380" oninput="cbTot()">') +
     f('Total del ticket ($)', '<input class="in" id="cb-tt" inputmode="decimal" placeholder="Lo que dice el ticket" oninput="cbTot()">') +
     '<div class="s" id="cb-tot" style="font-weight:700;color:var(--fg)"></div>' +
     f('Km del tablero', '<input class="in" id="cb-km" inputmode="numeric" placeholder="Km del cuentakilómetros">') +
@@ -840,23 +840,22 @@ document.addEventListener('visibilitychange', function() { if (!document.hidden)
   var D = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
   if (!D || !D.get || !D.set) return;
   var SEL = 'input[type=number],input[inputmode=decimal]';
-  function maxDec(e) { var s = e.getAttribute('step'); if (s === 'any') return 4; if (!s) return 2; var p = String(s).split('.'); return p.length > 1 ? p[1].length : 0; }
+  function maxDec(e) { var s = e.getAttribute('step'); if (s === 'any') return 6; if (!s) return 2; var p = String(s).split('.'); return p.length > 1 ? p[1].length : 0; }
   function grupo(d) { d = d.replace(/^0+(?=\d)/, ''); var o = ''; while (d.length > 3) { o = '.' + d.slice(-3) + o; d = d.slice(0, -3); } return d + o; }
   // Lo que escribe la persona → { neg, ent, dec, coma } (coma = hay separador decimal)
   function leerTipeo(s, md) {
     s = String(s == null ? '' : s).replace(/\s/g, '');
     var neg = s.charAt(0) === '-'; s = s.replace(/[^\d.,]/g, '');
     var ent = s, dec = '', coma = false, i;
-    if (md > 0) {
-      if (s.indexOf(',') !== -1) { i = s.lastIndexOf(','); ent = s.slice(0, i); dec = s.slice(i + 1); coma = true; }
-      else if (s.indexOf('.') !== -1) { i = s.lastIndexOf('.'); var t = s.slice(i + 1).replace(/\D/g, ''); if (t.length < 3) { ent = s.slice(0, i); dec = t; coma = true; } }
-      dec = dec.replace(/\D/g, '');
-      if (coma && dec.length > md) { ent = ent + dec; dec = ''; coma = false; } // «2,350» con 2 decimales: era 2.350
-    }
+    // 25/12/2026: «0,017» se leía 17 y «2,5» en un campo entero se leía 25. Con cero adelante la coma o el punto son siempre decimales; en los campos de kilos y cantidades (step="any") la coma es siempre decimal
+    if (s.indexOf(',') !== -1) { i = s.lastIndexOf(','); ent = s.slice(0, i); dec = s.slice(i + 1); coma = true; }
+    else if (s.indexOf('.') !== -1) { i = s.lastIndexOf('.'); var t = s.slice(i + 1).replace(/\D/g, ''); if ((md > 0 && t.length < 3) || /^0*$/.test(s.slice(0, i).replace(/\D/g, ''))) { ent = s.slice(0, i); dec = t; coma = true; } }
+    dec = dec.replace(/\D/g, '');
+    if (coma && !/^0*$/.test(ent.replace(/\D/g, '')) && (md === 0 ? dec.length >= 3 : dec.length > md)) { ent = ent + dec; dec = ''; coma = false; } // «2,350» en un importe: era 2.350
     return { neg: neg, ent: ent.replace(/\D/g, ''), dec: dec, coma: coma };
   }
   function mostrar(p) { if (!p.ent && !p.coma && !p.dec) return p.neg ? '-' : ''; return (p.neg ? '-' : '') + grupo(p.ent || '0') + (p.coma ? ',' + p.dec : ''); }
-  function crudo(p) { if (!p.ent && !p.dec) return ''; return (p.neg ? '-' : '') + (p.ent.replace(/^0+(?=\d)/, '') || '0') + (p.dec ? '.' + p.dec : ''); }
+  function crudo(p) { if (!p.ent && !p.dec) return ''; return (p.neg ? '-' : '') + (p.ent.replace(/^0+(?=\d)/, '') || '0') + (p.dec ? '.' + p.dec + (p.dec.length === 3 ? '0' : '') : ''); } // con 3 decimales va un 0 más: «1.125» lo leían como mil ciento veinticinco
   // Valor puesto por el sistema (número JS: 1060000.5) o, si no es número JS, como si se hubiera escrito
   function desdeCodigo(v, md) {
     var s = String(v == null ? '' : v).trim(); if (s === '') return { neg: false, ent: '', dec: '', coma: false };
@@ -871,9 +870,9 @@ document.addEventListener('visibilitychange', function() { if (!document.hidden)
     if (e.type === 'number') { try { e.type = 'text'; } catch (x) { return; } if (!e.getAttribute('inputmode')) e.setAttribute('inputmode', md > 0 ? 'decimal' : 'numeric'); }
     e.setAttribute('autocomplete', 'off');
     Object.defineProperty(e, 'value', { configurable: true,
-      get: function() { var t = D.get.call(this); if (!esNum(t)) return t; return crudo(leerTipeo(t, 4)); },
+      get: function() { var t = D.get.call(this); if (!esNum(t)) return t; return crudo(leerTipeo(t, 6)); },
       set: function(v) { var p = desdeCodigo(v, maxDec(this)); D.set.call(this, p ? mostrar(p) : String(v == null ? '' : v)); } });
-    var p0 = desdeCodigo(v0, md) || (esNum(v0) ? leerTipeo(v0, md) : null); if (p0) D.set.call(e, mostrar(p0));
+    var p0 = desdeCodigo(v0, md) || (esNum(v0) ? leerTipeo(v0, 6) : null); if (p0) D.set.call(e, mostrar(p0));
   }
   function cuantos(s) { return s.replace(/[^\d,]/g, '').length; }
   function alTipear(ev) {

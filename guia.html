@@ -458,7 +458,7 @@ function ficha(l, extra){
 }
 function inicio(){
   var h = cabecera();
-  h += '<div class="estado"><div><b>Cómo está hoy.</b> Las líneas de camiones y agrícola están probadas de punta a punta. Desde el 30/10: remito único con foto firmada por QR, facturas con CAE de ARCA (ambiente de prueba) y lista de precios con servicios de producción. El sistema está en etapa de pruebas: se prueba y se define a fondo, y se pasa a usar de a partes a medida que cada una queda probada. Mientras tanto se sigue trabajando con el sistema actual de Vulcan y se va dejando módulo por módulo, cuando cada uno pasa 2 semanas sin diferencias. La tienda web también está en pruebas: todavía no se le pasa a clientes.</div></div>';
+  h += '<div class="estado"><div><b>Qué es esta guía.</b> El trabajo de la planta paso a paso, con la línea de camiones y la agrícola. Las facturas salen con CAE de ARCA. Cada pantalla del sistema está explicada en el <a href="manual/">Manual del sistema</a>: ahí están también compras, pagos, stock, caja y los circuitos completos. Adentro del sistema, el botón <b>❓ Ayuda</b> abre la explicación de la pantalla donde se está.</div></div>';
   h += '<div class="seccion-tit">La línea de camiones, en orden</div><div class="fichas">';
   LECCIONES.slice(0,7).forEach(function(l){ h += ficha(l); });
   h += '</div><div class="seccion-tit">Ventas y precios</div><div class="fichas">';

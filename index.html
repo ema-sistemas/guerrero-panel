@@ -2409,6 +2409,20 @@ body.modo-cascos #page-produccion-cubiertas .tabs,body.modo-cascos #page-producc
 .page-title{font-size:20px;font-weight:700;color:var(--bright);}
 .page-sub{font-size:11px;color:var(--dim);margin-top:2px;letter-spacing:1px;text-transform:uppercase;font-family:var(--mono);}
 .content{padding:20px 28px;}
+@media (max-width:1100px){#main .g3>*,#main .g4>*,#main .g5>*{min-width:0}#main .stat-val{font-size:18px;overflow-wrap:anywhere}}
+@media (max-width:700px){
+#main .g2,#main .g2-1{grid-template-columns:minmax(0,1fr)!important}
+#main .g3,#main .g4,#main .g5,#main .g6,#main .fr{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#main .g2>*,#main .g3>*,#main .g4>*,#main .g5>*,#main .fr>*,#main .stat,#main .card,#main .fg{min-width:0}
+#main .fi,#main .fs{min-width:0;max-width:100%}
+#main .stat-val,.stat .stat-val{font-size:17px!important;overflow-wrap:anywhere}
+#main .page-hdr,#main .page-hd,#main .flex,#main .fbar{flex-wrap:wrap}
+#main .tw{overflow-x:auto;max-width:100%}
+#main .fr>.fg[style*="min-width"],#main .fg[style*="min-width"]{min-width:0!important}
+#main .tp-k{min-width:0!important}#main .tp-ks,#main .tp-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#main .card:has(>table),#main div:has(>table){overflow-x:auto;max-width:100%}
+}
+@media (min-width:901px){body:not(.modo-tablero):not(.modo-movil) :is(#page-produccion-cubiertas,#page-recetas,#page-taller,#page-flota,#page-whatsapp,#page-emergencias,#page-avisos-cli,#page-armado,#page-carga-stock,#page-bienes,#page-asistencia,#page-abm-insumos,#page-agenda,#page-bitacora,#page-audios,#page-puesto-estacion){padding:18px 24px 28px;}}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
 .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
 .g4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
@@ -2721,7 +2735,7 @@ tfoot td{border-top:2px solid var(--border);background:#eef6ff;font-weight:700;f
         <div class="nav-item" data-page="abm-servicios"><span class="nav-icon"><i class="fas fa-tools"></i></span> Servicios</div>
         <div class="nav-item" data-page="abm-marcas"><span class="nav-icon"><i class="fas fa-copyright"></i></span> Marcas</div>
         <div class="nav-item" data-page="abm-medidas"><span class="nav-icon"><i class="fas fa-ruler"></i></span> Medidas</div>
-        <div class="nav-item" data-page="abm-listas-precios"><span class="nav-icon"><i class="fas fa-tags"></i></span> Listas de precios (nombres)</div>
+        <div class="nav-item" data-page="abm-listas-precios"><span class="nav-icon"><i class="fas fa-tags"></i></span> Listas de precios viejas (consulta)</div>
         <div class="sb-group">Flota y cubiertas</div>
         <div class="nav-item" data-page="flota" data-acc="fl-mv_marcas"><span class="nav-icon"><i class="fas fa-copyright"></i></span> Marcas de vehículos</div>
         <div class="nav-item" data-page="flota" data-acc="fl-mv_modelos"><span class="nav-icon"><i class="fas fa-truck"></i></span> Modelos de vehículos</div>
@@ -2893,7 +2907,7 @@ var DB = {
         mk('cajas', 'ID_CAJA', []);
         mk('metodo_pago', 'ID_METODO_PAGO', []);
         mk('centro_costos', 'ID_CC', []);
-        mk('localidades', 'ID_LOCALIDAD', []);
+        mk('localidades', 'ID_LOC', []);
         mk('produccion_encabezado', 'ID_PROD', [['idx_fecha','FECHA'],['idx_cc','ID_CC']]);
         mk('produccion_detalle_serv', 'ID_LINEA_SERV', [['idx_prod','ID_PROD'],['idx_serv','ID_SERVICIO']]);
         mk('consumo_insumos', 'ID_CONSUMO', [['idx_linea','ID_LINEA_SERV'],['idx_insumo','ID_INSUMO']]);
@@ -3110,7 +3124,7 @@ var PAGINA_MODULO = {
   'dashboard':'REPORTES', 'whatsapp':'VENTAS', 'emergencias':'VENTAS', 'avisos-cli':'VENTAS', 'carga-produccion':'PRODUCCION', 'ordenes-trabajo':'PRODUCCION', 'recetas':'PRODUCCION', 'stock-insumos':'PRODUCCION', 'produccion-cubiertas':'PRODUCCION', 'tablero-linea':'PRODUCCION', 'documentos':'PRODUCCION', 'puesto-estacion':'PRODUCCION', 'ventas':'VENTAS', 'taller':'VENTAS', 'flota':'VENTAS', 'precios-nuevos':'VENTAS', 'catalogo-tienda':'VENTAS', 'margen':'VENTAS', 'armado':'VENTAS', 'pedidos-web':'VENTAS', 'carga-compras':'COMPRAS', 'ordenes-compra':'COMPRAS',
   'carga-gastos':'GASTOS', 'carga-financiero':'ADMINISTRACION', 'carga-transporte':'ADMINISTRACION',
   'carga-impositivo':'ADMINISTRACION', 'carga-sueldos':'ADMINISTRACION', 'carga-adelantos':'ADMINISTRACION', 'asistencia':'ADMINISTRACION', 'fichaje':'PRODUCCION', 'carga-combustible':'COMBUSTIBLE',
-  'cheques':'COBRANZAS', 'conciliacion':'COBRANZAS', 'cobranzas':'COBRANZAS', 'caja':'COBRANZAS', 'encargados':'COBRANZAS', 'cta-cte-clientes':'COBRANZAS',
+  'cheques':'COBRANZAS', 'conciliacion':'COBRANZAS', 'cobranzas':'COBRANZAS', 'caja':'COBRANZAS', 'encargados':'PAGOS', 'cta-cte-clientes':'COBRANZAS',
   'ordenes-pago':'PAGOS', 'cta-cte-proveedores':'PAGOS',
   'estado-resultados':'REPORTES', 'rpt-ventas':'REPORTES', 'rpt-produccion':'REPORTES', 'rpt-gastos':'REPORTES',
   'rpt-costo-cubiertas':'REPORTES', 'rpt-diferencias-precios':'REPORTES', 'rpt-dibujos':'REPORTES', 'inteligencia':'REPORTES',
@@ -3179,7 +3193,9 @@ function puedeVerPagina(page) {
   // Las pantallas de la planta de recapado no se muestran a los usuarios de una sucursal sin planta (el servidor también lo frena)
   // 26/11/2026 (Anibal): una sucursal sin planta (Güemes) recibe cubiertas: ve solo órdenes de trabajo (carga de cascos) e historial
   if (SES && SES.planta === false && page === 'produccion-cubiertas') return tienePermiso('PRODUCCION', 'VER');
-  if (SES && SES.planta === false && ['rpt-produccion', 'rpt-costo-cubiertas', 'armado'].indexOf(page) !== -1) return false;
+  if (SES && SES.planta === false && ['rpt-produccion', 'rpt-costo-cubiertas', 'armado', 'abm-insumos'].indexOf(page) !== -1) return false;
+  if (page === 'rpt-dibujos' && !tienePermiso('VENTAS', 'VER')) return false;
+  if ((page === 'rpt-produccion' || page === 'rpt-costo-cubiertas') && !tienePermiso('PRODUCCION', 'VER')) return false;
   if (SES && SES.planta === false && moduloDePagina(page) === 'PRODUCCION') return false;
   return tienePermiso(moduloDePagina(page), 'VER');
 }
@@ -3311,6 +3327,7 @@ function doLogout(motivo) {
   SES = null;
   try { sessionStorage.removeItem('ema_ses'); } catch (e) {}
   _mcDelAll();
+  ayuCerrar(); var ayB = $id('ayu-btn'); if (ayB) ayB.remove();
   if (typeof _dsPeriodo !== 'undefined') _dsPeriodo = 'mes';   // el proximo usuario arranca en "Este mes"
   if (tk && motorSupabase()) { sbLlamar('gsLogout', [tk]).catch(function() {}); }
   else if (tk && isGsMode()) { try { google.script.run.gsLogout(tk); } catch(e) {} }
@@ -3396,6 +3413,7 @@ function gsRun(fnName) {
   return new Promise(function(resolve, reject) {
     var fallo = function(err) {
       var msg = err && err.message ? err.message : String(err);
+      if (/violates|duplicate key|invalid input syntax|out of range/i.test(msg)) { console.error(msg); msg = /duplicate key/i.test(msg) ? 'Ese dato ya está cargado: no se grabó nada' : 'Hay un dato que no es válido o que no existe: no se grabó nada'; err = new Error(msg); }
       if (msg.indexOf('SESION:') !== -1) {
         var limpio = msg.substring(msg.indexOf('SESION:') + 7).trim();
         if (SES) doLogout(limpio);
@@ -3474,6 +3492,23 @@ function toast(msg, type='b') {
   $id('toasts').appendChild(el);
   setTimeout(function() { el.remove(); }, err ? 9000 : 3500);
 }
+
+// 25/12/2026: ningún rechazo del servidor queda callado. Si una pantalla no muestra el error, lo muestra acá y devuelve el botón a como estaba
+var ERRU_ = { t: 0, el: null, html: '', act: [] };
+document.addEventListener('click', function(e) {
+  var b = e.target && e.target.closest ? e.target.closest('button,[onclick]') : null; if (!b) return;
+  var m = b.closest('.mo') || b.closest('[id^=page-]') || b;
+  ERRU_ = { t: Date.now(), el: b, html: b.innerHTML, act: Array.prototype.filter.call(m.querySelectorAll('button'), function(x) { return !x.disabled; }) };
+  if (b.tagName === 'BUTTON' && !b.disabled && ERRU_.act.indexOf(b) === -1) ERRU_.act.push(b);
+}, true);
+document.addEventListener('change', function() { ERRU_.t = Date.now(); }, true);
+window.addEventListener('unhandledrejection', function(e) {
+  var m = String((e.reason && e.reason.message) || e.reason || '').replace(/^(Error: )?(SERVIDOR: )?/, '');
+  if (!m || Date.now() - ERRU_.t > 90000) return;
+  if (ERRU_.el && ERRU_.el.isConnected && ERRU_.el.disabled) ERRU_.el.innerHTML = ERRU_.html;
+  ERRU_.act.forEach(function(b) { if (b.isConnected && b.disabled) b.disabled = false; });
+  toast(m, 'r2');
+});
 
 function showModal(html, cls) {
   cls = cls || '';
@@ -3810,6 +3845,7 @@ function getPage(name) {
 
 function navTo(page) {
   document.body.classList.remove('sb-abierto');
+  var av_ = $id('as-aviso'); if (av_) av_.remove();
   if (!puedeVerPagina(page)) { toast('No tenés permiso para esta sección', 'r2'); return; }
   if (page === 'catalogo-tienda') { window.open(location.origin + location.pathname.replace(/[^\/]*$/, '') + 'tienda/', '_blank'); return; }
   document.querySelectorAll('[id^="page-"]').forEach(function(el) {
@@ -3819,6 +3855,7 @@ function navTo(page) {
   document.body.classList.toggle('en-inicio-movil', page === 'inicio-movil');
   if (pageEl) pageEl.classList.remove('hidden');
   var accAct = window._menuAcc || ''; window._menuAcc = '';
+  ayuPantalla(page, accAct);
   // Si la misma pantalla está en dos grupos del menú (órdenes del taller: Taller y Servicios a empresas), queda marcada la que se tocó
   var elT = window._menuEl, pref = elT && elT.dataset.page === page && (elT.dataset.acc || '') === accAct ? elT : null; window._menuEl = null;
   document.querySelectorAll('.nav-item').forEach(function(el) {
@@ -3831,6 +3868,32 @@ function navTo(page) {
   if (!_hist.volviendo && page !== _hist.pagina) histPush({ ema: 1, page: page });
   _hist.pagina = page;
 }
+
+// ── Ayuda de cada pantalla (24/12/2026): botón al costado que abre la ficha del manual de esa pantalla, sin salir de lo que se está cargando ──
+var AYU_ = { k: '' };
+function ayuPantalla(page, acc) {
+  AYU_.k = page + (acc ? '_' + acc : '');
+  ayuCerrar();
+  var b = $id('ayu-btn');
+  if (!b) {
+    var st = document.createElement('style');
+    st.textContent = '#ayu-btn{position:fixed;right:0;top:46%;z-index:150;background:#1d4ed8;color:#fff;border:0;border-radius:10px 0 0 10px;padding:12px 7px;font-size:13px;font-weight:700;writing-mode:vertical-rl;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.25)}' +
+      '#ayu-pan{position:fixed;top:0;right:0;bottom:0;width:min(560px,100vw);z-index:9600;background:#fff;box-shadow:-6px 0 30px rgba(0,0,0,.3);display:flex;flex-direction:column}#ayu-pan iframe{flex:1;border:0;width:100%}' +
+      '#ayu-pan .ayu-c{display:flex;gap:8px;align-items:center;padding:10px 12px;background:#1e293b;color:#fff}#ayu-pan .ayu-c b{flex:1}' +
+      'body.modo-puesto #ayu-btn,body.modo-movil #ayu-btn,body.en-inicio-movil #ayu-btn{display:none}@media print{#ayu-btn,#ayu-pan{display:none!important}}';
+    document.head.appendChild(st);
+    b = document.createElement('button'); b.id = 'ayu-btn'; b.type = 'button'; b.className = 'no-print'; b.title = 'Cómo se usa esta pantalla'; b.textContent = '❓ Ayuda'; b.onclick = ayuAbrir;
+    document.body.appendChild(b);
+  }
+}
+function ayuAbrir() {
+  if ($id('ayu-pan')) { ayuCerrar(); return; }
+  var d = document.createElement('div'); d.id = 'ayu-pan'; d.className = 'no-print';
+  d.innerHTML = '<div class="ayu-c"><b>❓ Cómo se usa esta pantalla</b><a class="btn btn-sm" href="manual/" target="_blank" rel="noopener">Manual completo</a><button class="btn btn-sm" type="button" onclick="ayuCerrar()">✕ Cerrar</button></div>' +
+    '<iframe title="Ayuda de la pantalla" src="manual/?p=' + encodeURIComponent(AYU_.k) + '&v=' + EMA_BUILD + '"></iframe>';
+  document.body.appendChild(d);
+}
+function ayuCerrar() { var d = $id('ayu-pan'); if (d) d.remove(); }
 
 // ── Botón ATRÁS del navegador / tablet: vuelve a la pantalla anterior sin salir del sistema ──
 // Cada pantalla y cada pestaña queda en el historial. Si hay una ventana abierta, ATRÁS la cierra.
@@ -4063,7 +4126,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD='202612241800';
+var EMA_BUILD='202612250330';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -4146,23 +4209,22 @@ function emaChequearVersion() {
   var D = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
   if (!D || !D.get || !D.set) return;
   var SEL = 'input[type=number],input[inputmode=decimal]';
-  function maxDec(e) { var s = e.getAttribute('step'); if (s === 'any') return 4; if (!s) return 2; var p = String(s).split('.'); return p.length > 1 ? p[1].length : 0; }
+  function maxDec(e) { var s = e.getAttribute('step'); if (s === 'any') return 6; if (!s) return 2; var p = String(s).split('.'); return p.length > 1 ? p[1].length : 0; }
   function grupo(d) { d = d.replace(/^0+(?=\d)/, ''); var o = ''; while (d.length > 3) { o = '.' + d.slice(-3) + o; d = d.slice(0, -3); } return d + o; }
   // Lo que escribe la persona → { neg, ent, dec, coma } (coma = hay separador decimal)
   function leerTipeo(s, md) {
     s = String(s == null ? '' : s).replace(/\s/g, '');
     var neg = s.charAt(0) === '-'; s = s.replace(/[^\d.,]/g, '');
     var ent = s, dec = '', coma = false, i;
-    if (md > 0) {
-      if (s.indexOf(',') !== -1) { i = s.lastIndexOf(','); ent = s.slice(0, i); dec = s.slice(i + 1); coma = true; }
-      else if (s.indexOf('.') !== -1) { i = s.lastIndexOf('.'); var t = s.slice(i + 1).replace(/\D/g, ''); if (t.length < 3) { ent = s.slice(0, i); dec = t; coma = true; } }
-      dec = dec.replace(/\D/g, '');
-      if (coma && dec.length > md) { ent = ent + dec; dec = ''; coma = false; } // «2,350» con 2 decimales: era 2.350
-    }
+    // 25/12/2026: «0,017» se leía 17 y «2,5» en un campo entero se leía 25. Con cero adelante la coma o el punto son siempre decimales; en los campos de kilos y cantidades (step="any") la coma es siempre decimal
+    if (s.indexOf(',') !== -1) { i = s.lastIndexOf(','); ent = s.slice(0, i); dec = s.slice(i + 1); coma = true; }
+    else if (s.indexOf('.') !== -1) { i = s.lastIndexOf('.'); var t = s.slice(i + 1).replace(/\D/g, ''); if ((md > 0 && t.length < 3) || /^0*$/.test(s.slice(0, i).replace(/\D/g, ''))) { ent = s.slice(0, i); dec = t; coma = true; } }
+    dec = dec.replace(/\D/g, '');
+    if (coma && !/^0*$/.test(ent.replace(/\D/g, '')) && (md === 0 ? dec.length >= 3 : dec.length > md)) { ent = ent + dec; dec = ''; coma = false; } // «2,350» en un importe: era 2.350
     return { neg: neg, ent: ent.replace(/\D/g, ''), dec: dec, coma: coma };
   }
   function mostrar(p) { if (!p.ent && !p.coma && !p.dec) return p.neg ? '-' : ''; return (p.neg ? '-' : '') + grupo(p.ent || '0') + (p.coma ? ',' + p.dec : ''); }
-  function crudo(p) { if (!p.ent && !p.dec) return ''; return (p.neg ? '-' : '') + (p.ent.replace(/^0+(?=\d)/, '') || '0') + (p.dec ? '.' + p.dec : ''); }
+  function crudo(p) { if (!p.ent && !p.dec) return ''; return (p.neg ? '-' : '') + (p.ent.replace(/^0+(?=\d)/, '') || '0') + (p.dec ? '.' + p.dec + (p.dec.length === 3 ? '0' : '') : ''); } // con 3 decimales va un 0 más: «1.125» lo leían como mil ciento veinticinco
   // Valor puesto por el sistema (número JS: 1060000.5) o, si no es número JS, como si se hubiera escrito
   function desdeCodigo(v, md) {
     var s = String(v == null ? '' : v).trim(); if (s === '') return { neg: false, ent: '', dec: '', coma: false };
@@ -4177,9 +4239,9 @@ function emaChequearVersion() {
     if (e.type === 'number') { try { e.type = 'text'; } catch (x) { return; } if (!e.getAttribute('inputmode')) e.setAttribute('inputmode', md > 0 ? 'decimal' : 'numeric'); }
     e.setAttribute('autocomplete', 'off');
     Object.defineProperty(e, 'value', { configurable: true,
-      get: function() { var t = D.get.call(this); if (!esNum(t)) return t; return crudo(leerTipeo(t, 4)); },
+      get: function() { var t = D.get.call(this); if (!esNum(t)) return t; return crudo(leerTipeo(t, 6)); },
       set: function(v) { var p = desdeCodigo(v, maxDec(this)); D.set.call(this, p ? mostrar(p) : String(v == null ? '' : v)); } });
-    var p0 = desdeCodigo(v0, md) || (esNum(v0) ? leerTipeo(v0, md) : null); if (p0) D.set.call(e, mostrar(p0));
+    var p0 = desdeCodigo(v0, md) || (esNum(v0) ? leerTipeo(v0, 6) : null); if (p0) D.set.call(e, mostrar(p0));
   }
   function cuantos(s) { return s.replace(/[^\d,]/g, '').length; }
   function alTipear(ev) {
@@ -4737,11 +4799,13 @@ function dbPintar(X) {
     dc.querySelectorAll('.dbp').forEach(function(x) { var t = x.querySelector('h3'); if (x.id === 'db-stock' || (t && /^Producción/.test(t.textContent))) x.parentNode.removeChild(x); }); }
   dbExtras();
 }
+// 24/12/2026: una falla del sistema no se muestra como falta de permiso
+function dbNoVe(e, que) { var m = String((e && e.message) || e || ''); return /permiso/i.test(m) ? 'No tenés permiso para ver ' + que + '.' : 'No se pudo leer ' + que + ': ' + dbEsc(m.slice(0, 160)); }
 async function dbExtras() {
   try { var r = await gsRun('gsADM_Cajas'); var cs = (r && r.CAJAS) || [], tot = 0; cs.forEach(function(c) { tot += Number(c.SALDO) || 0; });
     var el = $id('db-cajas'); if (el) el.innerHTML = '<h3>Caja y bancos</h3><p class="sub">Saldo de hoy</p><div class="dbbig" style="color:' + (tot >= 0 ? '#86efac' : '#fca5a5') + '">' + dbM(tot) + '</div>' +
       cs.map(function(c) { return '<div class="dbr" onclick="navTo(\'caja\')"><div>' + (c.TIPO === 'BANCO' ? '🏦 ' : '💵 ') + dbEsc(c.CAJA_DESC) + '</div><div class="m" style="color:' + ((Number(c.SALDO) || 0) < 0 ? '#fca5a5' : '#e6ebf5') + '">' + dbM(c.SALDO) + '</div></div>'; }).join(''); }
-  catch (e) { var el2 = $id('db-cajas'); if (el2) el2.innerHTML = '<h3>Caja y bancos</h3><div class="dbnota">No tenés permiso para ver las cajas.</div>'; }
+  catch (e) { var el2 = $id('db-cajas'); if (el2) el2.innerHTML = '<h3>Caja y bancos</h3><div class="dbnota">' + dbNoVe(e, 'las cajas') + '</div>'; }
   if (dbSinPlanta()) return;
   try { var lst = [], vistos = {};
     try { var cb = await gsRun('gsINS_Cobertura', { ALERTA: 1 }); ((cb && cb.ok && cb.filas) || []).forEach(function(f) { vistos[String(f.NOMBRE)] = 1; lst.push({ n: f.NOMBRE, r: f.NIVEL === 'r', txt: f.STOCK <= 0 ? 'sin stock' : f.DIAS === null || f.DIAS === undefined ? 'sin dato de consumo' : f.DIAS <= 0 ? 'se acaba hoy' : f.DIAS === 1 ? 'queda 1 día' : 'quedan ' + f.DIAS + ' días', p: f.STOCK <= 0 ? 0 : Math.min(1, (f.DIAS || 0) / 15) }); }); } catch (ec) {}
@@ -4752,7 +4816,7 @@ async function dbExtras() {
     var btnNP = typeof npPuede === 'function' && npPuede() ? '<span style="float:right;display:flex;gap:6px"><button class="btn btn-sm" style="background:#16a34a;border-color:#16a34a;color:#fff" onclick="event.stopPropagation();npAbrir()">🛒 Armar pedido</button><button class="btn btn-sm" onclick="event.stopPropagation();npLista()">📋 Pedidos hechos</button></span>' : '';
     var el3 = $id('db-stock'); if (el3) el3.innerHTML = btnNP + '<h3>Insumos por acabarse <span class="dbt" style="background:' + (nr ? '#4c1010;color:#fecaca' : lst.length ? '#4a2a07;color:#fde68a' : '#0f3d24;color:#86efac') + '">' + (nr ? nr + ' para pedir YA' : lst.length ? lst.length + ' para pedir pronto' : 'todo cubierto') + '</span></h3><p class="sub">Según lo que se consume por día y el stock mínimo · tocar para ir al stock</p>' +
       (lst.length ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0 18px">' + lst.slice(0, 12).map(function(x) { return '<div class="dbr" onclick="navTo(\'stock-insumos\')"><div><div>' + (x.r ? '🔴 ' : '🟡 ') + dbEsc(x.n) + (x.pr ? '<span class="dbt" style="background:#10223f;color:#93c5fd">llega ' + x.pr + '</span>' : '') + '</div><div class="dbhb"><i style="width:' + Math.max(3, x.p * 100).toFixed(1) + '%;background:' + (x.r ? '#ef4444' : '#f59e0b') + '"></i></div></div><div class="m" style="color:' + (x.r ? '#fca5a5' : '#fde68a') + '">' + dbEsc(x.txt) + '</div></div>'; }).join('') + '</div>' + (lst.length > 12 ? '<div class="dbnota">y ' + (lst.length - 12) + ' más</div>' : '') : '<div class="dbnota">Nada por acabarse.</div>'); }
-  catch (e2) { var el4 = $id('db-stock'); if (el4) el4.innerHTML = '<h3>Insumos por acabarse</h3><div class="dbnota">No tenés permiso para ver el stock.</div>'; }
+  catch (e2) { var el4 = $id('db-stock'); if (el4) el4.innerHTML = '<h3>Insumos por acabarse</h3><div class="dbnota">' + dbNoVe(e2, 'el stock') + '</div>'; }
 }
 </script>
 
@@ -5125,7 +5189,7 @@ async function modalInsumosCubierta(lid, lidx, idRec, cidx) {
     '</div>' +
     '<div class="fr3 mb2">' +
     '<div class="fg"><label class="fl">Cantidad (<span id="ins-unidad-label" style="color:var(--accent);font-weight:700">u</span>)</label>' +
-    '<input id="ins-cant-r" class="fi" type="number" min="0.01" step="0.01" value="1" oninput="insCalcCosto()" onchange="insCalcCosto()"/></div>' +
+    '<input id="ins-cant-r" class="fi" type="number" min="0" step="any" value="1" oninput="insCalcCosto()" onchange="insCalcCosto()"/></div>' +
     '<div class="fg"><label class="fl">Costo Unit. ($)</label>' +
     '<input id="ins-costo-r" class="fi" type="number" min="0" step="0.01" placeholder="Auto" oninput="insCalcCosto()"/></div>' +
     '<div class="fg"><label class="fl">Subtotal ($)</label>' +
@@ -5765,7 +5829,7 @@ function otNueva() {
     '<div class="fr4 mb3"><div class="fg"><label class="fl">Medida *</label><select id="otn-med" class="fs"><option value="">Elegí la línea</option></select></div>' +
     '<div class="fg"><label class="fl">Banda * <label style="font-weight:400;font-size:10px"><input type="checkbox" id="otn-todas" onchange="otNuevaCambiaLinea()"/> todas</label></label>' +
     '<select id="otn-banda" class="fs" onchange="otNuevaCambiaBanda()"><option value="">Elegí la línea</option></select></div>' +
-    '<div class="fg"><label class="fl">Kg de banda</label><input id="otn-kg" class="fi" type="number" step="0.01" min="0"/></div>' +
+    '<div class="fg"><label class="fl">Kg de banda</label><input id="otn-kg" class="fi" type="number" step="any" min="0"/></div>' +
     '<div class="fg"><label class="fl">Cantidad *</label><input id="otn-cant" class="fi" type="number" min="1" step="1" value="1"/></div></div>' +
     '<div class="fg mb3"><label class="fl">N° de serie (opcional, separados por coma)</label><input id="otn-series" class="fi"/></div>' +
     '<button class="btn btn-s" id="otn-agregar" onclick="otNuevaAgregar()" style="width:100%;justify-content:center"><i class="fas fa-plus"></i> Agregar modelo</button>' +
@@ -7250,7 +7314,7 @@ function vpNuevo(base, modo) {
     '<datalist id="vp-arts">' + arts.slice(0, 4000).map(function(a) { return '<option value="' + vEsc(a.CODIGO || a.ID) + ' — ' + vEsc(a.NOMBRE) + '"></option>'; }).join('') + '</datalist>' +
     '<details class="mt2"><summary style="cursor:pointer;font-size:13px">Agregar un servicio u otro concepto que no está en la lista</summary>' +
     '<div class="fr" style="align-items:flex-end;gap:8px;flex-wrap:wrap;margin-top:6px"><div class="fg" style="flex:3;min-width:220px"><label class="fl">Descripción</label><input class="fi" id="vp-srv"></div>' +
-    '<div class="fg" style="width:80px"><label class="fl">Cantidad</label><input class="fi" id="vp-scant" type="number" min="0.01" step="0.01" value="1"></div>' +
+    '<div class="fg" style="width:80px"><label class="fl">Cantidad</label><input class="fi" id="vp-scant" type="number" min="0" step="any" value="1"></div>' +
     '<div class="fg" style="width:130px"><label class="fl">Precio neto c/u</label><input class="fi" id="vp-sneto" type="number" min="0" step="0.01"></div>' +
     '<div class="fg" style="width:90px"><label class="fl">IVA %</label><select class="fs" id="vp-siva"><option>21</option><option>10.5</option><option>27</option><option>0</option></select></div>' +
     '<button class="btn btn-s" onclick="vpAgregarSrv()"><i class="fas fa-plus"></i> Agregar</button></div></details>' +
@@ -7961,7 +8025,7 @@ async function renderCargaCompras() {
     '<div><div class="tdim" style="font-size:11px;margin-bottom:3px">Desde</div><input id="cmpl-desde" type="date" class="fi" style="width:150px" value="' + F.desde + '" onchange="cmplSet(\'desde\',this.value)"></div>' +
     '<div><div class="tdim" style="font-size:11px;margin-bottom:3px">Hasta</div><input id="cmpl-hasta" type="date" class="fi" style="width:150px" value="' + F.hasta + '" onchange="cmplSet(\'hasta\',this.value)"></div>' +
     '<div style="flex:1;min-width:220px"><div class="tdim" style="font-size:11px;margin-bottom:3px">Buscar</div><input id="cmpl-q" class="fi" style="width:100%" placeholder="Proveedor o N° de comprobante" value="' + vEsc(F.q) + '" oninput="cmplSet(\'q\',this.value)"></div>' +
-    '<div><div class="tdim" style="font-size:11px;margin-bottom:3px">Tipo</div>' + sel('cmpl-tipo', 'tipo', [['TODOS', 'Todos'], ['COMPRA', 'Facturas'], ['X', 'Sin factura'], ['NC', 'Notas de crédito']]) + '</div>' +
+    '<div><div class="tdim" style="font-size:11px;margin-bottom:3px">Tipo</div>' + sel('cmpl-tipo', 'tipo', [['TODOS', 'Todos'], ['COMPRA', 'Facturas'], ['X', 'Sin factura (compras y NC X)'], ['NC', 'Notas de crédito']]) + '</div>' +
     '<div><div class="tdim" style="font-size:11px;margin-bottom:3px">Pago</div>' + sel('cmpl-est', 'est', [['TODOS', 'Todos'], ['DEBE', 'Se debe (todo o una parte)'], ['PAGADO', 'Pagadas'], ['ANU', 'Anuladas']]) + '</div>' +
     '<div><div class="tdim" style="font-size:11px;margin-bottom:3px">Mercadería</div>' + sel('cmpl-rec', 'rec', [['TODOS', 'Todas'], ['PEND', 'Falta el remito'], ['REC', 'Recibida']]) + '</div>' +
     '<div><button class="btn btn-s" onclick="cmplLimpiar()"><i class="fas fa-eraser"></i> Limpiar</button></div></div>' +
@@ -8215,6 +8279,8 @@ async function compNueva() {
   '<option value="COMPRA_X">Compra X — SIN FACTURA</option>'+
   '<option value="NC_PROV_DEV">NC Proveedor — Devolución mercadería</option>'+
   '<option value="NC_PROV_IMP">NC Proveedor — Por importe</option>'+
+  '<option value="NCX_DEV">NC X — SIN FACTURA · Devolución mercadería</option>'+
+  '<option value="NCX_IMP">NC X — SIN FACTURA · Por importe</option>'+
   '</select></div>'+
   '<div id="comp-x-aviso" class="al al-w mt3 hidden" style="font-size:12px"><b>Sin factura.</b> Cargá el precio final que se paga. Suma al costo, al stock (con su remito) y a la cuenta del proveedor. <b>No tiene IVA ni entra al Libro IVA</b>, y queda marcada SIN FACTURA en todos lados. El número lo pone el sistema.</div>'+
   '<div id="comp-nc-origen-wrap" class="hidden">'+
@@ -8451,13 +8517,20 @@ async function compLeerAplicar(d) {
   h += '<div class="tdim" style="margin-top:4px">Revisá todo y tocá «Confirmar Compra». Nada se grabó todavía.</div>';
   var e = $id('comp-lectura'); if (e) e.innerHTML = '<div class="al mt2" style="font-size:12px;background:#f8faff">' + h + '</div>';
 }
-function compEsX() { return $v('comp-tipo') === 'COMPRA_X'; }
+// Sin factura: compra X y notas de crédito X (24/12/2026). compTipoReal() es el tipo que se graba.
+function compEsXT(t) { return t === 'COMPRA_X' || t === 'NCX_DEV' || t === 'NCX_IMP'; }
+function compEsX() { return compEsXT($v('comp-tipo')); }
+function compTipoReal() { var t = $v('comp-tipo') || 'COMPRA'; return { COMPRA_X: 'COMPRA', NCX_DEV: 'NC_PROV_DEV', NCX_IMP: 'NC_PROV_IMP' }[t] || t; }
 function compOnTipoChange() {
   var tipo = $v('comp-tipo');
   // Con renglones ya cargados no se cambia entre con y sin factura: el precio de cada uno significa otra cosa (neto o final)
-  if (cartCompra.length && (window._compTipoPrev === 'COMPRA_X') !== (tipo === 'COMPRA_X')) { $id('comp-tipo').value = window._compTipoPrev || 'COMPRA'; toast('Sacá primero los renglones cargados: con factura el precio va sin IVA y sin factura va el final', 'r2'); return; }
+  if (cartCompra.length && compEsXT(window._compTipoPrev) !== compEsXT(tipo)) { $id('comp-tipo').value = window._compTipoPrev || 'COMPRA'; toast('Sacá primero los renglones cargados: con factura el precio va sin IVA y sin factura va el final', 'r2'); return; }
   window._compTipoPrev = tipo;
-  var esX = tipo === 'COMPRA_X', ivS = $id('ce-iva-alic');
+  var esX = compEsXT(tipo), ivS = $id('ce-iva-alic');
+  tipo = compTipoReal();
+  var axT = $id('comp-x-aviso'); if (axT && !window._compXtxt) window._compXtxt = axT.innerHTML;
+  if (axT) axT.innerHTML = tipo === 'COMPRA' ? window._compXtxt : '<b>Nota de crédito sin factura.</b> Se elige la compra X de origen y el importe final. Baja lo que se le debe al proveedor' + (tipo === 'NC_PROV_DEV' ? ' y saca del stock lo que se devuelve' : '') + '. <b>No tiene IVA ni entra al Libro IVA</b>. El número lo pone el sistema.';
+  var nivS = $id('comp-nc-iva'); if (nivS) { if (esX) nivS.value = '0'; else if (nivS.disabled) nivS.value = '21'; nivS.disabled = esX; }
   $id('comp-x-aviso').classList.toggle('hidden', !esX);
   $id('ce-nro-lbl').textContent = esX ? 'N° del papel (si tiene)' : 'N° Comprobante *';
   $id('ce-precio-lbl').textContent = esX ? 'Precio que se paga ($) *' : 'Precio Factura Neto ($) *';
@@ -8504,19 +8577,19 @@ function compraOnProvChange() {
   var condId=parseInt(opt&&opt.dataset?opt.dataset.cond:1)||1;
   var ci=(window._compraCiMap||{})[condId];
   if(!ci){info.innerHTML='';return;}
-  if(compEsX()){info.innerHTML='<span style="color:var(--warn);font-weight:600"><i class="fas fa-info-circle"></i> Sin factura</span> · no hay IVA para computar';return;}
   var computa=ci.DISCRIMINA?'✓ Computa crédito fiscal':'✗ NO computa crédito fiscal';
   var color=ci.DISCRIMINA?'var(--success)':'var(--warn)';
   info.innerHTML='<span style="color:'+color+';font-weight:600"><i class="fas fa-info-circle"></i> '+ci.NOMBRE+'</span> · '+computa;
+  if(compEsX()) info.innerHTML='<span style="color:var(--warn);font-weight:600"><i class="fas fa-info-circle"></i> Sin factura</span> · no hay IVA para computar';
 
   // Cargar compras del proveedor para NC
-  var tipo=$v('comp-tipo');
+  var tipo=compTipoReal(), esXo=compEsX();
   if((tipo==='NC_PROV_DEV'||tipo==='NC_PROV_IMP')&&sel.value){
     var compras=window._compraHist||[];
-    var pend=compras.filter(function(c){return String(c.ID_PROVEEDOR)===String(sel.value)&&c.ACTIVO!==0&&c.ESTADO_COMPRA!=='ANULADA'&&(c.TIPO_COMP||'COMPRA')==='COMPRA';});
+    var pend=compras.filter(function(c){return String(c.ID_PROVEEDOR)===String(sel.value)&&c.ACTIVO!==0&&c.ESTADO_COMPRA!=='ANULADA'&&(c.TIPO_COMP||'COMPRA')==='COMPRA'&&(+c.SIN_FACTURA===1)===esXo;});
     var ncSel=$id('comp-nc-origen');
     if(ncSel){
-      ncSel.innerHTML='<option value="">— Seleccioná la compra —</option>'+
+      ncSel.innerHTML='<option value="">'+(pend.length?'— Seleccioná la compra —':(esXo?'— Este proveedor no tiene compras sin factura —':'— Este proveedor no tiene facturas —'))+'</option>'+
         pend.map(function(c){return '<option value="'+c.ID_COMPRA_ENC+'">'+(c.NRO_FACTURA||c.ID_COMPRA_ENC)+' — '+fmtD(c.FECHA_COMPRA)+' — '+fmt(c.TOTAL_COMPRA)+'</option>';}).join('');
     }
   }
@@ -8680,7 +8753,7 @@ async function compRevisarNro() {
   av.innerHTML='';
   if(!nro||!prov||compEsX()) return;
   try {
-    var r=await gsRun('gsCOMP_Revisar',prov,$v('comp-tipo')||'COMPRA',nro);
+    var r=await gsRun('gsCOMP_Revisar',prov,compTipoReal(),nro);
     if(r&&r.repetida) av.innerHTML='<span style="color:var(--danger);font-weight:700"><i class="fas fa-exclamation-triangle"></i> Ya está cargada ('+(r.repetida.NRO_FACTURA||'')+' · '+fmt(r.repetida.TOTAL_COMPRA||0)+')</span>';
   } catch(e){}
 }
@@ -8742,7 +8815,7 @@ function renderCartCompra() {
     cartCompra.map(function(it,idx){
       var dif=it.DIF_NETO||0;
       var difColor=dif>0?'var(--danger)':(dif<0?'var(--success)':'var(--dim)');
-      var ords=window._compraOrdenes||[], esRep=it.TIPO==='PRODUCTO'&&(($v('comp-tipo')||'COMPRA')==='COMPRA'||compEsX());
+      var ords=window._compraOrdenes||[], esRep=it.TIPO==='PRODUCTO'&&(compTipoReal()==='COMPRA');
       return '<tr>'+
         '<td><button class="btn btn-xs btn-d" onclick="cartCompra.splice('+idx+',1);renderCartCompra()">✕ Sacar</button></td>'+
         '<td><span class="badge '+(colTipo[it.TIPO]||'b-gray')+'" style="font-size:9px">'+(COMP_TIPO_TXT[it.TIPO]||it.TIPO)+'</span></td>'+
@@ -8769,7 +8842,7 @@ var _compGrabando=false;
 async function confirmarCompra(igualOk) {
   if(_compGrabando) return;
   var provId=$v('ce-prov'); if(!provId){toast('Seleccionar proveedor','r2');return;}
-  var esX=compEsX(), tipo=esX?'COMPRA':($v('comp-tipo')||'COMPRA');
+  var esX=compEsX(), tipo=compTipoReal();
   if(!esX&&!$v('ce-nro')){toast('Ingresá el número del comprobante','r2');return;}
   if(tipo==='NC_PROV_IMP'){
     if(!(parseFloat($v('comp-nc-importe'))>0)){toast('Ingresá el importe de la NC','r2');return;}
@@ -8787,7 +8860,7 @@ async function confirmarCompra(igualOk) {
     if(r&&!r.ok&&r.igual){ _compGrabando=false; if(btn) btn.disabled=false; if(await uiConfirmar(r.error+'. ¿Es otra compra distinta y la cargo igual?')) await confirmarCompra(true); return; }
     if(!r||!r.ok){ toast((r&&r.error)||'No se pudo grabar','r2'); return; }
     ['compras_enc','compras_det','cta_cte_proveedores','bd_articulos','m_insumos','stock_movimientos','movimientos_caja'].forEach(function(k){_mcDel(k);});
-    toast((esX?'Compra sin factura '+r.NRO:(tipo==='COMPRA'?'Compra':'NC Proveedor'))+' registrada — '+fmt(r.TOTAL)+(r.CONTADO?' (pagada contado)':'')+' ✓','g');
+    toast((esX?(tipo==='COMPRA'?'Compra':'Nota de crédito')+' sin factura '+r.NRO:(tipo==='COMPRA'?'Compra':'NC Proveedor'))+' registrada — '+fmt(r.TOTAL)+(r.CONTADO?' (pagada contado)':'')+' ✓','g');
     cartCompra=[];_compraImpuestos=[];
     await renderCargaCompras();
     // Si hay mercadería, se pide el remito en el momento
@@ -9231,7 +9304,7 @@ function cmbCampos(pre, o) {
   CMB_FOTOS.forEach(function(f) { delete CMB_F[pre + f[0]]; delete CMB_ID[pre + f[0]]; }); CMB_CB[pre] = function() { cmbPxl(pre); };
   var opt = function(l, sel, vacio) { return '<option value="">' + vacio + '</option>' + l.map(function(x) { return '<option value="' + pcEsc(x.V) + '"' + (String(x.V) === String(sel) ? ' selected' : '') + '>' + pcEsc(x.T) + '</option>'; }).join(''); };
   var c = function(lab, html) { return '<div class="fg"><label class="fl">' + lab + ' *</label>' + html + '</div>'; };
-  var h = c('Litros', '<input class="fi" id="' + pre + '-lt" inputmode="decimal" placeholder="Ej.: 380" value="' + pcEsc(v.LITROS || '') + '" oninput="cmbTotal(\'' + pre + '\')">') +
+  var h = c('Litros', '<input class="fi" id="' + pre + '-lt" inputmode="decimal" step="any" placeholder="Ej.: 380" value="' + pcEsc(v.LITROS || '') + '" oninput="cmbTotal(\'' + pre + '\')">') +
     c('Total del ticket ($)', '<input class="fi" id="' + pre + '-tt" inputmode="decimal" placeholder="Lo que dice el ticket" oninput="cmbTotal(\'' + pre + '\')" value="' + pcEsc(v.TOTAL || '') + '">') +
     c('Estación de servicio', '<input class="fi" id="' + pre + '-pn" autocomplete="off"' + (o.provs ? ' list="' + pre + '-dl"' : '') + ' placeholder="Ej.: YPF Ruta 9 Güemes" value="' + pcEsc(v.LUGAR || '') + '">' + (o.provs ? '<datalist id="' + pre + '-dl">' + o.provs.map(function(x) { return '<option value="' + pcEsc(x.T) + '"></option>'; }).join('') + '</datalist>' : '')) +
     '<div class="fg"><label class="fl">N° del ticket <span class="tdim">(si se lee)</span></label><input class="fi" id="' + pre + '-co" value="' + pcEsc(v.COMPROBANTE && v.COMPROBANTE !== 'Ver foto' ? v.COMPROBANTE : '') + '"></div>' +
@@ -9629,7 +9702,7 @@ async function combEditar(id) {
     '<div class="fg"><label class="fl">Chofer</label><input id="ced-chofer" class="fi" value="'+(cg.CHOFER||'')+'"/></div>'+
     '</div>'+
     '<div class="fr3 mb3">'+
-    '<div class="fg"><label class="fl">Litros</label><input id="ced-litros" class="fi" type="number" step="0.01" value="'+(cg.LITROS||0)+'" oninput="cedCalc()"/></div>'+
+    '<div class="fg"><label class="fl">Litros</label><input id="ced-litros" class="fi" type="number" step="any" value="'+(cg.LITROS||0)+'" oninput="cedCalc()"/></div>'+
     '<div class="fg"><label class="fl">Precio por Litro ($)</label><input id="ced-precio" class="fi" type="number" step="0.01" value="'+(cg.PRECIO_LITRO||0)+'" oninput="cedCalc()"/></div>'+
     '<div class="fg"><label class="fl">Total ($)</label><input id="ced-total" class="fi" readonly style="background:#fef2f2;font-weight:700;color:var(--danger)"/></div>'+
     '</div>'+
@@ -11377,91 +11450,86 @@ function ctpVerProv(id) { ccVerMov('ctp', id); }
 </script>
 
 <script>
-// ── ENCARGADOS DE COMPRAS (24/12/2026, Anibal): plata entregada, lo que rindieron y el saldo de cada uno. Todo en el servidor (gsENC_*). ──
-var ENC_ = { d: null, sel: '' };
-var ENC_CL = { ENTREGA: 'Entrega', DEVOLUCION: 'Devolución', COMPRA_F: 'Compra con factura', COMPRA_X: 'Compra sin factura', PAGO: 'Pago a proveedor', GASTO: 'Gasto', OTRO: 'Otro' };
-function encSaldoTxt(s) { return s > 0.005 ? 'tiene para rendir' : (s < -0.005 ? 'puso plata suya: se le debe' : 'rindió todo'); }
+// ── ENCARGADOS DE COMPRAS DE LOS PROVEEDORES (24/12/2026, Anibal): ABM, cuenta corriente y pagos que salen de la caja. Todo en el servidor (gsPENC_*). ──
+var ENC_ = { d: null, sel: 0 };
+function encPer(p) { return p ? p.slice(5) + '/' + p.slice(0, 4) : ''; }
+function encCuando(e) { return e.FRECUENCIA === 'MENSUAL' ? 'Por mes, día ' + e.DIA_PAGO : 'El ' + fmtD(e.FECHA_PAGO); }
 function renderEncargados() {
-  var el = $id('page-encargados'); if (!el) return;
-  var def = fechaDefecto30(); ENC_.sel = '';
-  el.innerHTML = '<div class="page-hdr"><div><div class="page-title"><i class="fas fa-user-tag" style="color:var(--accent)"></i> Encargados de compras</div>' +
-    '<div class="page-sub">PLATA ENTREGADA · COMPRAS Y GASTOS RENDIDOS · SALDO DE CADA UNO</div></div>' +
-    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-s btn-sm" onclick="encModalAlta()"><i class="fas fa-user-plus"></i> Nuevo encargado</button>' +
-    '<button class="btn btn-s btn-sm" onclick="encModalMover(\'DEVOLUCION\')"><i class="fas fa-undo"></i> Devolvió plata</button>' +
-    '<button class="btn btn-p btn-sm" onclick="encModalMover(\'ENTREGA\')"><i class="fas fa-hand-holding-usd"></i> Entregar plata</button></div></div>' +
-    '<div class="content"><div class="al al-b mb3" style="font-size:12px"><b>Cómo se rinde:</b> cargá la compra o el gasto como siempre y en la caja elegí <b>«A RENDIR · nombre»</b>. Se descuenta sola de lo que tiene ese encargado.</div>' +
-    '<div class="card mb4"><div class="fbar" style="flex-wrap:wrap;gap:8px"><span class="tdim" style="font-size:12px">Desde</span><input id="enc-desde" type="date" class="fi" style="width:140px" value="' + def.desde + '" onchange="encCargar()">' +
-    '<span class="tdim" style="font-size:12px">Hasta</span><input id="enc-hasta" type="date" class="fi" style="width:140px" value="' + def.hasta + '" onchange="encCargar()"></div><div id="enc-res"><div class="tc tdim" style="padding:16px">Cargando…</div></div></div><div id="enc-det"></div></div>';
+  var el = $id('page-encargados'); if (!el) return; ENC_.sel = 0;
+  el.innerHTML = '<div class="page-hdr"><div><div class="page-title"><i class="fas fa-user-tag" style="color:var(--accent)"></i> Encargados de compras de proveedores</div><div class="page-sub">FICHA · CUENTA CORRIENTE · PAGOS</div></div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-s btn-sm" onclick="encModalMes()"><i class="fas fa-calendar-plus"></i> Cargar el mes</button><button class="btn btn-p btn-sm" onclick="encModal(0)"><i class="fas fa-plus"></i> Nuevo encargado</button></div></div>' +
+    '<div class="content"><div class="card mb4"><div class="fbar" style="flex-wrap:wrap;gap:8px"><input id="enc-q" class="fi" style="width:240px" placeholder="Buscar encargado o proveedor" oninput="encPintar()">' +
+    '<select id="enc-est" class="fs" style="width:150px" onchange="encPintar()"><option value="ACTIVO">Activos</option><option value="INACTIVO">Dados de baja</option><option value="">Todos</option></select>' +
+    '<select id="enc-sal" class="fs" style="width:170px" onchange="encPintar()"><option value="">Con o sin saldo</option><option value="1">Con saldo a pagar</option></select></div><div id="enc-res"><div class="tc tdim" style="padding:16px">Cargando…</div></div></div><div id="enc-det"></div></div>';
   encCargar();
 }
 async function encCargar() {
-  try { var r = await gsRun('gsENC_Datos', $v('enc-desde'), $v('enc-hasta')); if (!r || !r.ok) throw new Error((r && r.error) || 'sin datos'); ENC_.d = r; }
+  try { var r = await gsRun('gsPENC_Datos'); if (!r || !r.ok) throw new Error((r && r.error) || 'sin datos'); ENC_.d = r; }
   catch (e) { var b = $id('enc-res'); if (b) b.innerHTML = '<div class="al al-r">No se pudo leer: ' + cjEsc(e.message || e) + '</div>'; return; }
   encPintar();
 }
-function encVer(id) { ENC_.sel = String(id); encPintar(); }
-function encDe(id) { return ENC_.d.ENCARGADOS.filter(function(x) { return String(x.ID_CAJA) === String(id); })[0]; }
+function encDe(id) { return ENC_.d.ENCARGADOS.filter(function(x) { return x.ID_ENCARGADO === +id; })[0]; }
+function encVer(id) { ENC_.sel = +id; encPintar(); }
 function encPintar() {
   var el = $id('enc-res'), d = ENC_.d; if (!el || !d) return;
-  var L = d.ENCARGADOS.filter(function(x) { return x.ACTIVO || Math.abs(x.SALDO) > 0.005; });
-  if (!L.length) { el.innerHTML = '<div class="tc tdim" style="padding:20px">Todavía no hay encargados. Cargá el primero con <b>Nuevo encargado</b>.</div>'; $id('enc-det').innerHTML = ''; return; }
-  if (!ENC_.sel || !encDe(ENC_.sel)) ENC_.sel = String(L[0].ID_CAJA);
-  var n = function(v, c) { return '<td class="mono tr ' + (c || '') + '">' + (Math.abs(v) > 0.005 ? fmt(v) : '—') + '</td>'; }, S = function(k) { return Math.round(L.reduce(function(s, x) { return s + x[k]; }, 0) * 100) / 100; };
-  var KT = { ANTES: 'Tenía', ENTREGADO: 'Se le entregó', COMPRAS_F: 'Compras c/ factura', COMPRAS_X: 'Compras sin factura', PAGOS: 'Pagos a prov.', GASTOS: 'Gastos', DEVUELTO: 'Devolvió', OTROS: 'Otros' };
-  var K = Object.keys(KT).filter(function(k) { return k !== 'OTROS' || L.some(function(x) { return Math.abs(x.OTROS) > 0.005; }); });
-  el.innerHTML = '<div class="tw"><table style="font-size:12px"><thead><tr><th>Encargado</th><th class="tr">Saldo</th>' + K.map(function(k) { return '<th class="tr">' + KT[k] + '</th>'; }).join('') + '</tr></thead><tbody>' +
-    L.map(function(x) {
-      return '<tr style="cursor:pointer' + (String(x.ID_CAJA) === ENC_.sel ? ';background:var(--accent-light,#eff6ff)' : '') + '" onclick="encVer(\'' + cjEsc(x.ID_CAJA) + '\')"><td style="font-weight:700">' + cjEsc(x.NOMBRE) + '</td>' +
-        '<td class="mono tr" style="font-weight:700;color:' + (x.FIN < -0.005 ? 'var(--danger)' : 'var(--text)') + '">' + fmt(x.FIN) + '<div class="tdim" style="font-size:10px;font-weight:400;font-family:inherit">' + encSaldoTxt(x.FIN) + (Math.abs(x.FIN - x.SALDO) > 0.005 ? ' · hoy ' + fmt(x.SALDO) : '') + '</div></td>' +
-        K.map(function(k) { return n(x[k], k === 'ENTREGADO' ? 'tgreen' : ''); }).join('') +
-        '</tr>';
-    }).join('') + '</tbody><tfoot><tr><td style="font-weight:700">TOTAL</td>' + ['FIN'].concat(K).map(function(k) { return '<td class="mono tr" style="font-weight:700">' + fmt(S(k)) + '</td>'; }).join('') + '</tr></tfoot></table></div>';
-  var e = encDe(ENC_.sel), ms = d.MOVS.filter(function(m) { return String(m.ID_CAJA) === ENC_.sel; });
-  $id('enc-det').innerHTML = '<div class="card"><div class="card-hd"><span class="card-title">Movimientos de ' + cjEsc(e.NOMBRE) + '</span><span style="display:flex;gap:8px"><button class="btn btn-xs btn-p" onclick="encImprimir(\'' + cjEsc(e.ID_CAJA) + '\')"><i class="fas fa-print"></i> Imprimir rendición</button>' + (e.ACTIVO ? '<button class="btn btn-xs btn-s" onclick="encBaja(\'' + cjEsc(e.ID_CAJA) + '\')">Dar de baja</button>' : '') + '</span></div>' +
-    '<div class="tw"><table style="font-size:12px"><thead><tr><th>Fecha</th><th>Qué es</th><th>Proveedor</th><th>Comprobante</th><th>Detalle</th><th class="tr">Recibe</th><th class="tr">Rinde o devuelve</th><th class="tr">Saldo</th><th>Usuario</th><th></th></tr></thead><tbody>' +
-    (ms.length ? ms.map(function(m) {
-      return '<tr' + (m.ANULADO ? ' style="opacity:.55"' : '') + '><td class="mono">' + fmtD(m.FECHA) + '</td><td>' + ENC_CL[m.CLASE] + (m.ANULADO ? ' <span class="badge b-red" style="font-size:9px">anulado</span>' : '') + '</td><td>' + cjEsc(m.PROVEEDOR) + '</td><td class="mono">' + cjEsc(m.COMPROBANTE) + '</td><td>' + cjEsc(m.CONCEPTO) + '</td>' +
-        n(m.ENTRA, 'tgreen') + n(m.SALE, 'tred') + '<td class="mono tr" style="font-weight:600">' + fmt(m.SALDO) + '</td><td class="tdim">' + cjEsc(m.USUARIO) + '</td><td>' + (m.ANULABLE ? '<button class="btn btn-xs btn-s" title="Anular" onclick="cjModalAnular(\'' + cjEsc(m.ID_MOV_CAJA) + '\')"><i class="fas fa-ban"></i></button>' : '') + '</td></tr>';
-    }).join('') : '<tr><td colspan="10" class="tc tdim" style="padding:16px">Sin movimientos en el período.</td></tr>') + '</tbody></table></div></div>';
+  var q = ($v('enc-q') || '').trim().toUpperCase(), es = $v('enc-est'), sa = $v('enc-sal');
+  var L = d.ENCARGADOS.filter(function(x) { return (!q || (x.NOMBRE + ' ' + x.PROVEEDOR).toUpperCase().indexOf(q) !== -1) && (!es || x.ESTADO === es) && (!sa || x.SALDO > 0.005); });
+  if (!L.length) { el.innerHTML = '<div class="tc tdim" style="padding:20px">' + (d.ENCARGADOS.length ? 'Ninguno con ese filtro.' : 'Todavía no hay encargados. Cargá el primero con <b>Nuevo encargado</b>.') + '</div>'; $id('enc-det').innerHTML = ''; return; }
+  if (!L.some(function(x) { return x.ID_ENCARGADO === ENC_.sel; })) ENC_.sel = L[0].ID_ENCARGADO;
+  var S = function(k) { return Math.round(L.reduce(function(s, x) { return s + x[k]; }, 0) * 100) / 100; };
+  el.innerHTML = '<div class="tw"><table style="font-size:12px"><thead><tr><th>Encargado</th><th>Proveedor</th><th>Cuándo se le paga</th><th class="tr">Importe</th><th class="tr">Le corresponde</th><th class="tr">Pagado</th><th class="tr">Saldo a pagar</th><th>Último pago</th><th></th></tr></thead><tbody>' +
+    L.map(function(x) { var act = x.ESTADO === 'ACTIVO', id = x.ID_ENCARGADO;
+      return '<tr style="cursor:pointer' + (id === ENC_.sel ? ';background:var(--accent-light,#eff6ff)' : '') + '" onclick="encVer(' + id + ')"><td style="font-weight:700">' + cjEsc(x.NOMBRE) + (act ? '' : ' <span class="badge b-red" style="font-size:9px">baja</span>') + '</td><td>' + cjEsc(x.PROVEEDOR) + '</td><td>' + encCuando(x) + (x.FALTA_MES ? '<div class="tred" style="font-size:10px">falta cargar ' + encPer(d.PERIODO) + '</div>' : '') + '</td><td class="mono tr">' + fmt(x.IMPORTE) + '</td><td class="mono tr">' + fmt(x.CARGOS) + '</td><td class="mono tr tgreen">' + fmt(x.PAGADO) + '</td><td class="mono tr" style="font-weight:700">' + fmt(x.SALDO) + '</td><td class="mono">' + (x.ULTIMO_PAGO ? fmtD(x.ULTIMO_PAGO) : '—') + '</td>' +
+        '<td style="white-space:nowrap" onclick="event.stopPropagation()">' + (act ? '<button class="btn btn-xs btn-p" onclick="encModalPago(' + id + ')"><i class="fas fa-money-bill"></i> Pagar</button> ' : '') + '<button class="btn btn-xs btn-s" title="Modificar" onclick="encModal(' + id + ')"><i class="fas fa-pen"></i></button> ' + (act ? '<button class="btn btn-xs btn-s" title="Dar de baja" onclick="encEstado(' + id + ',\'INACTIVO\')"><i class="fas fa-ban"></i></button>' : '<button class="btn btn-xs btn-s" onclick="encEstado(' + id + ',\'ACTIVO\')">Reactivar</button>') + '</td></tr>'; }).join('') +
+    '</tbody><tfoot><tr><td colspan="4" style="font-weight:700">TOTAL</td>' + ['CARGOS', 'PAGADO', 'SALDO'].map(function(k) { return '<td class="mono tr" style="font-weight:700">' + fmt(S(k)) + '</td>'; }).join('') + '<td colspan="2"></td></tr></tfoot></table></div>';
+  var e = encDe(ENC_.sel), M = encMovs(e.ID_ENCARGADO);
+  $id('enc-det').innerHTML = '<div class="card"><div class="card-hd"><span class="card-title">Cuenta corriente de ' + cjEsc(e.NOMBRE) + ' · ' + cjEsc(e.PROVEEDOR) + '</span><span style="display:flex;gap:8px">' + (e.ESTADO === 'ACTIVO' ? '<button class="btn btn-xs btn-s" onclick="encModalCargo(' + e.ID_ENCARGADO + ')"><i class="fas fa-plus"></i> Otro importe</button>' : '') + '<button class="btn btn-xs btn-p" onclick="encImprimir(' + e.ID_ENCARGADO + ')"><i class="fas fa-print"></i> Imprimir cuenta</button></span></div>' +
+    '<div class="tw"><table style="font-size:12px"><thead><tr><th>Fecha</th><th>Qué es</th><th>Detalle</th><th>Caja</th><th class="tr">Le corresponde</th><th class="tr">Pagado</th><th class="tr">Saldo</th><th>Usuario</th><th></th></tr></thead><tbody>' +
+    (M.map(function(m) { return '<tr' + (m.ANULADO ? ' style="opacity:.55"' : '') + '><td class="mono">' + fmtD(m.FECHA) + '</td><td>' + (m.TIPO === 'PAGO' ? 'Pago' : 'Le corresponde') + (m.ANULADO ? ' <span class="badge b-red" style="font-size:9px" title="' + cjEsc(m.MOTIVO) + '">anulado</span>' : '') + '</td><td>' + cjEsc(m.DETALLE) + '</td><td>' + cjEsc(m.CAJA) + '</td><td class="mono tr">' + (m.TIPO === 'CARGO' ? fmt(m.IMPORTE) : '') + '</td><td class="mono tr tgreen">' + (m.TIPO === 'PAGO' ? fmt(m.IMPORTE) : '') + '</td><td class="mono tr" style="font-weight:600">' + fmt(m.SALDO) + '</td><td class="tdim">' + cjEsc(m.USUARIO) + '</td><td style="white-space:nowrap">' + (m.ANULADO ? '' : (m.TIPO === 'PAGO' ? '<button class="btn btn-xs btn-s" title="Recibo" onclick="encRecibo(' + m.ID + ')"><i class="fas fa-print"></i></button> ' : '') + '<button class="btn btn-xs btn-s" title="Anular" onclick="encModalAnular(\'' + m.TIPO + '\',' + m.ID + ')"><i class="fas fa-ban"></i></button>') + '</td></tr>'; }).join('') || '<tr><td colspan="9" class="tc tdim" style="padding:16px">Sin movimientos.</td></tr>') + '</tbody></table></div></div>';
 }
-function encModalAlta() {
-  var es = ((ENC_.d && ENC_.d.EMPLEADOS) || []).map(function(x) { return '<option value="' + cjEsc(x) + '">'; }).join('');
-  cjModal('Nuevo encargado de compras', '<div class="fg"><label class="fl">Nombre *</label><input id="enc-nom" class="fi" list="enc-emps" placeholder="Elegí un empleado o escribí el nombre"><datalist id="enc-emps">' + es + '</datalist></div>', 'encAlta()', '<i class="fas fa-save"></i> Guardar');
+function encMovs(id) { var s = 0; return ENC_.d.MOVS.filter(function(m) { return m.ID_ENCARGADO === +id; }).map(function(m) { if (!m.ANULADO) s = Math.round((s + (m.TIPO === 'CARGO' ? 1 : -1) * m.IMPORTE) * 100) / 100; m.SALDO = s; return m; }); }
+function encModal(id) {
+  var d = ENC_.d; if (!d) return; var e = id ? encDe(id) : { FRECUENCIA: 'MENSUAL', DESDE: d.PERIODO }, v = function(x) { return cjEsc(x || ''); };
+  cjModal(id ? 'Modificar encargado' : 'Nuevo encargado de compras', '<div class="fg mb3"><label class="fl">Proveedor *</label><select id="ence-prov" class="fs"><option value="">— Elegí el proveedor —</option>' + d.PROVEEDORES.map(function(p) { return '<option value="' + p.ID + '"' + (p.ID === e.ID_PROVEEDOR ? ' selected' : '') + '>' + cjEsc(p.NOMBRE) + '</option>'; }).join('') + '</select></div>' +
+    '<div class="fg mb3"><label class="fl">Nombre del encargado de compras *</label><input id="ence-nom" class="fi" autocomplete="off" value="' + v(e.NOMBRE) + '"></div>' +
+    '<div class="fr mb3"><div class="fg"><label class="fl">Teléfono</label><input id="ence-tel" class="fi" autocomplete="off" value="' + v(e.TELEFONO) + '"></div><div class="fg"><label class="fl">Mail</label><input id="ence-mail" class="fi" autocomplete="off" value="' + v(e.MAIL) + '"></div></div>' +
+    '<div class="fr mb3"><div class="fg"><label class="fl">Se le paga *</label><select id="ence-fre" class="fs" onchange="encFre()"><option value="MENSUAL">Por mes</option><option value="FECHA"' + (e.FRECUENCIA === 'FECHA' ? ' selected' : '') + '>En una fecha</option></select></div><div class="fg"><label class="fl">Importe *</label><input id="ence-imp" class="fi" type="number" min="0" step="0.01" value="' + v(e.IMPORTE) + '"></div></div>' +
+    '<div class="fr mb3" id="ence-m"><div class="fg"><label class="fl">Día del mes *</label><input id="ence-dia" class="fi" type="number" min="1" max="31" value="' + v(e.DIA_PAGO) + '"></div><div class="fg"><label class="fl">Desde el mes *</label><input id="ence-des" class="fi" type="month" value="' + v(e.DESDE) + '"></div></div>' +
+    '<div class="fg mb3" id="ence-f"><label class="fl">Fecha de pago *</label><input id="ence-fec" class="fi" type="date" value="' + (e.FECHA_PAGO ? fechaISO(new Date(e.FECHA_PAGO)) : '') + '"></div>' +
+    '<div class="fg"><label class="fl">Observaciones</label><input id="ence-obs" class="fi" value="' + v(e.OBSERVACIONES) + '"></div>', 'encGuardar(' + (id || 0) + ')', '<i class="fas fa-save"></i> Guardar');
+  encFre();
 }
-async function encAlta() {
-  var r = await cjEnviar('gsENC_Alta', $v('enc-nom'), function(x) { return x.NOMBRE + (x.REACTIVADO ? ' reactivado' : ' cargado'); });
-  if (r) { if (typeof _mcDel === 'function') _mcDel('cajas'); ENC_.sel = String(r.ID_CAJA); }
+function encFre() { var m = $v('ence-fre') === 'MENSUAL'; $id('ence-m').style.display = m ? '' : 'none'; $id('ence-f').style.display = m ? 'none' : ''; }
+async function encGuardar(id) {
+  var r = await cjEnviar('gsPENC_Guardar', { ID_ENCARGADO: id || '', ID_PROVEEDOR: $v('ence-prov'), NOMBRE: $v('ence-nom'), TELEFONO: $v('ence-tel'), MAIL: $v('ence-mail'), FRECUENCIA: $v('ence-fre'), DIA_PAGO: $v('ence-dia'), FECHA_PAGO: $v('ence-fec'), IMPORTE: cjNum($v('ence-imp')), DESDE: $v('ence-des'), OBSERVACIONES: $v('ence-obs') }, function(x) { return x.NOMBRE + (x.NUEVO ? ' cargado' : ' modificado'); });
+  if (r) ENC_.sel = r.ID_ENCARGADO;
 }
-async function encBaja(id) {
-  var e = encDe(id); if (!(await uiConfirmar('¿Dar de baja a ' + e.NOMBRE + ' como encargado de compras? Sus movimientos quedan guardados.'))) return;
-  try { var r = await gsRun('gsENC_Baja', id); if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r2'); return; } toast('Dado de baja ✓', 'g'); if (typeof _mcDel === 'function') _mcDel('cajas'); ENC_.sel = ''; encCargar(); } catch (x) { toast('Error: ' + (x.message || x), 'r2'); }
+async function encEstado(id, est) {
+  var e = encDe(id); if (est === 'INACTIVO' && !(await uiConfirmar('¿Dar de baja a ' + e.NOMBRE + '? Sus movimientos quedan guardados.'))) return;
+  try { var r = await gsRun('gsPENC_Estado', id, est); if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r2'); return; } toast(est === 'ACTIVO' ? 'Reactivado ✓' : 'Dado de baja ✓', 'g'); encCargar(); } catch (x) { toast('Error: ' + (x.message || x), 'r2'); }
 }
-function encModalMover(tipo) {
-  var d = ENC_.d; if (!d) return; var L = d.ENCARGADOS.filter(function(x) { return x.ACTIVO; }), ent = tipo === 'ENTREGA';
-  if (!L.length) { toast('Primero cargá un encargado', 'r2'); encModalAlta(); return; }
-  cjModal(ent ? 'Entregar plata para compras' : 'Devolvió plata', '<div class="fr mb3"><div class="fg"><label class="fl">Fecha *</label><input id="encm-fecha" class="fi" type="date" value="' + cjHoy() + '"></div>' +
-    '<div class="fg"><label class="fl">Encargado *</label><select id="encm-enc" class="fs">' + L.map(function(x) { return '<option value="' + cjEsc(x.ID_CAJA) + '"' + (String(x.ID_CAJA) === ENC_.sel ? ' selected' : '') + '>' + cjEsc(x.NOMBRE) + ' (' + fmt(x.SALDO) + ')</option>'; }).join('') + '</select></div></div>' +
-    '<div class="fg mb3"><label class="fl">' + (ent ? 'Sale de *' : 'Vuelve a *') + '</label><select id="encm-caja" class="fs"><option value="">— Elegí —</option>' + d.CAJAS.map(function(c) { return '<option value="' + cjEsc(c.ID_CAJA) + '">' + cjEsc(c.CAJA_DESC) + ' (' + fmt(c.SALDO) + ')</option>'; }).join('') + '</select></div>' +
-    '<div class="fr"><div class="fg"><label class="fl">Importe *</label><input id="encm-imp" class="fi" type="number" min="0" step="0.01"></div><div class="fg"><label class="fl">Detalle</label><input id="encm-det" class="fi" placeholder="' + (ent ? 'Para qué es' : 'Ej: vuelto') + '"></div></div>',
-    'encMover(\'' + tipo + '\')', ent ? '<i class="fas fa-hand-holding-usd"></i> Entregar' : '<i class="fas fa-undo"></i> Registrar');
+function encModalMes() { if (!ENC_.d) return; cjModal('Cargar el mes', '<div class="al al-b mb3" style="font-size:12px">Le carga a cada encargado activo lo que le corresponde ese mes. Al que ya lo tiene no se le carga dos veces.</div><div class="fg"><label class="fl">Mes *</label><input id="encn-mes" class="fi" type="month" value="' + ENC_.d.PERIODO + '"></div>', 'cjEnviar(\'gsPENC_CargarMes\',$v(\'encn-mes\'),function(r){return r.CARGADOS+\' cargados por \'+fmt(r.TOTAL)})', '<i class="fas fa-calendar-plus"></i> Cargar'); }
+function encModalCargo(id) { cjModal('Otro importe para ' + cjEsc(encDe(id).NOMBRE), '<div class="fr mb3"><div class="fg"><label class="fl">Fecha *</label><input id="encc-fec" class="fi" type="date" value="' + cjHoy() + '"></div><div class="fg"><label class="fl">Importe *</label><input id="encc-imp" class="fi" type="number" min="0" step="0.01"></div></div><div class="fg"><label class="fl">Por qué es *</label><input id="encc-det" class="fi"></div>', 'encCargo(' + id + ')', '<i class="fas fa-save"></i> Guardar'); }
+function encCargo(id) { cjEnviar('gsPENC_Cargo', { ID_ENCARGADO: id, FECHA: $v('encc-fec'), IMPORTE: cjNum($v('encc-imp')), DETALLE: $v('encc-det') }, function(r) { return 'Cargado · saldo ' + fmt(r.SALDO); }); }
+function encModalPago(id) {
+  var e = encDe(id); ENC_.sel = id;
+  cjModal('Pagar a ' + cjEsc(e.NOMBRE), '<div class="al al-b mb3" style="font-size:13px">' + cjEsc(e.PROVEEDOR) + ' · saldo a pagar <b>' + fmt(e.SALDO) + '</b></div><div class="fr mb3"><div class="fg"><label class="fl">Fecha *</label><input id="encp-fec" class="fi" type="date" value="' + cjHoy() + '"></div><div class="fg"><label class="fl">Importe *</label><input id="encp-imp" class="fi" type="number" min="0" step="0.01" value="' + (e.SALDO > 0 ? e.SALDO : '') + '"></div></div>' +
+    '<div class="fg mb3"><label class="fl">Sale de *</label><select id="encp-caja" class="fs"><option value="">— Elegí la caja —</option>' + ENC_.d.CAJAS.map(function(c) { return '<option value="' + cjEsc(c.ID_CAJA) + '">' + cjEsc(c.CAJA_DESC) + ' (' + fmt(c.SALDO) + ')</option>'; }).join('') + '</select></div><div class="fg"><label class="fl">Detalle</label><input id="encp-det" class="fi"></div><div class="tdim mt3" style="font-size:11px">Sale de la caja y queda en Gastos sin comprobante. No va al Libro IVA.</div>', 'encPagar(' + id + ')', '<i class="fas fa-money-bill"></i> Pagar');
 }
-function encMover(tipo) {
-  var o = { TIPO: tipo, ID_ENC: $v('encm-enc'), ID_CAJA: $v('encm-caja'), FECHA: $v('encm-fecha'), IMPORTE: cjNum($v('encm-imp')), DETALLE: ($v('encm-det') || '').trim() };
-  if (!o.ID_CAJA) { toast('Elegí la caja', 'r2'); return; }
-  if (!(o.IMPORTE > 0)) { toast('Falta el importe', 'r2'); return; }
-  ENC_.sel = String(o.ID_ENC);
-  cjEnviar('gsENC_Mover', o, function(r) { return (tipo === 'ENTREGA' ? 'Entrega registrada' : 'Devolución registrada') + ' · saldo de ' + r.NOMBRE + ' ' + fmt(r.SALDO); });
+function encPagar(id) { cjEnviar('gsPENC_Pagar', { ID_ENCARGADO: id, FECHA: $v('encp-fec'), IMPORTE: cjNum($v('encp-imp')), ID_CAJA: $v('encp-caja'), DETALLE: $v('encp-det') }, function(r) { return 'Pago registrado · saldo ' + fmt(r.SALDO); }); }
+function encModalAnular(t, id) { cjModal('Anular ' + (t === 'PAGO' ? 'pago' : 'importe'), '<div class="al al-b mb3" style="font-size:12px">' + (t === 'PAGO' ? 'La plata vuelve a la caja y el saldo sube.' : 'Se saca de lo que le corresponde.') + ' No se borra nada.</div><div class="fg"><label class="fl">Motivo *</label><input id="enca-mot" class="fi"></div>', 'encAnular(\'' + t + '\',' + id + ')', '<i class="fas fa-ban"></i> Anular'); }
+async function encAnular(t, id) {
+  var b = $id('cj-btn'); if (b) b.disabled = true;
+  try { var r = await gsRun('gsPENC_Anular', t, id, ($v('enca-mot') || '').trim()); if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r2'); if (b) b.disabled = false; return; } toast('Anulado ✓', 'g'); if (typeof _mcDel === 'function') { _mcDel('movimientos_caja'); _mcDel('carga_gastos'); } closeModal(); encCargar(); } catch (e) { toast('Error: ' + (e.message || e), 'r2'); if (b) b.disabled = false; }
+}
+function encFirmas(n) { return '<div class="firmas"><div>Firma ' + cjEsc(n) + '</div><div>Vulcan Tread</div></div>'; }
+function encRecibo(idPago) {
+  var m = ENC_.d.MOVS.filter(function(x) { return x.TIPO === 'PAGO' && x.ID === idPago; })[0], e = encDe(m.ID_ENCARGADO);
+  pcImprimir('Recibo ' + e.NOMBRE, pcEncImp('RECIBO DE PAGO', 'N° ' + String(m.ID).padStart(6, '0'), fmtD(m.FECHA)) + '<table><tbody><tr><td>Recibe</td><td><b>' + cjEsc(e.NOMBRE) + '</b></td></tr><tr><td>Proveedor</td><td>' + cjEsc(e.PROVEEDOR) + '</td></tr><tr><td>Detalle</td><td>' + cjEsc(m.DETALLE) + '</td></tr><tr><td>Sale de</td><td>' + cjEsc(m.CAJA) + '</td></tr><tr class="tot"><td><b>Importe</b></td><td><b>' + fmt(m.IMPORTE) + '</b></td></tr></tbody></table>' + encFirmas(e.NOMBRE), false);
 }
 function encImprimir(id) {
-  var e = encDe(id), ms = ENC_.d.MOVS.filter(function(m) { return String(m.ID_CAJA) === String(id); }), f = function(v) { return Math.abs(v) > 0.005 ? fmt(v) : ''; }, d1 = $v('enc-desde'), d2 = $v('enc-hasta'), dm = function(x) { return x ? x.split('-').reverse().join('/') : ''; };
-  var fila = function(t, v) { return '<tr><td>' + t + '</td><td class="n">' + fmt(v) + '</td></tr>'; };
-  var h = pcEncImp('RENDICIÓN DE COMPRAS', e.NOMBRE, 'Del ' + dm(d1) + ' al ' + dm(d2)) +
-    '<table><tbody>' + fila('Tenía al comenzar', e.ANTES) + fila('Se le entregó', e.ENTREGADO) + fila('Compras con factura', -e.COMPRAS_F) + fila('Compras sin factura', -e.COMPRAS_X) + fila('Pagos a proveedores', -e.PAGOS) + fila('Gastos', -e.GASTOS) + fila('Devolvió', -e.DEVUELTO) + (Math.abs(e.OTROS) > 0.005 ? fila('Otros', e.OTROS) : '') +
-    '<tr class="tot"><td><b>Saldo · ' + encSaldoTxt(e.FIN) + '</b></td><td class="n"><b>' + fmt(e.FIN) + '</b></td></tr></tbody></table>' +
-    '<h2>Detalle</h2><table><thead><tr><th>Fecha</th><th>Qué es</th><th>Proveedor</th><th>Comprobante</th><th>Detalle</th><th class="n">Recibe</th><th class="n">Rinde o devuelve</th><th class="n">Saldo</th></tr></thead><tbody>' +
-    (ms.map(function(m) { return '<tr><td>' + fmtD(m.FECHA) + '</td><td>' + ENC_CL[m.CLASE] + (m.ANULADO ? ' (anulado)' : '') + '</td><td>' + cjEsc(m.PROVEEDOR) + '</td><td>' + cjEsc(m.COMPROBANTE) + '</td><td style="font-size:10px">' + cjEsc(m.CONCEPTO) + '</td><td class="n">' + f(m.ENTRA) + '</td><td class="n">' + f(m.SALE) + '</td><td class="n">' + fmt(m.SALDO) + '</td></tr>'; }).join('') || '<tr><td colspan="8">Sin movimientos</td></tr>') + '</tbody></table>' +
-    '<div style="display:flex;justify-content:space-around;margin-top:60px"><div style="border-top:1px solid #111;width:220px;text-align:center;padding-top:4px">Firma ' + cjEsc(e.NOMBRE) + '</div><div style="border-top:1px solid #111;width:220px;text-align:center;padding-top:4px">Recibió y controló</div></div>';
-  pcImprimir('Rendicion ' + e.NOMBRE, h, false);
+  var e = encDe(id);
+  pcImprimir('Cuenta ' + e.NOMBRE, pcEncImp('CUENTA CORRIENTE', e.NOMBRE, e.PROVEEDOR) + '<table><thead><tr><th>Fecha</th><th>Qué es</th><th>Detalle</th><th>Caja</th><th class="n">Le corresponde</th><th class="n">Pagado</th><th class="n">Saldo</th></tr></thead><tbody>' + (encMovs(id).filter(function(m) { return !m.ANULADO; }).map(function(m) { return '<tr><td>' + fmtD(m.FECHA) + '</td><td>' + (m.TIPO === 'PAGO' ? 'Pago' : 'Le corresponde') + '</td><td>' + cjEsc(m.DETALLE) + '</td><td>' + cjEsc(m.CAJA) + '</td><td class="n">' + (m.TIPO === 'CARGO' ? fmt(m.IMPORTE) : '') + '</td><td class="n">' + (m.TIPO === 'PAGO' ? fmt(m.IMPORTE) : '') + '</td><td class="n">' + fmt(m.SALDO) + '</td></tr>'; }).join('') || '<tr><td colspan="7">Sin movimientos</td></tr>') + '<tr class="tot"><td colspan="6"><b>Saldo a pagar</b></td><td class="n"><b>' + fmt(e.SALDO) + '</b></td></tr></tbody></table>', false);
 }
 
 // ── CAJA: saldos por caja/cuenta, movimientos del período, manuales, pases entre cajas y arqueo. Todo en el servidor (gsCAJA_*). ──
@@ -11613,8 +11681,7 @@ function cjGuardarArqueo() {
 }
 function cjRefrescar() { if ($id('page-encargados') && !$id('page-encargados').classList.contains('hidden')) encCargar(); else cjCargar(); }
 function cjModalAnular(id) {
-  var enP = $id('page-encargados') && !$id('page-encargados').classList.contains('hidden') && ENC_.d;
-  var m = (enP ? ENC_.d.MOVS.map(function(x) { return { ID_MOV_CAJA: x.ID_MOV_CAJA, CONCEPTO: x.CONCEPTO, CAJA: encDe(x.ID_CAJA).NOMBRE, IMPORTE: x.ENTRA || x.SALE, ORIGEN: 'TRANSFERENCIA_CAJA' }; }) : _CJ.MOVS).filter(function(x) { return String(x.ID_MOV_CAJA) === String(id); })[0]; if (!m) return;
+  var m = _CJ.MOVS.filter(function(x) { return String(x.ID_MOV_CAJA) === String(id); })[0]; if (!m) return;
   showModal('<div class="mh"><span class="mt">Anular movimiento</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2">' +
     '<div class="al al-b mb3" style="font-size:13px">' + cjEsc(m.CONCEPTO) + ' · ' + cjEsc(m.CAJA) + ' · <b>' + fmt(m.IMPORTE) + '</b>' + (m.ORIGEN === 'TRANSFERENCIA_CAJA' ? '<br>Se anulan las dos partes del pase.' : '') + '</div>' +
     '<div class="fg"><label class="fl">Motivo *</label><input id="cjn-mot" class="fi"></div></div>' +
@@ -12192,7 +12259,7 @@ function stGenPintar() {
     '<button class="btn ' + (STG_.vista === 'ART' ? 'btn-p' : 'btn-s') + '" onclick="STG_.vista=\'ART\';STG_.rubro=\'\';STG_.lim=150;if(STG_.est===\'MOV\')STG_.est=\'\';stGenPintar()">🚗 Cubiertas y artículos de venta</button></span>' +
     '<span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-sm btn-p" onclick="stgReporte()" title="Todo lo que hay en stock, con piezas, costo y valor (no depende de los filtros)">📄 Reporte de stock (PDF)</button>' +
     '<button class="btn btn-sm btn-s" onclick="stgReporteExcel()" title="El mismo reporte completo en Excel">📊 Reporte en Excel</button>' +
-    '<button class="btn btn-sm btn-p" onclick="stgContador()" title="El total es solo lo que se puede vender; materia prima y uso de la fábrica aparte">📒 Para el contador (PDF)</button><button class="btn btn-sm btn-s" onclick="stgContadorExcel()">📒 Para el contador (Excel)</button>' +
+    '<button class="btn btn-sm btn-p" onclick="stgContador()" title="El total es solo lo que se puede vender; materia prima y uso de la fábrica aparte">📒 Para el contador (PDF)</button><button class="btn btn-sm btn-s" onclick="stgContadorExcel()">📒 Para el contador (Excel)</button><button class="btn btn-sm btn-s" onclick="stgValAbrir()">☑ Qué va a stock valorizado</button>' +
     '<button class="btn btn-sm btn-s" onclick="stGenCargar()">↻ Actualizar</button></span></div>' +
     (STG_.vista === 'ART' ? '<div class="fbar" style="gap:6px;flex-wrap:wrap;align-items:center"><b style="font-size:12px">Sucursal:</b>' + ((STG_.d.MI_SUC && STG_.d.MI_SUC !== 'TODAS') ? '' : '<button class="btn btn-sm ' + (!STG_.suc ? 'btn-p' : 'btn-s') + '" onclick="STG_.suc=\'\';STG_.lim=150;stGenPintar()">Todas (por sucursal)</button>') + stgSucs().filter(function(s) { return !(STG_.d.MI_SUC && STG_.d.MI_SUC !== 'TODAS') || s.CODIGO === STG_.d.MI_SUC; }).map(function(s) { return '<button class="btn btn-sm ' + (STG_.suc === s.CODIGO ? 'btn-p' : 'btn-s') + '" onclick="STG_.suc=\'' + s.CODIGO + '\';STG_.lim=150;stGenPintar()">' + stgE(s.NOMBRE) + '</button>'; }).join('') + '</div>' : '') +
     '<div class="fbar" style="gap:8px;flex-wrap:wrap"><input id="stg-q" class="fi" style="max-width:280px" placeholder="Buscar por nombre o código…" value="' + stgE(STG_.q) + '" oninput="STG_.q=this.value;STG_.lim=150;stgTabla()"/>' +
@@ -12272,39 +12339,72 @@ function stgReporte() {
   pcImprimir((ins ? 'Stock insumos ' : 'Stock articulos ') + fechaISO(ahora), h, R.sucs.length > 1);
 }
 // 24/12/2026 (Anibal): stock valorizado para el contador. El total es SOLO lo que se puede vender; la materia prima y lo de uso de la fábrica van aparte, con su subtotal, y no suman.
-var STG_GRP = { 'CUBIERTAS Y LLANTAS': 1, 'VALVULAS Y CAMARAS': 1, 'BANDAS Y TACOS': 2, 'GOMAS Y COJINES': 2, 'PARCHES': 2, 'QUIMICOS Y PINTURAS': 2, 'TELAS Y FILMS': 2, 'INSUMOS DE REPARACION': 2 };
+var STG_GRP = { 'VALVULAS Y CAMARAS': 2, 'BANDAS Y TACOS': 2, 'GOMAS Y COJINES': 2, 'PARCHES': 2, 'QUIMICOS Y PINTURAS': 2, 'TELAS Y FILMS': 2, 'INSUMOS DE REPARACION': 2 };
 var STG_GRPN = { 1: 'Para vender', 2: 'Materia prima para recapar', 3: 'Uso de la fábrica' };
 function stgCtFilas() {
-  var L = [], pon = function(x, g) { if (!(x.STOCK > 0)) return; L.push({ G: g, RUBRO: String(x.RUBRO || 'SIN RUBRO'), COD: String(x.CODIGO || x.ID), NOM: String(x.NOMBRE || ''), ST: x.STOCK, UNI: String(x.UNIDAD || 'u'), COK: stgCok(x), COSTO: stgCok(x) ? x.COSTO : 0, VALOR: stgCok(x) ? (x.VALOR || 0) : 0 }); };
-  STG_.d.ARTICULOS.forEach(function(x) { pon(x, 1); });
-  STG_.d.INSUMOS.forEach(function(x) { pon(x, STG_GRP[String(x.RUBRO || '').toUpperCase()] || 3); });
+  var L = [], pon = function(x, g) { if (!(x.STOCK > 0)) return; L.push({ G: g, RUBRO: String(x.RUBRO || 'SIN RUBRO'), COD: String(x.CODIGO || x.ID), NOM: String(x.NOMBRE || ''), ST: x.STOCK, UNI: String(x.UNIDAD || 'u'), COK: stgCok(x), COSTO: stgCok(x) ? x.COSTO : 0, VALOR: stgCok(x) ? (x.VALOR || 0) : 0, FTE: String(x.COSTO_FUENTE || ''), RES: stgCok(x) && !!x.COSTO_FUENTE && !/costo inicial|inventario|estimad/i.test(String(x.COSTO_FUENTE)) }); };
+  // Manda el dato de la ficha: «Va a stock valorizado: SÍ / NO»
+  STG_.d.ARTICULOS.forEach(function(x) { pon(x, x.VALORIZA === 'NO' ? 3 : 1); });
+  STG_.d.INSUMOS.forEach(function(x) { pon(x, x.VALORIZA === 'SI' ? 1 : (STG_GRP[String(x.RUBRO || '').toUpperCase()] || 3)); });
   L.sort(function(a, b) { return a.G - b.G || a.RUBRO.localeCompare(b.RUBRO) || a.NOM.localeCompare(b.NOM, 'es', { numeric: true }); });
-  var T = { 1: 0, 2: 0, 3: 0 }, N = { 1: 0, 2: 0, 3: 0 }; L.forEach(function(f) { T[f.G] += f.VALOR; N[f.G]++; });
-  return { L: L, T: T, N: N, SIN: L.filter(function(f) { return !f.COK; }).length };
+  var T = { 1: 0, 2: 0, 3: 0 }, N = { 1: 0, 2: 0, 3: 0 }; var V = { 1: 0, 2: 0, 3: 0 }, M = { 1: 0, 2: 0, 3: 0 }; L.forEach(function(f) { T[f.G] += f.VALOR; N[f.G]++; if (f.RES) V[f.G] += f.VALOR; else M[f.G]++; });
+  return { L: L, T: T, N: N, V: V, M: M, SIN: L.filter(function(f) { return !f.COK; }).length };
 }
+// Qué va a stock valorizado: todo lo que tiene stock, artículo por artículo, y por rubro entero
+var STGV_ = { v: '', q: '' };
+function stgValAbrir() {
+  if (!STG_.d) { toast('Esperá que cargue el stock', 'r2'); return; } STGV_ = { v: '', q: '' };
+  showModal('<div class="mh"><span class="mt">Qué va a stock valorizado</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2"><div class="al al-b mb3" style="font-size:12px"><b>SÍ</b>: se vende y suma en el informe del contador. <b>NO</b>: es de la producción o de uso de la fábrica y no suma.</div>' +
+    '<div class="fbar" style="gap:8px;flex-wrap:wrap;margin-bottom:8px"><input id="stgv-q" class="fi" style="max-width:240px" placeholder="Buscar" oninput="STGV_.q=this.value;stgValPintar()"><select id="stgv-v" class="fs" style="max-width:150px" onchange="STGV_.v=this.value;stgValPintar()"><option value="">SÍ y NO</option><option value="SI">Los que van</option><option value="NO">Los que no van</option></select></div><div id="stgv-t" style="max-height:58vh;overflow:auto"></div></div><div class="mf"><button class="btn btn-p" onclick="closeModal()">Listo</button></div>', 'md-xl');
+  stgValPintar();
+}
+function stgValLista() {
+  var q = STGV_.q.trim().toUpperCase(), L = [];
+  [['ART', STG_.d.ARTICULOS], ['INS', STG_.d.INSUMOS]].forEach(function(p) { p[1].forEach(function(x) { if (x.STOCK > 0) L.push({ T: p[0], X: x, R: (p[0] === 'ART' ? 'Artículos · ' : 'Insumos · ') + (x.RUBRO || 'SIN RUBRO') }); }); });
+  return L.filter(function(f) { return (!STGV_.v || f.X.VALORIZA === STGV_.v) && (!q || (f.X.NOMBRE + ' ' + (f.X.CODIGO || f.X.ID) + ' ' + f.R).toUpperCase().indexOf(q) !== -1); }).sort(function(a, b) { return a.R.localeCompare(b.R) || a.X.NOMBRE.localeCompare(b.X.NOMBRE, 'es', { numeric: true }); });
+}
+function stgValPintar() {
+  var el = $id('stgv-t'); if (!el) return; var L = stgValLista(), rub = null, h = '', tot = stgCtFilas();
+  L.forEach(function(f, i) {
+    if (f.R !== rub) { rub = f.R; h += '<tr style="background:var(--surface2)"><td colspan="3" style="font-weight:700">' + stgE(rub) + '</td><td class="tr" style="white-space:nowrap"><button class="btn btn-xs btn-s" onclick="stgValRubro(' + i + ',\'SI\')">Todo SÍ</button> <button class="btn btn-xs btn-s" onclick="stgValRubro(' + i + ',\'NO\')">Todo NO</button></td></tr>'; }
+    h += '<tr><td class="mono" style="font-size:11px">' + stgE(f.X.CODIGO || f.X.ID) + '</td><td>' + stgE(f.X.NOMBRE) + '</td><td class="mono tr">' + stgN(f.X.STOCK) + ' ' + stgE(f.X.UNIDAD || 'u') + '</td><td class="tr"><select class="fs" style="width:78px;padding:4px" onchange="stgValCambiar(' + i + ',this.value)"><option value="SI">SÍ</option><option value="NO"' + (f.X.VALORIZA === 'NO' ? ' selected' : '') + '>NO</option></select></td></tr>';
+  });
+  STGV_.L = L; el.innerHTML = '<div style="font-size:13px;margin-bottom:6px">Stock valorizado: <b>' + stgP(tot.T[1]) + '</b> en ' + tot.N[1] + ' renglones</div><table style="font-size:12px"><thead><tr><th>Código</th><th>Artículo</th><th class="tr">Stock</th><th class="tr">Va</th></tr></thead><tbody>' + (h || '<tr><td colspan="4" class="tc tdim">Nada con ese filtro</td></tr>') + '</tbody></table>';
+}
+async function stgValGrabar(fs, v) {
+  try {
+    for (var i = 0; i < 2; i++) { var t = ['ART', 'INS'][i], l = fs.filter(function(f) { return f.T === t; }); if (!l.length) continue;
+      var r = await gsRun('gsST_Valorizado', t, l.map(function(f) { return f.X.ID; }), v); if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r2'); stgValPintar(); return; } l.forEach(function(f) { f.X.VALORIZA = v; }); }
+    if (typeof _mcDel === 'function') { _mcDel('bd_articulos'); _mcDel('m_insumos'); } toast('Guardado ✓', 'g');
+  } catch (e) { toast('Error: ' + (e.message || e), 'r2'); }
+  stgValPintar();
+}
+function stgValCambiar(i, v) { stgValGrabar([STGV_.L[i]], v); }
+function stgValRubro(i, v) { var r = STGV_.L[i].R; stgValGrabar(STGV_.L.filter(function(f) { return f.R === r; }), v); }
 function stgContador() {
   if (!STG_.d) { toast('Esperá que cargue el stock', 'r2'); return; }
   var R = stgCtFilas(), ahora = new Date(), hoy = fmtD(ahora) + ' ' + ahora.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
   if (!R.L.length) { toast('No hay nada en stock', 'r2'); return; }
   var h = pcEncImp('Stock valorizado para el contador', hoy, 'Costo sin IVA');
-  h += '<table class="det"><thead><tr><th>Grupo</th><th class="n" style="width:14%">Renglones</th><th class="n" style="width:22%">Valor</th></tr></thead><tbody><tr class="tot"><td><b>STOCK VALORIZADO: lo que se puede vender</b></td><td class="n"><b>' + R.N[1] + '</b></td><td class="n"><b>' + stgP(R.T[1]) + '</b></td></tr>' +
-    [2, 3].map(function(g) { return '<tr><td>' + STG_GRPN[g] + ' (aparte, no suma)</td><td class="n">' + R.N[g] + '</td><td class="n">' + stgP(R.T[g]) + '</td></tr>'; }).join('') + '</tbody></table>';
+  // 24/12/2026: el costo con lista o factura va separado del que se cargó en el inventario inicial sin comprobante
+  var fg = function(g, t, neg) { var o = neg ? '<b>' : '', c = neg ? '</b>' : ''; return '<tr' + (neg ? ' class="tot"' : '') + '><td>' + o + t + c + '</td><td class="n">' + o + R.N[g] + c + '</td><td class="n">' + stgP(R.V[g]) + '</td><td class="n">' + stgP(R.T[g] - R.V[g]) + ' (' + R.M[g] + ')</td><td class="n">' + o + stgP(R.T[g]) + c + '</td></tr>'; };
+  h += '<table class="det"><thead><tr><th>Grupo</th><th class="n" style="width:10%">Renglones</th><th class="n" style="width:18%">Costo con lista, factura o receta</th><th class="n" style="width:21%">Costo estimado, sin factura ni lista</th><th class="n" style="width:16%">Valor</th></tr></thead><tbody>' + fg(1, 'STOCK VALORIZADO: lo que se puede vender', true) + fg(2, STG_GRPN[2] + ' (aparte, no suma)') + fg(3, STG_GRPN[3] + ' (aparte, no suma)') + '</tbody></table>';
   [1, 2, 3].forEach(function(g) {
     var l = R.L.filter(function(f) { return f.G === g; }), rub = null, sv = 0, n = 0; if (!l.length) return;
-    var cierre = function() { return rub === null ? '' : '<tr class="tot"><td colspan="4">Subtotal ' + stgE(rub) + ' · ' + n + ' renglones</td><td class="n"><b>' + stgP(sv) + '</b></td></tr>'; };
-    h += '<h2>' + STG_GRPN[g] + (g === 1 ? '' : ' (aparte, no suma)') + '</h2><table class="det"><thead><tr><th style="width:15%">Código</th><th>Artículo</th><th class="n" style="width:13%">Stock</th><th class="n" style="width:14%">Costo u.</th><th class="n" style="width:15%">Valor</th></tr></thead><tbody>';
-    l.forEach(function(f) { if (f.RUBRO !== rub) { h += cierre(); rub = f.RUBRO; sv = 0; n = 0; h += '<tr><td colspan="5" style="background:#e5e7eb;font-weight:700">' + stgE(rub) + '</td></tr>'; } sv += f.VALOR; n++;
-      h += '<tr><td style="font-family:monospace">' + stgE(f.COD) + '</td><td>' + stgE(f.NOM) + '</td><td class="n">' + stgN(f.ST) + ' ' + stgE(f.UNI) + '</td>' + (f.COK ? '<td class="n">' + stgP(f.COSTO) + '</td><td class="n">' + stgP(f.VALOR) + '</td>' : '<td class="n" colspan="2">sin costo controlado</td>') + '</tr>'; });
-    h += cierre() + '<tr class="tot"><td colspan="4"><b>Total ' + STG_GRPN[g].toLowerCase() + '</b></td><td class="n"><b>' + stgP(R.T[g]) + '</b></td></tr></tbody></table>';
+    var cierre = function() { return rub === null ? '' : '<tr class="tot"><td colspan="5">Subtotal ' + stgE(rub) + ' · ' + n + ' renglones</td><td class="n"><b>' + stgP(sv) + '</b></td></tr>'; };
+    h += '<h2>' + STG_GRPN[g] + (g === 1 ? '' : ' (aparte, no suma)') + '</h2><table class="det"><thead><tr><th style="width:13%">Código</th><th>Artículo</th><th class="n" style="width:9%">Stock</th><th class="n" style="width:12%">Costo u.</th><th style="width:20%">De dónde sale el costo</th><th class="n" style="width:12%">Valor</th></tr></thead><tbody>';
+    l.forEach(function(f) { if (f.RUBRO !== rub) { h += cierre(); rub = f.RUBRO; sv = 0; n = 0; h += '<tr><td colspan="6" style="background:#e5e7eb;font-weight:700">' + stgE(rub) + '</td></tr>'; } sv += f.VALOR; n++;
+      h += '<tr><td style="font-family:monospace">' + stgE(f.COD) + '</td><td>' + stgE(f.NOM) + '</td><td class="n">' + stgN(f.ST) + ' ' + stgE(f.UNI) + '</td>' + (f.COK ? '<td class="n">' + stgP(f.COSTO) + '</td><td style="font-size:9px">' + (f.RES ? stgE(f.FTE) : '<b>ESTIMADO</b>, sin factura ni lista') + '</td><td class="n">' + stgP(f.VALOR) + '</td>' : '<td class="n" colspan="3">sin costo controlado</td>') + '</tr>'; });
+    h += cierre() + '<tr class="tot"><td colspan="5"><b>Total ' + STG_GRPN[g].toLowerCase() + '</b></td><td class="n"><b>' + stgP(R.T[g]) + '</b></td></tr></tbody></table>';
   });
-  h += '<div class="nota">Stock y costos del sistema al ' + hoy + ', todas las sucursales. El total es solo lo que se puede vender.' + (R.SIN ? ' ' + R.SIN + ' renglones sin costo controlado no se valorizan.' : '') + '</div>';
+  h += '<div class="nota">Stock y costos del sistema al ' + hoy + ', todas las sucursales. El total es solo lo que en su ficha dice «Va a stock valorizado: SÍ».' + (R.SIN ? ' ' + R.SIN + ' renglones sin costo controlado no se valorizan.' : '') + '</div>';
   pcImprimir('Stock valorizado contador ' + fechaISO(ahora), h);
 }
 function stgContadorExcel() {
   if (!STG_.d || typeof XLSX === 'undefined') { toast('No se pudo armar el Excel', 'r2'); return; }
   var R = stgCtFilas(), wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Stock valorizado para el contador · ' + fmtD(new Date()) + ' · costo sin IVA'], ['Grupo', 'Renglones', 'Valor'], ['STOCK VALORIZADO: lo que se puede vender', R.N[1], R.T[1]], [STG_GRPN[2] + ' (aparte, no suma)', R.N[2], R.T[2]], [STG_GRPN[3] + ' (aparte, no suma)', R.N[3], R.T[3]]]), 'Resumen');
-  [1, 2, 3].forEach(function(g) { XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Rubro', 'Código', 'Artículo', 'Stock', 'Unidad', 'Costo u.', 'Valor']].concat(R.L.filter(function(f) { return f.G === g; }).map(function(f) { return [f.RUBRO, f.COD, f.NOM, f.ST, f.UNI, f.COK ? f.COSTO : 'sin costo controlado', f.COK ? f.VALOR : '']; })).concat([['TOTAL', '', '', '', '', '', R.T[g]]])), STG_GRPN[g].substring(0, 30)); });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Stock valorizado para el contador · ' + fmtD(new Date()) + ' · costo sin IVA'], ['Grupo', 'Renglones', 'Costo con lista, factura o receta', 'Costo estimado, sin factura ni lista', 'Valor'], ['STOCK VALORIZADO: lo que se puede vender', R.N[1], R.V[1], R.T[1] - R.V[1], R.T[1]], [STG_GRPN[2] + ' (aparte, no suma)', R.N[2], R.V[2], R.T[2] - R.V[2], R.T[2]], [STG_GRPN[3] + ' (aparte, no suma)', R.N[3], R.V[3], R.T[3] - R.V[3], R.T[3]]]), 'Resumen');
+  [1, 2, 3].forEach(function(g) { XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Rubro', 'Código', 'Artículo', 'Stock', 'Unidad', 'Costo u.', 'Valor', 'De dónde sale el costo']].concat(R.L.filter(function(f) { return f.G === g; }).map(function(f) { return [f.RUBRO, f.COD, f.NOM, f.ST, f.UNI, f.COK ? f.COSTO : 'sin costo controlado', f.COK ? f.VALOR : '', f.RES ? f.FTE : 'ESTIMADO, sin factura ni lista']; })).concat([['TOTAL', '', '', '', '', '', R.T[g]]])), STG_GRPN[g].substring(0, 30)); });
   XLSX.writeFile(wb, 'Stock_valorizado_contador_' + fechaISO(new Date()) + '.xlsx');
 }
 function stgReporteExcel() {
@@ -13187,9 +13287,9 @@ var ABM_CONFIGS = {
     labels: ['ID', 'Descripción', 'Estado']
   },
   'abm-localidades': {
-    title: 'Localidades', icon: '', store: 'localidades', key: 'ID_LOCALIDAD',
-    cols: ['ID_LOCALIDAD', 'NOMBRE_LOCALIDAD', 'PROVINCIA'],
-    labels: ['ID', 'Localidad', 'Provincia']
+    title: 'Localidades', icon: '', store: 'localidades', key: 'ID_LOC',
+    cols: ['ID_LOC', 'NOMBRE_LOC', 'DEPARTAMENTO', 'PROVINCIA'],
+    labels: ['Código', 'Localidad', 'Departamento', 'Provincia']
   },
   'abm-unidades-medida': { title:'Unidades de Medida', icon:'📐', store:'m_unidades_medida', key:'ID_UNIDAD', cols:['ID_UNIDAD','NOMBRE','ABREV'], labels:['ID','Nombre','Abreviatura'], isNumericKey:true },
   'abm-financieras': { title:'Financieras', icon:'', store:'m_financieras', key:'ID_FINANCIERA', cols:['ID_FINANCIERA','NOMBRE','TASA_DESCUENTO','CONTACTO','TELEFONO'], labels:['ID','Nombre','Tasa%','Contacto','Telefono'], isNumericKey:true },
@@ -13345,7 +13445,7 @@ async function renderABM(page) {
 
   // Estado (11/12/2026): por defecto solo los activos
   var _estSel = $id('abm-est-' + page), estF = _estSel ? _estSel.value : 'ACT';
-  var _inact = function(d) { return d.ACTIVO === 0 || d.ACTIVO === '0' || d.ESTADO === 'INACTIVO'; };
+  var _inact = function(d) { return d.ACTIVO === 0 || d.ACTIVO === '0' || d.ESTADO === 'INACTIVO' || d.ESTADO === 'INACTIVA'; };
   if (estF === 'ACT') data = data.filter(function(d) { return !_inact(d); }); else if (estF === 'INA') data = data.filter(_inact);
 
   // Paginacion
@@ -13361,11 +13461,11 @@ async function renderABM(page) {
     tbody = '<tr><td colspan="' + (cfg.cols.length + 1) + '" class="tc tdim" style="padding:24px">Sin registros. Clic en "+ Nuevo" para agregar.</td></tr>';
   } else {
     pag.forEach(function(d) {
-      var anulado = d.ACTIVO === 0 || d.ACTIVO === '0' || d.ESTADO === 'INACTIVO';
+      var anulado = d.ACTIVO === 0 || d.ACTIVO === '0' || d.ESTADO === 'INACTIVO' || d.ESTADO === 'INACTIVA';
       tbody += '<tr' + (anulado?' style="opacity:0.5"':'') + '>';
       cfg.cols.forEach(function(col) {
         var val = d[col] != null ? d[col] : '—';
-        var isPrice = col.indexOf('PRECIO')!==-1 || col.indexOf('SUELDO')!==-1 || col.indexOf('TASA')!==-1;
+        var isPrice = col.indexOf('PRECIO')!==-1 || col.indexOf('SUELDO')!==-1; if (col.indexOf('TASA') !== -1 && val !== '—') val = String(val).replace('.', ',') + ' %';
         tbody += '<td style="font-size:12px">' + (isPrice && typeof val === 'number' ? fmt(val) : val) + '</td>';
       });
       var keyVal = d[cfg.key];
@@ -13459,8 +13559,8 @@ async function modalABM(page, keyVal) {
       var condSel = $id('abm-cond-iva');
       if (condSel && Array.isArray(conds) && conds.length > 0) {
         var defaultId = (page === 'abm-clientes') ? 3 : 1;
-        var current = (d && d.ID_CONDICION_IVA) ? d.ID_CONDICION_IVA : defaultId;
-        condSel.innerHTML = '';
+        var current = d ? (d.ID_CONDICION_IVA || '') : defaultId;
+        condSel.innerHTML = current ? '' : '<option value="">— sin definir: falta cargarla —</option>';
         conds.forEach(function(c) {
           var o = document.createElement('option');
           o.value = c.ID_CONDICION_IVA;
@@ -13602,7 +13702,7 @@ function buildABMForm(page, d) {
   }
   if (page === 'abm-localidades') {
     return '<div class="fg"><label class="fl">Localidad *</label>' +
-      '<input id="abm-nom" class="fi" value="' + v('NOMBRE_LOCALIDAD') + '" placeholder="Ej: Salta Capital"/></div>' +
+      '<input id="abm-nom" class="fi" value="' + v('NOMBRE_LOC') + '" placeholder="Ej: Salta Capital"/></div>' +
       '<div class="fg"><label class="fl">Provincia</label>' +
       '<input id="abm-prov" class="fi" value="' + v('PROVINCIA') + '" placeholder="Ej: Salta"/></div>';
   }
@@ -13649,7 +13749,7 @@ async function saveABM() {
         MAIL:              $v('abm-mail').trim(),
         DIRECCION:         $v('abm-dir').trim(),
         CUIT:              $v('abm-cuit').trim(),
-        ID_CONDICION_IVA:  parseInt($v('abm-cond-iva'))||1,
+        ID_CONDICION_IVA:  parseInt($v('abm-cond-iva'))||'',
         BANCO:             $v('abm-banco').trim(),
         CBU:               $v('abm-cbu').trim(),
         CONDICION_PAGO:    $v('abm-cond-pago').trim(),
@@ -13675,7 +13775,7 @@ async function saveABM() {
         DIRECCION:        $v('abm-dir').trim(),
         LOCALIDAD:        $v('abm-loc').trim(),
         CUIT_DNI:         $v('abm-cuit').trim(),
-        ID_CONDICION_IVA: parseInt($v('abm-cond-iva'))||3,
+        ID_CONDICION_IVA: parseInt($v('abm-cond-iva'))||'',
         CONDICION_PAGO:   $v('abm-cli-pago').trim(),
         FCE:              ($id('abm-fce') && $id('abm-fce').checked) ? 1 : 0,
         OBSERVACIONES:    ($id('abm-obs')||{}).value||'',
@@ -13741,13 +13841,13 @@ async function saveABM() {
     else if (page === 'abm-cajas') {
       if (!$v('abm-nom').trim()) { toast('Ingresar descripción de caja','r2'); return; }
       var idCaja = d ? d.ID_CAJA : (await nextId('cajas','ID_CAJA'));
-      rec = {ID_CAJA:idCaja, CAJA_DESC:$v('abm-nom').trim().toUpperCase(), SALDO_INICIAL:$vf('abm-saldo'), ESTADO:$v('abm-estado')||'ACTIVA', TIPO:$v('abm-tipo-caja')||(d && d.TIPO)||'CAJA', SUCURSAL:(d && d.SUCURSAL)||'', RESPONSABLE:(d && d.RESPONSABLE)||''};
+      rec = {ID_CAJA:idCaja, CAJA_DESC:(d && $v('abm-nom').trim() === d.CAJA_DESC) ? d.CAJA_DESC : $v('abm-nom').trim().toUpperCase(), SALDO_INICIAL:$vf('abm-saldo'), ESTADO:$v('abm-estado')||'ACTIVA', TIPO:$v('abm-tipo-caja')||(d && d.TIPO)||'CAJA', SUCURSAL:(d && d.SUCURSAL)||'', RESPONSABLE:(d && d.RESPONSABLE)||''};
       await ADB.put('cajas', rec);
     }
     else if (page === 'abm-localidades') {
       if (!$v('abm-nom').trim()) { toast('Ingresar localidad','r2'); return; }
-      var idLoc = d ? d.ID_LOCALIDAD : (await nextId('localidades','ID_LOCALIDAD'));
-      rec = {ID_LOCALIDAD:idLoc, NOMBRE_LOCALIDAD:$v('abm-nom').trim(), PROVINCIA:$v('abm-prov').trim(), ACTIVO:1};
+      var idLoc = d ? d.ID_LOC : (await nextId('localidades','ID_LOC'));
+      rec = {ID_LOC:idLoc, NOMBRE_LOC:$v('abm-nom').trim(), PROVINCIA:$v('abm-prov').trim(), ACTIVO:1};
       await ADB.put('localidades', rec);
     }
     else if (page === 'abm-unidades-medida') {
@@ -13773,7 +13873,7 @@ async function saveABM() {
     }
     else if (page === 'abm-empleados') {
       if (!$v('abm-ape').trim()||!$v('abm-nom').trim()) { toast('Ingresar apellido y nombre','r2'); return; }
-      var re2 = {APELLIDO:$v('abm-ape').trim().toUpperCase(), NOMBRE:$v('abm-nom').trim().toUpperCase(), PUESTO:$v('abm-puesto').trim().toUpperCase(), CUIL:$v('abm-cuil').trim(), FECHA_INGRESO:$v('abm-fing'), SUELDO_BASICO:$vf('abm-sueldo'), ACTIVO:1};
+      var re2 = {APELLIDO:$v('abm-ape').trim().toUpperCase(), NOMBRE:$v('abm-nom').trim().toUpperCase(), PUESTO:$v('abm-puesto').trim().toUpperCase(), CUIL:$v('abm-cuil').trim(), FECHA_INGRESO:$v('abm-fing'), SUELDO_BASICO:$v('abm-sueldo')===''||(d&&(d.SUELDO_BASICO===''||d.SUELDO_BASICO==null)&&!$vf('abm-sueldo'))?'':$vf('abm-sueldo'), ACTIVO:1};
       if (d && d.ID_EMPLEADO) re2.ID_EMPLEADO = d.ID_EMPLEADO;
       if (isGsMode()) { var xe = await gsRun('gsSaveEmpleado',re2); if (!xe||xe.ok===false){toast('Error al guardar','r2');return;} }
       else { if (!re2.ID_EMPLEADO) re2.ID_EMPLEADO = Date.now(); await ADB.put('m_empleados',re2); }
@@ -13799,7 +13899,7 @@ async function delABM(page, keyVal) {
     var key = cfg.isNumericKey ? parseInt(keyVal) : keyVal;
     var rec = await ADB.get(cfg.store, key);
     if (!rec) { toast('Registro no encontrado', 'r2'); return; }
-    rec.ACTIVO = 0;
+    rec.ACTIVO = 0; if (cfg.store === 'cajas') rec.ESTADO = 'INACTIVA'; // las cajas se dan de baja por su estado
     if (isGsMode()) {
       var res = await gsRun('gsPut', cfg.store, rec);
       if (res && res.ok === false) {
@@ -14075,7 +14175,8 @@ async function renderABMArticulos() {
   '<option value="0"'+(parseFloat(v('IVA_ALICUOTA',21))===0?' selected':'')+'>0% — Exento</option>' +
   '</select></div>' +
   '<div class="fg"><label class="fl">Stock</label>' +
-  '<input id="art-stock" class="fi" type="number" min="0" value="'+v('STOCK',0)+'"/></div>' +
+  '<input id="art-stock" class="fi" readonly style="background:var(--surface2)" title="El stock cambia solo con remito, venta o conteo" value="'+v('STOCK',0)+'"/><div class="tdim" style="font-size:11px">Cambia solo con remito, venta o conteo.</div></div>' +
+  '<div class="fg"><label class="fl">Va a stock valorizado (contable) *</label><select id="art-val" class="fs"><option value="SI">SÍ — se vende, entra al balance</option><option value="NO"'+(v('STOCK_VALORIZADO','SI')==='NO'?' selected':'')+'>NO — es de la producción o de uso de la fábrica</option></select></div>' +
   '</div>' +
   '<div style="background:#fef2f2;padding:10px;border-radius:8px;margin-bottom:12px">' +
   '<div style="font-size:10px;color:var(--danger);font-weight:600;letter-spacing:1px;margin-bottom:8px">PRECIO COSTO</div>' +
@@ -14190,8 +14291,8 @@ async function guardarArticulo() {
       ID_MEDIDA:      $id('art-medida') ? $id('art-medida').value : '',
       PRECIO_COSTO:   parseFloat($id('art-pcosto') ? $id('art-pcosto').value : 0) || 0,
       PRECIO_VENTA:   parseFloat($id('art-pventa') ? $id('art-pventa').value : 0) || 0,
-      STOCK:          parseInt($id('art-stock') ? $id('art-stock').value : 0) || 0,
-      IVA_ALICUOTA:   parseFloat($id('art-iva') ? $id('art-iva').value : 21) || 21
+      IVA_ALICUOTA:   parseFloat($id('art-iva') ? $id('art-iva').value : 21) || 21,
+      STOCK_VALORIZADO: $v('art-val') === 'NO' ? 'NO' : 'SI'
     };
     await ADB.put('bd_articulos', art);
     toast((_artEditId !== null ? 'Artículo actualizado' : 'Artículo guardado') + ' ✓', 'g'); window._artVista = 'LISTA';
@@ -14271,9 +14372,7 @@ async function renderListasPrecios() {
           '<td class="mono">' + (l.FECHA_VIGENCIA||'--') + '</td>' +
           '<td><span class="badge ' + bc + '">' + (l.ESTADO||'--') + '</span></td>' +
           '<td style="white-space:nowrap">' +
-          '<button class="btn btn-sm btn-warning" onclick="lpEditarEnc(\'' + l.ID_LISTA + '\')"><i class="fas fa-edit"></i></button> ' +
-          '<button class="btn btn-sm btn-info" onclick="lpSelectLista(\'' + l.ID_LISTA + '\')"><i class="fas fa-list-ul"></i></button> ' +
-          '<button class="btn btn-sm btn-danger" onclick="lpEliminarLista(\'' + l.ID_LISTA + '\')"><i class="fas fa-trash-alt"></i></button>' +
+          '<button class="btn btn-sm btn-info" onclick="lpSelectLista(\'' + l.ID_LISTA + '\')" title="Ver los precios"><i class="fas fa-list-ul"></i> Ver</button>' +
           '</td></tr>';
       }).join('');
 
@@ -14281,22 +14380,11 @@ async function renderListasPrecios() {
     '<div class="page-hdr"><div><div class="page-title"><i class="fas fa-file-invoice-dollar" style="color:var(--purple)"></i> Listas de Precios</div>' +
     '<div class="page-sub">' + _lpListas.length + ' listas · ' + _lpAllArts.length + ' artículos</div></div>' +
     '<div class="flex gap2">' +
-    '<button class="btn btn-excel btn-sm" onclick="lpDescargarPlantilla()"><i class="fas fa-download"></i> Plantilla Excel</button> ' +
-    '<button class="btn btn-info btn-sm" onclick="lpModalImportarExcel()"><i class="fas fa-file-upload"></i> Importar desde Excel</button> ' +
     '<button class="btn btn-s btn-sm" onclick="renderListasPrecios()"><i class="fas fa-sync-alt"></i> Actualizar</button>' +
     '</div></div>' +
     '<div class="content"><div class="g2">' +
     '<div>' +
-    '<div class="card mb4"><div class="card-hd"><span class="card-title" id="lp-form-title">Nueva Lista</span></div><div class="card-body">' +
-    '<div class="fg mb3"><label class="fl">Nombre *</label><input id="lp-nombre" class="fi" placeholder="Ej: Lista Mayo 2026"/></div>' +
-    '<div class="fr mb3">' +
-    '<div class="fg"><label class="fl">Fecha de Vigencia</label><input id="lp-vigencia" class="fi" type="date" value="' + fechaISO(new Date()) + '"/></div>' +
-    '<div class="fg"><label class="fl">Estado</label><select id="lp-estado" class="fs"><option value="VIGENTE">VIGENTE</option><option value="VENCIDA">VENCIDA</option></select></div>' +
-    '</div>' +
-    '<div style="display:flex;gap:8px">' +
-    '<button class="btn btn-p" style="flex:1;justify-content:center" onclick="lpGuardarEnc()"><i class="fas fa-save"></i> Guardar</button>' +
-    '<button class="btn btn-s" onclick="lpLimpiarForm()"><i class="fas fa-times"></i></button>' +
-    '</div></div></div>' +
+    '<div class="al al-b mb3">Listas del sistema anterior: se guardan solo para consultar. Los precios vigentes se cambian en <b>Precios › Lista de precios › Versiones</b>.</div>' +
     '<div class="card"><div class="card-hd"><span class="card-title">Listas</span>' +
     '<span class="badge b-blue">' + _lpListas.length + '</span></div>' +
     '<div class="tw"><table><thead><tr><th>Nombre</th><th>Vigencia</th><th>Estado</th><th></th></tr></thead>' +
@@ -14379,30 +14467,18 @@ function lpRenderDetPanel() {
     return '<tr>' +
       '<td class="mono">' + cod + '</td>' +
       '<td>' + nombre + '</td>' +
-      '<td><input type="number" step="0.01" min="0" value="' + (parseFloat(d.PRECIO_UNITARIO)||0) + '" style="width:100%;padding:4px 6px" onchange="lpEditPrecio(' + idx + ',this.value)"/></td>' +
-      '<td><button class="btn btn-xs btn-d" onclick="lpEliminarDetalle(' + idx + ')"><i class="fas fa-trash-alt"></i></button></td>' +
+      '<td class="mono tr">' + fmt(parseFloat(d.PRECIO_UNITARIO)||0) + '</td>' +
       '</tr>';
   }).join('');
 
   el.innerHTML =
     '<div class="card">' +
     '<div class="card-hd"><span class="card-title">Precios: ' + (l ? l.NOMBRE_LISTA : '--') + '</span>' +
-    '<button class="btn btn-sm btn-g" onclick="lpGuardarDetalles()"><i class="fas fa-save"></i> Guardar (' + _lpDetBuffer.length + ')</button>' +
+    '<span class="badge b-blue">' + _lpDetBuffer.length + '</span>' +
     '</div>' +
     '<div class="card-body">' +
-    '<div style="background:var(--accent-light);padding:12px;margin-bottom:14px;border-radius:8px">' +
-    '<div class="fg mb2"><label class="fl">Buscar artículo</label>' +
-    '<input id="lp-search-inp" class="fi" placeholder="Escribir..." oninput="lpSearchInput()" onblur="lpSearchBlur()"/>' +
-    '<div id="lp-search-drop" style="display:none;background:#fff;border:1px solid #ccc;max-height:260px;overflow:auto"></div>' +
-    '</div>' +
-    '<div class="fr mb2">' +
-    '<div class="fg"><label class="fl">Seleccionado</label><input id="lp-sel-nombre" class="fi" readonly/></div>' +
-    '<div class="fg"><label class="fl">Precio ($)</label><input id="lp-det-precio" class="fi" type="number" step="0.01"/></div>' +
-    '</div>' +
-    '<button class="btn btn-p" style="width:100%" onclick="lpAgregarDetalle()"><i class="fas fa-plus"></i> Agregar</button>' +
-    '</div>' +
-    '<div class="tw"><table><thead><tr><th>Código</th><th>Artículo</th><th>Precio</th><th></th></tr></thead>' +
-    '<tbody>' + (filas || '<tr><td colspan="4" class="tc tdim">Sin items.</td></tr>') + '</tbody></table></div>' +
+    '<div class="tw"><table><thead><tr><th>Código</th><th>Artículo</th><th class="tr">Precio</th></tr></thead>' +
+    '<tbody>' + (filas || '<tr><td colspan="3" class="tc tdim">Sin items.</td></tr>') + '</tbody></table></div>' +
     '</div></div>';
 }
 
@@ -14799,13 +14875,14 @@ function insForm(id) {
     '<div class="fr"><div class="fg"><label class="fl">Código</label><input id="insf-cod" class="fi" value="' + insEsc(v('ID_INSUMO')) + '"' + (x ? ' readonly style="background:var(--surface2)"' : ' placeholder="Vacío = se genera solo"') + '/></div>' +
     '<div class="fg"><label class="fl">Rubro *</label><select id="insf-rubro" class="fs" data-filtro data-agregar data-agregar-fn="insRubroRapido">' + rub + '</select></div></div>' +
     '<div class="fr"><div class="fg"><label class="fl">Unidad en que se usa *</label><select id="insf-uni" class="fs">' + uni + '</select></div>' +
-    '<div class="fg"><label class="fl">Stock mínimo (aviso)</label><input id="insf-min" class="fi" type="number" min="0" step="0.01" value="' + v('STOCK_MINIMO', '') + '"/></div></div>' +
+    '<div class="fg"><label class="fl">Stock mínimo (aviso)</label><input id="insf-min" class="fi" type="number" min="0" step="any" value="' + v('STOCK_MINIMO', '') + '"/></div></div>' +
     '<div class="card" style="padding:10px;margin:6px 0;background:var(--surface2)"><div class="fl" style="margin-bottom:6px">Cómo se compra</div>' +
     '<div class="fr"><div class="fg"><label class="fl">Viene en</label><input id="insf-pres" class="fi" value="' + insEsc(v('PRESENTACION')) + '" placeholder="Ej: caja, bidón, rollo, bolsa"/></div>' +
-    '<div class="fg"><label class="fl">Trae (cantidad)</label><input id="insf-cant" class="fi" type="number" min="0" step="0.001" value="' + v('CANT_PRESENTACION', 1) + '"/></div>' +
+    '<div class="fg"><label class="fl">Trae (cantidad)</label><input id="insf-cant" class="fi" type="number" min="0" step="any" value="' + v('CANT_PRESENTACION', 1) + '"/></div>' +
     '<div class="fg"><label class="fl">Precio de lo que viene ($, sin IVA)</label><input id="insf-pp" class="fi" type="number" min="0" step="0.01" value="' + v('PRECIO_PRESENTACION', '') + '"/></div></div>' +
     '<div id="insf-pu" class="tdim" style="font-size:12px"></div></div>' +
     '<div class="fr"><div class="fg"><label class="fl">Proveedor habitual</label><select id="insf-prov" class="fs">' + prov + '</select></div>' +
+    '<div class="fg"><label class="fl">Va a stock valorizado (contable) *</label><select id="insf-val" class="fs"><option value="NO">NO — producción o fábrica</option><option value="SI"' + (v('STOCK_VALORIZADO') === 'SI' ? ' selected' : '') + '>SÍ — se vende</option></select></div>' +
     '<div class="fg" id="insf-usos-wrap"><label class="fl">Usos máximos (herramental)</label><input id="insf-usos" class="fi" type="number" min="0" step="1" value="' + v('MAX_USOS', '') + '" placeholder="Ej: 3"/></div></div>' +
     '<div class="fg" id="insf-art-wrap"><label class="fl">Artículo de venta (N°) — con este se le factura al cliente (parches)</label><input id="insf-art" class="fi" type="number" min="0" step="1" value="' + v('REF_ARTICULO', '') + '" placeholder="Ej: 250"/><div class="tdim" style="font-size:12px">' + (x && x.REF_NOMBRE ? 'Ahora: ' + insEsc(x.REF_NOMBRE) : 'Sin artículo de venta') + '</div></div>' +
     '<div class="fg"><label class="fl">Observaciones</label><input id="insf-obs" class="fi" value="' + insEsc(v('OBSERVACIONES')) + '"/></div>' +
@@ -14823,7 +14900,7 @@ function insForm(id) {
     var b = this;
     var rec = { _nuevo: !x, ID_INSUMO: $v('insf-cod').trim(), NOMBRE_INSUMO: $v('insf-nom').trim(), RUBRO: $v('insf-rubro'), UNIDAD_MEDIDA: $v('insf-uni'),
       STOCK_MINIMO: $v('insf-min'), PRESENTACION: $v('insf-pres').trim(), CANT_PRESENTACION: $v('insf-cant'), PRECIO_PRESENTACION: $v('insf-pp'),
-      PRECIO_UNITARIO: x ? x.PRECIO_UNITARIO : 0, ID_PROVEEDOR: $v('insf-prov'), MAX_USOS: $v('insf-usos'), REF_ARTICULO: $v('insf-art'), OBSERVACIONES: $v('insf-obs').trim() };
+      PRECIO_UNITARIO: x ? x.PRECIO_UNITARIO : 0, ID_PROVEEDOR: $v('insf-prov'), MAX_USOS: $v('insf-usos'), REF_ARTICULO: $v('insf-art'), STOCK_VALORIZADO: $v('insf-val'), OBSERVACIONES: $v('insf-obs').trim() };
     if (!rec.NOMBRE_INSUMO) { toast('Falta el nombre', 'r2'); return; }
     if (!rec.UNIDAD_MEDIDA) { toast('Elegí la unidad', 'r2'); return; }
     b.disabled = true;
@@ -18062,7 +18139,7 @@ async function pcPsCalc() {
         '<td class="tr mono">' + f3(x.CANT) + ' ' + u + '</td><td class="tr mono"><b>' + f3(x.RETIRAR) + ' ' + u + '</b></td>' +
         '<td class="tr mono">' + (ya ? f3(ya) + ' ' + u : '—') + (x.MOVS.length ? '<div class="tdim" style="font-size:10px">' + x.MOVS.map(function(m) { return f3(m.CANT) + ' · ' + pcEsc(m.OPERARIO); }).join('<br>') + '</div>' : '') + '</td>' +
         '<td class="tr mono" style="color:' + (falta > 0 ? 'var(--danger)' : 'var(--success)') + '">' + (falta > 0 ? f3(falta) + ' ' + u : '✓') + '</td>' +
-        '<td>' + (cerr ? '<span class="badge b-gray">día cerrado</span>' : '<div class="flex gap2" style="align-items:center"><input class="fi pc-ps-in" id="pc-ps-in-' + k + '" data-k="' + pcEsc(x.ID_ESTACION + '|' + x.ID_INSUMO) + '" data-pre="' + pcPsPre(x.CANT, ya) + '" inputmode="decimal" style="width:90px" onfocus="this.select()" value="' + pcEsc((PC_.psEd && PC_.psEd[x.ID_ESTACION + '|' + x.ID_INSUMO] !== undefined) ? PC_.psEd[x.ID_ESTACION + '|' + x.ID_INSUMO] : pcPsPre(x.CANT, ya)) + '" placeholder="' + (x.VERBO === 'PESAR' ? 'Peso' : 'Medida') + '"> ' + u + ' <button class="btn btn-p btn-sm" onclick="pcPsGuardar(' + k + ')">Sumar</button></div>') + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+        '<td>' + (cerr ? '<span class="badge b-gray">día cerrado</span>' : '<div class="flex gap2" style="align-items:center"><input class="fi pc-ps-in" id="pc-ps-in-' + k + '" data-k="' + pcEsc(x.ID_ESTACION + '|' + x.ID_INSUMO) + '" data-pre="' + pcPsPre(x.CANT, ya) + '" inputmode="decimal" step="any" style="width:90px" onfocus="this.select()" value="' + pcEsc((PC_.psEd && PC_.psEd[x.ID_ESTACION + '|' + x.ID_INSUMO] !== undefined) ? PC_.psEd[x.ID_ESTACION + '|' + x.ID_INSUMO] : pcPsPre(x.CANT, ya)) + '" placeholder="' + (x.VERBO === 'PESAR' ? 'Peso' : 'Medida') + '"> ' + u + ' <button class="btn btn-p btn-sm" onclick="pcPsGuardar(' + k + ')">Sumar</button></div>') + '</td></tr>'; }).join('') + '</tbody></table></div>' +
     (r.LINEAS.some(function(x) { return !(x.PES && x.PES.ESTADO === 'CERRADO'); }) ? '<div class="flex gap2 mt2" style="justify-content:flex-end;flex-wrap:wrap"><span class="tdim" style="font-size:12px;align-self:center">Si todo se pesó como la receta (o ya cambiaste lo distinto):</span><button class="btn btn-g" id="pc-ps-todo" onclick="pcPsSumarTodo()">✓ Sumar todo</button></div>' : '');
   if (r.SIN_ESTACION.length) h += '<div class="al al-y mt2" style="font-size:12px">Sin estación en la receta (no se puede asignar el pesaje): ' + pcEsc(r.SIN_ESTACION.join(', ')) + '. Hay que ponerle la estación en la receta.</div>';
   box.innerHTML = h;
@@ -19056,7 +19133,7 @@ function puReut() {
   var bs = (PU_.d.insumos || []).filter(function(x) { return String(x.RUBRO).toUpperCase() === 'BANDAS Y TACOS' && !/^RU-/.test(x.ID_INSUMO); });
   showModal('<div class="mh"><span class="mt">♻ Banda o taco para reutilizar</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2 pu-vent">' +
     '<label>¿Qué modelo es?<input id="pu-ru-m" list="pu-ru-l" placeholder="Escribí y elegí de la lista" autocomplete="off" style="font-size:18px"><datalist id="pu-ru-l">' + bs.map(function(x) { return '<option value="' + puEsc(x.NOMBRE_INSUMO) + '">' + puEsc(x.ID_INSUMO) + '</option>'; }).join('') + '</datalist></label>' +
-    '<label>¿Cuánto se recuperó? <span id="pu-ru-u" class="tdim"></span><input id="pu-ru-c" inputmode="decimal" style="font-size:18px;width:140px"></label>' +
+    '<label>¿Cuánto se recuperó? <span id="pu-ru-u" class="tdim"></span><input id="pu-ru-c" inputmode="decimal" step="any" style="font-size:18px;width:140px"></label>' +
     '<div class="tdim" style="font-size:14px">Entra al stock como "REUTILIZADA" con el costo de la banda nueva de ese modelo.</div></div>' +
     '<div class="mf"><button class="btn btn-s" onclick="closeModal()">Cancelar</button><button class="btn btn-p" id="pu-ru-ok">Ingresar al stock</button></div>');
   var elegido = function() { var v = $v('pu-ru-m'); return bs.filter(function(x) { return x.NOMBRE_INSUMO === v || x.ID_INSUMO === v; })[0]; };
@@ -19119,7 +19196,7 @@ function puRetirar() {
   var m = showModal('<div class="mh"><span class="mt">📦 ¿Cuánto retirás del depósito?</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2 pu-vent">' +
     '<div class="tdim" style="font-size:14px;margin-bottom:8px">' + (puCiego() ? 'Poné cuánto llevás.' : 'Viene puesto lo de la receta. Cambialo si llevás más o menos.') + ' Lo que no uses vuelve al stock cuando confirmes el paso.</div>' +
     filas.map(function(f) { return '<label style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:17px">' + puEsc(f.nom) + ' <span class="tdim" style="font-size:12px">(hay ' + puF(st[f.id] || 0) + ')</span>' +
-      '<span style="display:flex;align-items:center;gap:6px"><input class="pu-ret-c" data-id="' + puEsc(f.id) + '" inputmode="decimal" value="' + puEsc(f.sug === '' ? '' : puF(f.sug)) + '" style="width:110px;font-size:18px">' + puEsc(f.un) + '</span></label>'; }).join('') +
+      '<span style="display:flex;align-items:center;gap:6px"><input class="pu-ret-c" data-id="' + puEsc(f.id) + '" inputmode="decimal" step="any" value="' + puEsc(f.sug === '' ? '' : puF(f.sug)) + '" style="width:110px;font-size:18px">' + puEsc(f.un) + '</span></label>'; }).join('') +
     '</div><div class="mf"><button class="btn btn-s" onclick="closeModal()">Cancelar</button><button class="btn btn-p" id="pu-ret-ok">Retirar</button></div>');
   m.querySelector('#pu-ret-ok').onclick = async function() {
     var items = []; m.querySelectorAll('.pu-ret-c').forEach(function(i) { var v = puN(i.value); if (v > 0) items.push({ ID_INSUMO: i.dataset.id, CANTIDAD: v }); });
@@ -19180,9 +19257,9 @@ function puFilaHTML(r, k) {
       (PU_.d.herrObligatorio ? '' : '<button class="' + (r.sinNro ? 'sel' : '') + '" data-a="sinnro">Sin número</button>') + '</div>';
   } else {
     if (puSinStock(l) && !r.reemp) h += '<span style="color:var(--danger);font-weight:700">Sin stock en planta</span><button class="pu-btn pu-eq" data-a="otro">↺ Usé otro</button>';
-    if (puPesarCub(r)) h += (l.CANTIDAD && !(puSinStock(l) && !r.reemp) ? '<button class="pu-btn pu-eq" data-a="igual">✓ Igual a receta</button>' : '') + '<div style="font-weight:700;font-size:15px">⚖ Si usaste otra cantidad, pesá:</div><div class="pu-qty"><b style="font-size:15px;min-width:70px">Antes</b><input inputmode="decimal" data-a="pa" value="' + puEsc(r.pa) + '" placeholder="Antes" aria-label="Peso antes"><span>' + puEsc(l.UNIDAD) + '</span></div>' +
-      '<div class="pu-qty"><b style="font-size:15px;min-width:70px">Después</b><input inputmode="decimal" data-a="pz" value="' + puEsc(r.pz) + '" placeholder="Después" aria-label="Peso después"><span>' + puEsc(l.UNIDAD) + '</span></div>';
-    else h += (l.CANTIDAD && !(puSinStock(l) && !r.reemp) ? '<button class="pu-btn pu-eq" data-a="igual">✓ Igual a receta</button>' : '') + '<div class="pu-qty"><input inputmode="decimal" data-a="real" value="' + puEsc(r.real) + '" placeholder="Medí" aria-label="Cantidad medida"><span>' + puEsc(l.UNIDAD) + '</span></div>';
+    if (puPesarCub(r)) h += (l.CANTIDAD && !(puSinStock(l) && !r.reemp) ? '<button class="pu-btn pu-eq" data-a="igual">✓ Igual a receta</button>' : '') + '<div style="font-weight:700;font-size:15px">⚖ Si usaste otra cantidad, pesá:</div><div class="pu-qty"><b style="font-size:15px;min-width:70px">Antes</b><input inputmode="decimal" step="any" data-a="pa" value="' + puEsc(r.pa) + '" placeholder="Antes" aria-label="Peso antes"><span>' + puEsc(l.UNIDAD) + '</span></div>' +
+      '<div class="pu-qty"><b style="font-size:15px;min-width:70px">Después</b><input inputmode="decimal" step="any" data-a="pz" value="' + puEsc(r.pz) + '" placeholder="Después" aria-label="Peso después"><span>' + puEsc(l.UNIDAD) + '</span></div>';
+    else h += (l.CANTIDAD && !(puSinStock(l) && !r.reemp) ? '<button class="pu-btn pu-eq" data-a="igual">✓ Igual a receta</button>' : '') + '<div class="pu-qty"><input inputmode="decimal" step="any" data-a="real" value="' + puEsc(r.real) + '" placeholder="Medí" aria-label="Cantidad medida"><span>' + puEsc(l.UNIDAD) + '</span></div>';
   }
   h += '</div><div class="pu-est">';
   if (r.no) h += '<span class="tdim">No se usó · ' + puEsc(r.motivo) + '</span>';
@@ -19417,8 +19494,8 @@ function puAcLectura(momento) {
   var fin = momento === 'FIN';
   showModal('<div class="mh"><span class="mt">' + (fin ? '■ Terminó la cocción · lectura final' : (PU_.ac && PU_.ac.d && !PU_.ac.d.controlHecho ? '📷 Control EPC del autoclave (≈' + (PU_.ac.d.controlMin || 80) + ' min)' : '🌡 Lectura del autoclave')) + '</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2 pu-vent">' +
     '<div style="font-size:15px">' + (fin ? 'Antes de abrir, mirá el termómetro y el manómetro y cargá lo que marcan.' : 'Cargá lo que marcan el termómetro y el manómetro ahora.') + ' <span class="tdim">' + puEsc(puAcEspTxt(r.espec)) + '</span></div>' +
-    '<div class="pu-qty"><b style="font-size:15px;min-width:110px">Temperatura</b><input inputmode="decimal" id="pu-acl-t" placeholder="°C" aria-label="Temperatura"><span>°C</span></div>' +
-    '<div class="pu-qty"><b style="font-size:15px;min-width:110px">Presión</b><input inputmode="decimal" id="pu-acl-p" placeholder="Presión" aria-label="Presión"><span>' + puEsc((r.espec && r.espec.PUNI) || '') + '</span></div>' +
+    '<div class="pu-qty"><b style="font-size:15px;min-width:110px">Temperatura</b><input inputmode="decimal" step="any" id="pu-acl-t" placeholder="°C" aria-label="Temperatura"><span>°C</span></div>' +
+    '<div class="pu-qty"><b style="font-size:15px;min-width:110px">Presión</b><input inputmode="decimal" step="any" id="pu-acl-p" placeholder="Presión" aria-label="Presión"><span>' + puEsc((r.espec && r.espec.PUNI) || '') + '</span></div>' +
     '<div><b style="font-size:15px">Foto del termómetro y el manómetro</b> <span class="tdim" style="font-size:13px">(es la prueba de la lectura' + (r.fotoObligatoria ? ', obligatoria' : '') + ')</span><br><input type="file" accept="image/*" capture="environment" id="pu-acl-f" style="font-size:15px;margin-top:4px"><div id="pu-acl-prev"></div></div>' +
     (emps.length ? '<div><div style="font-weight:700;font-size:15px">¿Quién leyó?</div>' + uiBusca('pu-acl-op', { opciones: emps, otro: true, sel: PU_.acL.oper ? [PU_.acL.oper] : [], ph: 'Buscá tu nombre', onchange: 'puAclOpSet' }) + '</div>' : '') +
     '<div id="pu-acl-just"></div></div><div class="mf"><button class="btn btn-s" onclick="closeModal()">Cancelar</button><button class="btn btn-p" id="pu-acl-ok" style="min-height:48px;font-size:17px">' + (fin ? 'Guardar y terminar la cocción' : 'Guardar lectura') + '</button></div>', 'md-lg');
@@ -19580,7 +19657,7 @@ function puAdicional() {
   var hay = (PU_.d.insumos || []).filter(function(x) { return PU_.f.stockIns && PU_.f.stockIns[x.ID_INSUMO] > 0; });
   showModal('<div class="mh"><span class="mt">Usé algo que no está en la receta</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2 pu-vent">' +
     '<label>Insumo (escribí código o nombre: COJIN, CORDON, FLUX…)<input id="pu-a-ins" list="pu-a-list" autocomplete="off"><datalist id="pu-a-list">' + hay.map(function(x) { return '<option value="' + puEsc(x.ID_INSUMO) + '">' + puEsc(x.NOMBRE_INSUMO) + ' · hay ' + puF(PU_.f.stockIns[x.ID_INSUMO]) + ' ' + puEsc(x.UNIDAD) + '</option>'; }).join('') + '</datalist></label>' +
-    '<label>Cuánto usaste<input id="pu-a-cant" inputmode="decimal" autocomplete="off"></label>' +
+    '<label>Cuánto usaste<input id="pu-a-cant" inputmode="decimal" step="any" autocomplete="off"></label>' +
     '<label>Para qué (opcional)<input id="pu-a-mot" autocomplete="off" placeholder="Ej: refuerzo del talón"></label>' +
     '<div class="tdim" style="font-size:14px">Solo aparecen los insumos que hay en stock. Se descuenta del stock y suma al costo de la cubierta.</div></div>' +
     '<div class="mf"><button class="btn btn-s" onclick="closeModal()">Cancelar</button><button class="btn btn-p" id="pu-a-ok">Agregar</button></div>');
@@ -19970,7 +20047,7 @@ async function puPesaje(dia) {
       h += '<div style="font-size:15px">' + (p.ES_HOY ? '<b>Inicio del día:</b> pesá lo que retirás del depósito para hoy (más lo que haya quedado en la estación).' : '<b>Preparar para el ' + puEsc(puFechaTxt(p.HOY)) + ':</b> pesá lo que dejás listo en la estación.') + '</div>' +
         (i.PREVISTO ? '<div style="font-size:16px;background:var(--accent-light,#e0ecff);border-radius:8px;padding:8px">Según la receta de la carga (' + puEsc(i.PREVISTO.OS.join(', ')) + ', ' + i.PREVISTO.CUBIERTAS + ' cubierta' + (i.PREVISTO.CUBIERTAS === 1 ? '' : 's') + '): se usan ' + puF(i.PREVISTO.CANT) + ' ' + u + ' · <b>retirá unos ' + puF(i.PREVISTO.RETIRAR) + ' ' + u + '</b></div>' : '') +
         (i.QUEDO_ANTES ? '<div class="tdim" style="font-size:14px">El ' + puEsc(i.QUEDO_ANTES.FECHA.split('-').reverse().join('/')) + ' quedaron ' + puF(i.QUEDO_ANTES.CANT) + ' ' + u + ' en la estación.</div>' : '') +
-        '<div class="pu-qty"><input inputmode="decimal" id="pu-pes-ini-' + k + '" placeholder="Peso" aria-label="Peso de inicio"><span>' + u + '</span></div>' +
+        '<div class="pu-qty"><input inputmode="decimal" step="any" id="pu-pes-ini-' + k + '" placeholder="Peso" aria-label="Peso de inicio"><span>' + u + '</span></div>' +
         '<button class="pu-btn pu-ok" style="width:max-content" onclick="puPesIni(' + k + ')">Guardar inicio</button>';
     } else {
       h += '<div style="font-size:15px">Inicio: <b>' + puF(P.INICIO) + ' ' + u + '</b> · pesó ' + puEsc(P.OPERARIO_INI) + '</div>' +
@@ -19985,7 +20062,7 @@ async function puPesaje(dia) {
           '<button class="pu-btn pu-min" style="width:max-content" onclick="puPesReabrir(' + k + ', this)">Reabrir (encargado): hay que seguir usando</button>';
       } else {
         h += '<div style="font-size:15px;margin-top:6px"><b>Fin del día:</b> pesá lo que sobró.</div>' +
-          '<div class="pu-qty"><input inputmode="decimal" id="pu-pes-fin-' + k + '" placeholder="Peso" aria-label="Peso de lo que sobró"><span>' + u + '</span></div>' +
+          '<div class="pu-qty"><input inputmode="decimal" step="any" id="pu-pes-fin-' + k + '" placeholder="Peso" aria-label="Peso de lo que sobró"><span>' + u + '</span></div>' +
           '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="pu-chip" id="pu-pes-dep-' + k + '" onclick="puPesDest(' + k + ',\'DEPOSITO\')">Vuelve al depósito</button><button class="pu-chip" id="pu-pes-que-' + k + '" onclick="puPesDest(' + k + ',\'QUEDA\')">Queda en la estación</button></div>' +
           '<div id="pu-pes-just-' + k + '"></div>' +
           '<button class="pu-btn pu-ok" style="width:max-content" onclick="puPesFin(' + k + ')">Cerrar el día</button>';
@@ -20067,7 +20144,7 @@ function puPedirPintar() {
   var h = '<div class="mh"><span class="mt">📦 Pedir insumo · ' + puEsc(puNomEst(r.EST)) + '</span><button class="mc" onclick="closeModal();puCargar()">×</button></div><div class="mb2 pu-vent">' +
     '<div style="font-weight:700;font-size:16px">¿Qué necesitás?</div>' +
     (r.INSUMOS.length ? '<div style="display:flex;flex-wrap:wrap;gap:6px">' + r.INSUMOS.map(function(i) { return '<button class="pu-chip' + (P.ins === i.ID_INSUMO ? ' sel' : '') + '" data-i="' + puEsc(i.ID_INSUMO) + '" onclick="PU_.ped.ins=this.dataset.i;puPedirPintar()">' + puEsc(i.NOMBRE) + (i.PESA ? ' ⚖' : '') + '</button>'; }).join('') + '</div>' : '<div class="tdim">Esta estación no tiene insumos en las recetas.</div>') +
-    (sel ? '<div style="font-weight:700;font-size:16px;margin-top:6px">¿Cuánto?</div><div class="pu-qty"><input inputmode="decimal" id="pu-ped-cant" placeholder="Cantidad" value="' + puEsc(P.cant || '') + '" oninput="PU_.ped.cant=this.value"><span>' + puEsc(sel.UNIDAD) + '</span></div>' +
+    (sel ? '<div style="font-weight:700;font-size:16px;margin-top:6px">¿Cuánto?</div><div class="pu-qty"><input inputmode="decimal" step="any" id="pu-ped-cant" placeholder="Cantidad" value="' + puEsc(P.cant || '') + '" oninput="PU_.ped.cant=this.value"><span>' + puEsc(sel.UNIDAD) + '</span></div>' +
       (sel.PESA ? '<div class="tdim" style="font-size:13px">⚖ Se pesa o se mide: lo que te entreguen se suma a tu pesaje de hoy.</div>' : '') : '') +
     '<div style="font-weight:700;font-size:16px;margin-top:6px">¿Por qué?</div><div style="display:flex;flex-wrap:wrap;gap:6px">' + r.MOTIVOS.map(function(m) { return '<button class="pu-chip' + (P.mot === m ? ' sel' : '') + '" data-m="' + puEsc(m) + '" onclick="PU_.ped.mot=this.dataset.m;puPedirPintar()">' + puEsc(m) + '</button>'; }).join('') + '</div>' +
     '<button class="pu-btn pu-ok" style="width:100%;margin-top:8px" onclick="puPedirOk()">📦 Pedir</button>' +
@@ -20096,7 +20173,7 @@ async function puPedidosEnc() {
     (r.PEDIDOS.length ? r.PEDIDOS.map(function(p) {
       return '<div class="pu-reg" style="border-color:' + (p.ESTADO === 'PENDIENTE' ? 'var(--warn)' : 'var(--border)') + '"><div style="font-size:17px"><b>' + puEsc(p.ESTACION) + '</b> pide <b>' + puF(p.CANTIDAD) + ' ' + puEsc(p.UNIDAD) + ' de ' + puEsc(p.NOMBRE) + '</b>' + (p.PESA ? ' ⚖' : '') + '</div>' +
         '<div class="tdim" style="font-size:14px">' + puEsc(p.MOTIVO) + (p.OPERARIO ? ' · ' + puEsc(p.OPERARIO) : '') + ' · ' + puPedHora(p.HORA) + '</div>' +
-        (p.ESTADO === 'PENDIENTE' && r.PUEDE_ENTREGAR ? '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="pu-qty"><input inputmode="decimal" id="pu-ent-' + p.ID_PED + '" value="' + puF(p.CANTIDAD) + '"><span>' + puEsc(p.UNIDAD) + '</span></div>' +
+        (p.ESTADO === 'PENDIENTE' && r.PUEDE_ENTREGAR ? '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="pu-qty"><input inputmode="decimal" step="any" id="pu-ent-' + p.ID_PED + '" value="' + puF(p.CANTIDAD) + '"><span>' + puEsc(p.UNIDAD) + '</span></div>' +
           '<button class="pu-btn pu-ok" style="width:max-content" onclick="puPedEntregar(' + p.ID_PED + ')">✓ Entregar</button><button class="pu-btn pu-min" style="width:max-content" onclick="puPedRechazar(' + p.ID_PED + ')">✕ No se entrega</button></div>' +
           (p.PESA ? '<div class="tdim" style="font-size:13px">⚖ Pesá o medí lo que entregás: se suma al pesaje de hoy de esa estación.</div>' : '') : '<div>' + puPedEstado(p) + (p.USUARIO_ENT ? ' <span class="tdim" style="font-size:13px">' + puEsc(p.USUARIO_ENT) + ' · ' + puPedHora(p.HORA_ENT) + '</span>' : '') + '</div>') +
         '</div>';
@@ -22431,8 +22508,8 @@ function cbDetalle(f) {
   else h += '<div>No hay consumo para calcular: no está en las recetas de base ni tuvo salidas. Si se usa, cargá cuánto se gasta por día.</div>';
   if (f.DIAS !== null) h += '<div style="margin-top:4px">Con ' + cbN(f.STOCK) + ' ' + cbEsc(f.UNIDAD) + ' alcanza para <b>' + cbN(f.DIAS_TRABAJO) + ' días de trabajo</b>: se acaba el <b>' + cbFecha(f.SE_ACABA, true) + '</b>. El proveedor tarda <b>' + f.DEMORA + ' días</b>' + (f.DEMORA_PROPIA ? '' : ' <span class="cb-est">(supuesto)</span>') + (f.NIVEL === 'r' ? ': <b style="color:#dc2626">ya no llega a tiempo, pedilo YA</b>.' : ', así que hay que pedirlo antes del <b>' + cbFecha(f.PEDIR_ANTES, true) + '</b>.') + '</div>';
   if (f.STOCK_MINIMO) h += '<div class="cb-k" style="margin-top:4px">Stock mínimo cargado en Maestros: ' + cbN(f.STOCK_MINIMO) + ' ' + cbEsc(f.UNIDAD) + '</div>';
-  h += '<div class="cb-form"><label>Días que tarda el proveedor<input id="cb-dem-' + id + '" inputmode="decimal" value="' + (f.DEMORA_PROPIA ? cbEsc(f.DEMORA) : '') + '" placeholder="' + CB_.d.PARAM.DEMORA + ' (general)"' + dis + '></label>' +
-    '<label>Gasto por día (si lo saben)<input id="cb-con-' + id + '" inputmode="decimal" value="' + (f.CONSUMO_CARGADO ? cbN(f.CONSUMO_CARGADO) : '') + '" placeholder="vacío = lo calcula el sistema"' + dis + '></label>' +
+  h += '<div class="cb-form"><label>Días que tarda el proveedor<input id="cb-dem-' + id + '" inputmode="decimal" step="any" value="' + (f.DEMORA_PROPIA ? cbEsc(f.DEMORA) : '') + '" placeholder="' + CB_.d.PARAM.DEMORA + ' (general)"' + dis + '></label>' +
+    '<label>Gasto por día (si lo saben)<input id="cb-con-' + id + '" inputmode="decimal" step="any" value="' + (f.CONSUMO_CARGADO ? cbN(f.CONSUMO_CARGADO) : '') + '" placeholder="vacío = lo calcula el sistema"' + dis + '></label>' +
     '<label>Nota<input id="cb-obs-' + id + '" value="' + cbEsc(f.OBS) + '" placeholder="Proveedor, contacto…"' + dis + '></label></div>';
   if (ad) h += '<div class="tw-btns"><button class="btn btn-sm btn-p" onclick="cbGuardar(\'' + id + '\',0)">Guardar</button><button class="btn btn-sm" onclick="cbGuardar(\'' + id + '\',1)">No controlar este insumo</button></div>';
   var m = CB_.movs[f.ID_INSUMO];
@@ -22643,7 +22720,7 @@ function ocRenPintar() {
     var sis = r.TIPO !== 'LIBRE';
     return '<tr><td class="tdim">' + (i + 1) + '</td><td><input class="fi" style="padding:4px 6px" value="' + ocEsc(r.CODIGO) + '" oninput="ocRen(' + i + ',\'CODIGO\',this.value)"></td>' +
       '<td><input class="fi" style="padding:4px 6px" value="' + ocEsc(r.DESCRIPCION) + '" placeholder="Qué se compra" oninput="ocRen(' + i + ',\'DESCRIPCION\',this.value)"' + (sis ? ' title="Del sistema (se puede corregir el texto)"' : '') + '>' + (sis ? '<div class="tdim" style="font-size:10px">del sistema · ' + (r.TIPO === 'INSUMO' ? 'insumo' : 'artículo') + '</div>' : '') + '</td>' +
-      '<td><input class="fi tr" type="number" min="0" step="0.01" style="padding:4px 6px" value="' + ocEsc(r.CANTIDAD) + '" oninput="ocRen(' + i + ',\'CANTIDAD\',this.value)"></td>' +
+      '<td><input class="fi tr" type="number" min="0" step="any" style="padding:4px 6px" value="' + ocEsc(r.CANTIDAD) + '" oninput="ocRen(' + i + ',\'CANTIDAD\',this.value)"></td>' +
       '<td><input class="fi" style="padding:4px 6px" value="' + ocEsc(r.UNIDAD) + '" oninput="ocRen(' + i + ',\'UNIDAD\',this.value)"></td>' +
       '<td><input class="fi tr" type="number" min="0" step="0.01" style="padding:4px 6px" value="' + ocEsc(r.PRECIO) + '" oninput="ocRen(' + i + ',\'PRECIO\',this.value)"></td>' +
       '<td><select class="fs" style="padding:4px 6px" onchange="ocRen(' + i + ',\'ALIC_IVA\',this.value)">' + al.map(function(a) { return '<option value="' + a + '"' + (Number(r.ALIC_IVA) === a ? ' selected' : '') + '>' + String(a).replace('.', ',') + '</option>'; }).join('') + '</select></td>' +
@@ -22854,7 +22931,7 @@ function npPintarTabla() {
         (it.CALCULO ? '<div class="tdim" style="font-size:11px;margin-top:2px">' + npEsc(it.CONSUMO_DIA > 0 ? 'Consumo ' + npN(it.CONSUMO_DIA) + ' ' + it.UNIDAD + '/día × (' + NP_.dias + ' días + ' + (it.DEMORA || 0) + ' de demora) − stock ' + npN(Math.max(0, it.STOCK || 0)) : it.CALCULO) + '</div>' : '') +
         ((it.YA_PEDIDO || []).length ? '<div style="font-size:11px;color:#b45309;margin-top:2px">⚠ Ya pedido: ' + npEsc(it.YA_PEDIDO.join(' · ')) + '</div>' : '') + '</td>' +
         '<td class="hm mono">' + (it.STOCK === undefined ? '—' : npN(it.STOCK) + ' ' + npEsc(it.UNIDAD)) + (it.MINIMO ? '<div class="tdim" style="font-size:11px">mín. ' + npN(it.MINIMO) + '</div>' : '') + '</td>' +
-        '<td><input class="fi" inputmode="decimal" value="' + npN(f.cant) + '" onchange="npSet(' + i + ',\'cant\',this.value)">' + uni + '</td>' +
+        '<td><input class="fi" inputmode="decimal" step="any" value="' + npN(f.cant) + '" onchange="npSet(' + i + ',\'cant\',this.value)">' + uni + '</td>' +
         '<td>' + sel + '</td>' +
         '<td><input class="fi" inputmode="decimal" value="' + npN(f.costo) + '" onchange="npSet(' + i + ',\'costo\',this.value)"></td>' +
         '<td class="hm mono" style="text-align:right">' + fmt(f.cant * f.costo) + '</td></tr>';
@@ -22875,7 +22952,7 @@ function npPintarCel(el, vis, todosProv, allSel) {
         '<label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" style="margin-top:4px" ' + (f.sel ? 'checked' : '') + ' onchange="npSet(' + i + ',\'sel\',this.checked)"><span><b>' + npEsc(it.NOMBRE) + '</b><br>' +
         '<span class="np-ch ' + (it.MOTIVO === 'Agregado a mano' ? 'np-m' : it.NIVEL === 'r' ? 'np-r' : 'np-y') + '">' + npEsc(it.MOTIVO) + '</span>' + (it.STOCK !== undefined ? ' <span class="tdim" style="font-size:12px">stock ' + npN(it.STOCK) + ' ' + npEsc(it.UNIDAD) + '</span>' : '') + '</span></label>' +
         ((it.YA_PEDIDO || []).length ? '<div style="font-size:12px;color:#b45309;margin-top:4px">⚠ Ya pedido: ' + npEsc(it.YA_PEDIDO.join(' · ')) + '</div>' : '') +
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><div><div class="tdim" style="font-size:11px">Pedir (' + npEsc(it.PRES_TXT) + ')</div><input class="fi" inputmode="decimal" value="' + npN(f.cant) + '" onchange="npSet(' + i + ',\'cant\',this.value)">' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><div><div class="tdim" style="font-size:11px">Pedir (' + npEsc(it.PRES_TXT) + ')</div><input class="fi" inputmode="decimal" step="any" value="' + npN(f.cant) + '" onchange="npSet(' + i + ',\'cant\',this.value)">' +
         (it.CANT_PRES > 1 ? '<div class="tdim" style="font-size:11px">= ' + npN(f.cant * it.CANT_PRES) + ' ' + npEsc(it.UNIDAD) + '</div>' : '') + '</div>' +
         '<div><div class="tdim" style="font-size:11px">Costo c/u sin IVA</div><input class="fi" inputmode="decimal" value="' + npN(f.costo) + '" onchange="npSet(' + i + ',\'costo\',this.value)"><div class="tdim" style="font-size:11px">subtotal ' + fmt(f.cant * f.costo) + '</div></div></div>' +
         '<div style="margin-top:8px">' + npSelProv(f, i, todosProv) + '</div></div>'; }).join('') : '<div class="tdim" style="padding:14px;text-align:center">No hay productos en la lista.</div>');
@@ -23870,7 +23947,7 @@ function mtRexAgregar(idTrab) {
   showModal('<div class="mh"><span class="mt">＋ Repuesto que usé</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2" style="font-size:14px">' +
     '<div class="tdim mb2">Para un repuesto que <b>no estaba en el presupuesto</b>. Se descuenta del stock y va al remito cuando se cierra la orden; ahí se elige si se cobra o va sin cargo.</div>' +
     '<div class="fg"><label class="fl">Repuesto *</label>' + uiBusca('mt-rex-a', { opciones: ops, max: 0, sel: [], ph: 'Escribí el nombre o el código (' + ops.length + ')', onchange: 'mtRexArt' }) + '</div>' +
-    '<div class="fg mt2"><label class="fl">Cantidad *</label><input class="fi" id="mt-rex-c" inputmode="decimal" value="1" style="max-width:140px"></div>' +
+    '<div class="fg mt2"><label class="fl">Cantidad *</label><input class="fi" id="mt-rex-c" inputmode="decimal" step="any" value="1" style="max-width:140px"></div>' +
     '<div class="fg mt2"><label class="fl">Nota (para qué, por qué)</label><input class="fi" id="mt-rex-o" placeholder="opcional"></div></div>' +
     '<div class="mf"><button class="btn btn-s" onclick="closeModal()">Cancelar</button><button class="btn btn-p" id="mt-rex-ok" onclick="mtRexOk()">Anotar</button></div>');
 }
@@ -23882,7 +23959,7 @@ function mtRexInsumo(idTrab) {
   showModal('<div class="mh"><span class="mt">＋ Insumo que usé</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2" style="font-size:14px">' +
     '<div class="tdim mb2">El insumo que se usó en este mantenimiento (por ejemplo, la raspa que se cambió). <b>Sale del stock cuando se cierra la orden</b>; si la orden se anula, vuelve.</div>' +
     '<div class="fg"><label class="fl">Insumo *</label>' + uiBusca('mt-rex-i', { opciones: ops, max: 0, sel: [], ph: 'Escribí el nombre o el código (' + ops.length + ')', onchange: 'mtRexIns' }) + '</div>' +
-    '<div class="fg mt2"><label class="fl">Cantidad *</label><input class="fi" id="mt-rex-c" inputmode="decimal" value="1" style="max-width:140px"></div>' +
+    '<div class="fg mt2"><label class="fl">Cantidad *</label><input class="fi" id="mt-rex-c" inputmode="decimal" step="any" value="1" style="max-width:140px"></div>' +
     '<div class="fg mt2"><label class="fl">Nota</label><input class="fi" id="mt-rex-o" placeholder="opcional"></div></div>' +
     '<div class="mf"><button class="btn btn-s" onclick="closeModal()">Cancelar</button><button class="btn btn-p" id="mt-rex-ok" onclick="mtRexInsOk()">Anotar</button></div>');
 }
@@ -24047,7 +24124,7 @@ function mtTilHtml() {
       h += '<div class="mt-tg" id="mt-tr-' + k + '" style="' + (r.ON ? '' : 'opacity:.45') + '"><input type="checkbox" id="mt-tc-' + k + '"' + (r.ON ? ' checked' : '') + ' onchange="MT_.til.rows[' + k + '].ON=this.checked?1:0;mtTilTot()">' +
         '<div style="font-size:13px"><b>' + pcEsc(r.NOMBRE) + '</b> ' + (r.EXTRA ? '<span class="mt-bd mt-b-b">escrito a mano</span>' : r.HOJA ? '<span class="mt-bd mt-b-b">agregado</span>' : '<span class="mt-bd ' + (r.MAL ? 'mt-b-o' : 'mt-b-x') + '">' + pcEsc(r.R) + '</span>') + (r.OBS && !r.ALT ? '<div class="tdim" style="font-size:12px">' + pcEsc(r.OBS) + '</div>' : '') + (r.ELEGIR && !r.ALT && !T.editar ? '<div style="font-size:11.5px;color:#9a3412;font-weight:600">Varios servicios posibles para este punto: tildá solo el que se hizo</div>' : '') + (r.ALT ? '<div class="tdim" style="font-size:12px">otro servicio del mismo punto</div>' : '') + (T.editar ? (r.ANT ? '<div style="font-size:11.5px;color:#166534;font-weight:600">✔ estaba en el presupuesto: ' + String(r.CANT).replace('.', ',') + ' × ' + (r.PU_ANT > 0 ? mtPlata(r.PU_ANT) : 'sin cargo') + '</div>' : '<div style="font-size:11.5px;color:#9a3412;font-weight:600">✖ no estaba en el presupuesto</div>') : '') + '</div>' +
         '<div class="c2">' + (r.EXTRA ? '<span class="tdim" style="font-size:12px">Trabajo escrito a mano: va así al presupuesto</span>' : uiBusca('mt-ts-' + k, { opciones: opS, sel: r.SERV ? [String(r.SERV)] : [], max: 0, ph: 'Servicio (opcional: si no, va como dice el check list)', onchange: 'mtTilServ' })) + '<div class="tdim" id="mt-trec-' + k + '" style="font-size:11px">' + mtTilRecTxt(r) + '</div><div id="mt-tult-' + k + '" style="font-size:11.5px;color:#1d4ed8">' + pcEsc(mtTilUltTxt(r)) + '</div></div>' +
-        '<div class="mt-tn"><label><span class="mt-tl">Cantidad</span><input class="fi tr" inputmode="decimal" value="' + r.CANT + '" oninput="mtTilPrecio(' + k + ',\'CANT\',this.value)"></label>' +
+        '<div class="mt-tn"><label><span class="mt-tl">Cantidad</span><input class="fi tr" inputmode="decimal" step="any" value="' + r.CANT + '" oninput="mtTilPrecio(' + k + ',\'CANT\',this.value)"></label>' +
         '<label><span class="mt-tl">Precio sin IVA</span><input class="fi tr" id="mt-tp-' + k + '" inputmode="decimal" placeholder="poné el precio" value="' + (pu ? String(pu).replace('.', ',') : '') + '" oninput="mtTilPrecio(' + k + ',\'SIN\',this.value)"></label>' +
         '<label><span class="mt-tl">Precio con IVA</span><input class="fi tr" id="mt-tq-' + k + '" inputmode="decimal" value="' + (pu ? String(Math.round(pu * 121) / 100).replace('.', ',') : '') + '" oninput="mtTilPrecio(' + k + ',\'CON\',this.value)"></label></div>' +
         '<div class="mt-tsb" id="mt-tsub-' + k + '">' + (r.ON ? mtPlata(mtTilSub(r)) : '—') + '</div></div>'; });
@@ -24109,7 +24186,7 @@ function mtPresEditorHtml0() {
   if (cel) {
     var rc = L.map(function(l, i) { var pu = mtPresPuDe(l), sub = Math.round(pu * l.CANTIDAD * 100) / 100; tot += sub; var te = l.CLASE === 'TERCERO', sc = mtSinCargo(l), falta = pu <= 0 && l.CLASE !== 'CLIENTE' && !sc;
       return '<div class="mt-pc' + (falta ? ' falta' : '') + (sc ? ' sc' : '') + '" id="mt-pc-' + i + '"><div class="mt-pc-h"><span class="mt-bd mt-b-x">' + pcEsc(l.CLASE) + '</span> ' + (te || l.CLASE === 'MANUAL' ? '<input class="fi" style="min-width:240px" value="' + pcEsc(l.DESCRIPCION) + '" onchange="MT_.lin[' + i + '].DESCRIPCION=this.value">' : '<b>' + pcEsc(l.DESCRIPCION) + '</b>') + '</div>' +
-        '<div class="mt-pc-g"><label>Cantidad<input class="fi tr" inputmode="decimal" value="' + l.CANTIDAD + '" oninput="mtPcVivo(' + i + ',\'CANT\',this.value)"></label>' +
+        '<div class="mt-pc-g"><label>Cantidad<input class="fi tr" inputmode="decimal" step="any" value="' + l.CANTIDAD + '" oninput="mtPcVivo(' + i + ',\'CANT\',this.value)"></label>' +
         '<label>Precio sin IVA<input class="fi tr" inputmode="decimal"' + (sc ? ' disabled placeholder="SIN CARGO"' : '') + (falta ? ' placeholder="poné el precio"' : '') + ' data-q="SIN" value="' + (pu ? String(pu).replace('.', ',') : '') + '" oninput="mtPcVivo(' + i + ',\'SIN\',this.value)"></label>' +
         '<label>Precio con IVA<input class="fi tr" inputmode="decimal"' + (sc ? ' disabled placeholder="SIN CARGO"' : '') + ' data-q="CON" value="' + (pu ? String(Math.round(pu * 121) / 100).replace('.', ',') : '') + '" oninput="mtPcVivo(' + i + ',\'CON\',this.value)"></label></div>' +
         '<div class="mt-pc-f"><span>' + (sc ? '<b style="color:#15803d">SIN CARGO</b>' : 'Subtotal sin IVA: <b class="mt-pc-sub">' + mtPlata(sub) + '</b>') + '</span><span class="flex gap2"><button class="btn btn-s btn-sm" onclick="mtPresSinCargo(' + i + ')">' + (sc ? '↺ Poner precio' : '🎁 Sin cargo') + '</button><button class="btn btn-d btn-sm" onclick="MT_.lin.splice(' + i + ',1);mtOrdenVer()">✖ Sacar</button></span></div></div>'; }).join('');
@@ -24126,7 +24203,7 @@ function mtPresEditorHtml0() {
   var rows = L.map(function(l, i) { var pl = Number(l.PRECIO_LISTA) || 0, pu = mtPresPuDe(l), sub = Math.round(pu * l.CANTIDAD * 100) / 100; tot += sub; var te = l.CLASE === 'TERCERO';
     var scD = mtSinCargo(l), st = scD ? ' style="width:110px" disabled placeholder="SIN CARGO"' : pu <= 0 && l.CLASE !== 'CLIENTE' ? ' style="width:110px;border-color:#dc2626;background:#fef2f2" placeholder="poné el precio"' : (pl > 0 && pu < pl - 0.005 ? ' style="width:110px;border-color:#d97706;background:#fffbeb" title="Por debajo de la lista"' : ' style="width:110px"');
     return '<tr><td>' + pcEsc(l.CLASE) + '</td><td class="pc-wr">' + (te || l.CLASE === 'MANUAL' ? '<input class="fi" style="min-width:240px" value="' + pcEsc(l.DESCRIPCION) + '" onchange="MT_.lin[' + i + '].DESCRIPCION=this.value">' : pcEsc(l.DESCRIPCION)) + '</td>' + mtStockTd(l) +
-      '<td><input class="fi tr" style="width:70px" inputmode="decimal" value="' + l.CANTIDAD + '" onchange="MT_.lin[' + i + '].CANTIDAD=mtNum(this.value);mtOrdenVer()"></td>' +
+      '<td><input class="fi tr" style="width:70px" inputmode="decimal" step="any" value="' + l.CANTIDAD + '" onchange="MT_.lin[' + i + '].CANTIDAD=mtNum(this.value);mtOrdenVer()"></td>' +
       '<td class="tr">' + (te ? '<input class="fi tr" style="width:110px" inputmode="decimal" placeholder="Precio" value="' + (pl || '') + '" onchange="mtPresPrecio(' + i + ',\'LISTA\',this.value)"><input class="fi tr mt2" style="width:110px" inputmode="decimal" placeholder="Costo del tercero" value="' + (l.COSTO_UNIT || '') + '" onchange="MT_.lin[' + i + '].COSTO_UNIT=mtNum(this.value);mtPresPrecio(' + i + ',\'LISTA\',Math.round(MT_.lin[' + i + '].COSTO_UNIT*(1+' + (d.MARGEN_TERC || 30) + '/100)*100)/100)">' : (pl ? mtPlata(pl) : '<span class="tdim">sin lista</span>')) + '</td>' +
       '<td><input class="fi tr" inputmode="decimal"' + st + ' value="' + (pu ? String(pu).replace('.', ',') : '') + '" onchange="mtPresPrecio(' + i + ',\'SIN\',this.value)"></td>' +
       '<td><input class="fi tr" inputmode="decimal"' + st + ' value="' + (pu ? String(Math.round(pu * 121) / 100).replace('.', ',') : '') + '" onchange="mtPresPrecio(' + i + ',\'CON\',this.value)"></td>' +
@@ -25018,7 +25095,7 @@ function cgTabla() {
     var c = CG_.cant[f.codigo], id = pcEsc(f.codigo);
     h += '<tr><td style="white-space:nowrap">' + id + '</td><td>' + pcEsc(f.nombre) + '</td><td class="tdim" style="font-size:12px">' + pcEsc(f.rubro) + '</td>' +
       '<td style="text-align:right;white-space:nowrap">' + cgN(f.sistema) + ' ' + pcEsc(f.unidad) + '</td>' +
-      '<td><input class="fi" inputmode="decimal" style="text-align:right;padding:4px 6px" data-cg="' + id + '" value="' + (c === undefined ? '' : pcEsc(c)) + '" oninput="cgEscribir(this)"/></td>' +
+      '<td><input class="fi" inputmode="decimal" step="any" style="text-align:right;padding:4px 6px" data-cg="' + id + '" value="' + (c === undefined ? '' : pcEsc(c)) + '" oninput="cgEscribir(this)"/></td>' +
       '<td style="text-align:right;white-space:nowrap" id="cg-d-' + id + '">' + cgCelda(f) + '</td></tr>';
   });
   h += '</tbody></table></div>';
@@ -25903,7 +25980,7 @@ function flmAccion(cod, idCasco, eq, pos, lugar) {
     ((t.HACIA === 'UNIDAD' || t.DESDE === 'UNIDAD') && cod !== 'ROTACION' ? '<div class="fg"><label class="fl">¿Con llanta?</label><label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" id="flm-llanta" style="width:22px;height:22px"> Sí, armada en llanta</label></div>' : '') +
     (t.CAU ? '<div class="fg full"><label class="fl">Causa *</label><select class="fs" id="flm-cau"><option value="">— elegí —</option>' + d.CAUSAS.map(function(x) { return '<option value="' + x.V + '">' + pcEsc(x.T) + '</option>'; }).join('') + '</select></div>' : '') +
     '<div class="fg"><label class="fl">Estado de la cubierta' + (t.MED ? ' *' : '') + '</label><select class="fs" id="flm-est" data-nofiltro onchange="flmHacerSug()"><option value="">' + (t.MED ? '— elegí —' : '— sin medir —') + '</option>' + d.ESTADOS.map(function(x) { return '<option value="' + x.V + '">' + pcEsc(x.T) + '</option>'; }).join('') + '</select></div>' +
-    '<div class="fg"><label class="fl">Dibujo (mm)</label><input class="fi" id="flm-prof" inputmode="decimal"></div><div class="fg"><label class="fl">Presión (PSI)</label><input class="fi" id="flm-pres" inputmode="decimal"></div>' +
+    '<div class="fg"><label class="fl">Dibujo (mm)</label><input class="fi" id="flm-prof" inputmode="decimal" step="any"></div><div class="fg"><label class="fl">Presión (PSI)</label><input class="fi" id="flm-pres" inputmode="decimal" step="any"></div>' +
     (FLM_.orden && cod === 'INSPECCION' ? '<div class="fg full"><label class="fl">¿Qué hay que hacer con esta cubierta? <span class="tdim">(queda en la orden y va al presupuesto)</span></label><select class="fs" id="flm-hacer" data-nofiltro>' + FLM_HACER.map(function(x) { return '<option value="' + x[0] + '">' + x[1] + '</option>'; }).join('') + '</select></div>' : '') +
     '<div class="fg full"><label class="fl">Observaciones</label><input class="fi" id="flm-obs"></div></div></div>' +
     '<div class="mf" style="flex-wrap:wrap;gap:6px">' + (cod === 'INSPECCION' && mo ? '<button class="btn btn-s" style="margin-right:auto" onclick="flmCorregir(' + idCasco + ')">✏ Corregir datos</button><button class="btn btn-s" style="color:#b91c1c" onclick="flmSacar(' + idCasco + ')">↩ Me equivoqué: sacar esta cubierta</button>' : '') + '<button class="btn btn-s" onclick="closeModal()">Cancelar</button><button class="btn btn-p" id="flm-ok" onclick="flmAccionOk()">Confirmar</button></div>');
@@ -25982,7 +26059,7 @@ function flmAlta() {
     '<div class="fg"><label class="fl">Es</label><select class="fs" id="fla-ori">' + op([{ V: 'CASCO_CLIENTE', T: 'Usada / recapada' }, { V: 'NUEVA', T: 'Nueva' }], U.ORIGEN || 'CASCO_CLIENTE') + '</select></div>' +
     '<div class="fg"><label class="fl">' + pcEsc(km.txt) + ' *</label><input class="fi" id="fla-km" inputmode="numeric" value="' + pcEsc(String(kmV)) + '"></div>' +
     '<div class="fg"><label class="fl">Estado *</label><select class="fs" id="fla-est" data-nofiltro onchange="flmHacerSug(\'fla\')"><option value="">— elegí —</option>' + op(d.ESTADOS, U.ID_ESTADO) + '</select></div>' +
-    '<div class="fg"><label class="fl">Dibujo (mm)</label><input class="fi" id="fla-prof" inputmode="decimal"></div><div class="fg"><label class="fl">Presión (PSI)</label><input class="fi" id="fla-pres" inputmode="decimal"></div>' +
+    '<div class="fg"><label class="fl">Dibujo (mm)</label><input class="fi" id="fla-prof" inputmode="decimal" step="any"></div><div class="fg"><label class="fl">Presión (PSI)</label><input class="fi" id="fla-pres" inputmode="decimal" step="any"></div>' +
     '<div class="fg full" id="fla-obs-w"><label class="fl">Observación de la cubierta <span class="tdim">(ej.: recapada por Vulcan, se cobra en la orden)</span></label><input class="fi" id="fla-obs" maxlength="200"></div>' +
     (FLM_.orden ? '<div class="fg full" id="fla-hacer-w"><label class="fl">¿Qué hay que hacer con esta cubierta? <span class="tdim">(queda en la orden y va al presupuesto)</span></label><select class="fs" id="fla-hacer" data-nofiltro>' + FLM_HACER.map(function(x) { return '<option value="' + x[0] + '">' + x[1] + '</option>'; }).join('') + '</select></div>' : '') +
     '<div class="fg full" id="fla-sig-w"><label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" id="fla-sig" style="width:22px;height:22px"' + (FLM_.relev ? ' checked' : '') + '> Relevamiento: al guardar, seguir con la próxima rueda vacía</label></div></div></div>' +
@@ -26315,13 +26392,13 @@ async function flpSalida() {
     '<div class="fg full"><label class="fl">Repuestos que llevan</label><div class="tdim" style="font-size:12.5px">Vienen cargados los del presupuesto aprobado. Al volver se cuenta lo que vuelve: lo usado va al remito y se descuenta del stock al cerrar.</div><div id="flp-s-rl" class="mt2"></div>' +
     '<div class="mt2">' + uiBusca('flp-s-ra', { opciones: (pd.REPUESTOS || []).map(function(a) { return { v: String(a.V), t: a.T, sub: (a.C ? a.C + ' · ' : '') + 'stock ' + a.S }; }), max: 0, sel: [], ph: '＋ Agregar otro repuesto (nombre o código)', onchange: 'flpSalRepAdd' }) + '</div></div>' +
     '<div class="fg full"><label class="fl">Herramientas que salen</label><div style="display:flex;flex-wrap:wrap;gap:4px 14px;max-height:160px;overflow:auto">' + (pd.HERRAMIENTAS.length ? pd.HERRAMIENTAS.map(function(h) { return '<label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" class="flp-s-h" value="' + pcEsc(h.V) + '"> ' + pcEsc(h.T) + '</label>'; }).join('') : '<span class="tdim">No hay herramientas disponibles</span>') + '</div></div>' +
-    '<div class="fg full"><label class="fl">Insumos que salen</label><div style="display:flex;gap:6px"><input class="fi" id="flp-s-i" list="flp-s-il" placeholder="Buscá el insumo" style="flex:1"><input class="fi" id="flp-s-c" inputmode="decimal" placeholder="Cant." style="width:90px">' + flBtn('btn-s', '＋', 'flpSalIns()') + '</div><datalist id="flp-s-il">' + pd.INSUMOS.map(function(i) { return '<option value="' + pcEsc(i.T) + '">'; }).join('') + '</datalist><div id="flp-s-il2" class="mt2"></div></div>' +
+    '<div class="fg full"><label class="fl">Insumos que salen</label><div style="display:flex;gap:6px"><input class="fi" id="flp-s-i" list="flp-s-il" placeholder="Buscá el insumo" style="flex:1"><input class="fi" id="flp-s-c" inputmode="decimal" step="any" placeholder="Cant." style="width:90px">' + flBtn('btn-s', '＋', 'flpSalIns()') + '</div><datalist id="flp-s-il">' + pd.INSUMOS.map(function(i) { return '<option value="' + pcEsc(i.T) + '">'; }).join('') + '</datalist><div id="flp-s-il2" class="mt2"></div></div>' +
     '<div class="fg full"><label class="fl">Observaciones</label><input class="fi" id="flp-s-o"></div></div></div>' +
     '<div class="mf"><button class="btn btn-s" onclick="closeModal()">Cancelar</button><button class="btn btn-p" id="flp-s-ok" onclick="flpSalidaOk()">Registrar salida</button></div>');
   flpSalReps();
 }
 function flpSalReps() { var el = $id('flp-s-rl'); if (!el) return;
-  el.innerHTML = FLP_.reps.length ? FLP_.reps.map(function(x, k) { return '<div style="display:flex;gap:8px;align-items:center;font-size:13px;margin-top:4px;flex-wrap:wrap">' + flBtn('btn-d', '✖ Sacar', 'flpSalRepSacar(' + k + ')') + '<input class="fi" style="width:80px" inputmode="decimal" value="' + flpN(x.CANT) + '" onchange="FLP_.reps[' + k + '].CANT=this.value"><span style="flex:1;min-width:160px">' + pcEsc(x.NOMBRE) + ' <span class="tdim">' + (x.PRESUP ? '· presupuesto ' + flpN(x.PRESUP) : '· no está en el presupuesto') + ' · stock ' + flpN(x.STOCK) + '</span></span></div>'; }).join('') : '<div class="tdim" style="font-size:12.5px">No llevan repuestos.</div>'; }
+  el.innerHTML = FLP_.reps.length ? FLP_.reps.map(function(x, k) { return '<div style="display:flex;gap:8px;align-items:center;font-size:13px;margin-top:4px;flex-wrap:wrap">' + flBtn('btn-d', '✖ Sacar', 'flpSalRepSacar(' + k + ')') + '<input class="fi" style="width:80px" inputmode="decimal" step="any" value="' + flpN(x.CANT) + '" onchange="FLP_.reps[' + k + '].CANT=this.value"><span style="flex:1;min-width:160px">' + pcEsc(x.NOMBRE) + ' <span class="tdim">' + (x.PRESUP ? '· presupuesto ' + flpN(x.PRESUP) : '· no está en el presupuesto') + ' · stock ' + flpN(x.STOCK) + '</span></span></div>'; }).join('') : '<div class="tdim" style="font-size:12.5px">No llevan repuestos.</div>'; }
 function flpSalRepSacar(k) { FLP_.reps.splice(k, 1); flpSalReps(); }
 function flpSalRepAdd(sel) { var v = sel && sel.length ? sel[0] : ''; if (!v) return; var a = (FLP_.pd.REPUESTOS || []).filter(function(x) { return String(x.V) === String(v); })[0]; if (!a) return;
   if (!FLP_.reps.some(function(x) { return String(x.ID_ARTICULO) === String(a.V); })) FLP_.reps.push({ ID_ARTICULO: a.V, NOMBRE: a.T, CANT: 1, PRESUP: 0, STOCK: a.S });
@@ -26346,15 +26423,15 @@ function flpVolverOrden() { if (typeof _hist !== 'undefined' && _hist.actual && 
 function flpRegreso() {
   var S = FLP_.v.SALIDA;
   flpSinModales(); showModal('<div class="mh"><span class="mt">↩ Regreso · ' + pcEsc(S.NRO) + '</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2"><div class="tw"><table style="font-size:13px"><thead><tr><th>Ítem</th><th>Salió</th><th>Vuelve</th><th>Motivo (si falta o está rota)</th></tr></thead><tbody>' +
-    S.ITEMS.map(function(i) { return '<tr data-it="' + i.ID_ITEM + '" data-t="' + i.TIPO + '" data-h="' + pcEsc(i.ID_HERR) + '"><td>' + pcEsc(i.NOMBRE) + '</td><td>' + i.SALE + '</td><td>' + (i.TIPO === 'HERRAMIENTA' ? '<select class="fs flp-r-e"><option value="OK">Volvió bien</option><option value="FALTA">Falta</option><option value="ROTA">Volvió rota</option></select>' : '<input class="fi flp-r-v" inputmode="decimal" style="width:90px" placeholder="cant.">') + '</td><td><input class="fi flp-r-m"></td></tr>'; }).join('') +
-    (S.REPS || []).filter(function(x) { return x.ESTADO === 'AFUERA'; }).map(function(x) { return '<tr data-sr="' + x.ID_SREP + '"><td>🔩 ' + pcEsc(x.NOMBRE) + ' <span class="tdim">(repuesto)</span></td><td>' + flpN(x.SALE) + '</td><td><input class="fi flp-r-rv" inputmode="decimal" style="width:90px" placeholder="volvió"></td><td class="tdim" style="font-size:12px">lo usado va al remito</td></tr>'; }).join('') + '</tbody></table></div>' +
+    S.ITEMS.map(function(i) { return '<tr data-it="' + i.ID_ITEM + '" data-t="' + i.TIPO + '" data-h="' + pcEsc(i.ID_HERR) + '"><td>' + pcEsc(i.NOMBRE) + '</td><td>' + i.SALE + '</td><td>' + (i.TIPO === 'HERRAMIENTA' ? '<select class="fs flp-r-e"><option value="OK">Volvió bien</option><option value="FALTA">Falta</option><option value="ROTA">Volvió rota</option></select>' : '<input class="fi flp-r-v" inputmode="decimal" step="any" style="width:90px" placeholder="cant.">') + '</td><td><input class="fi flp-r-m"></td></tr>'; }).join('') +
+    (S.REPS || []).filter(function(x) { return x.ESTADO === 'AFUERA'; }).map(function(x) { return '<tr data-sr="' + x.ID_SREP + '"><td>🔩 ' + pcEsc(x.NOMBRE) + ' <span class="tdim">(repuesto)</span></td><td>' + flpN(x.SALE) + '</td><td><input class="fi flp-r-rv" inputmode="decimal" step="any" style="width:90px" placeholder="volvió"></td><td class="tdim" style="font-size:12px">lo usado va al remito</td></tr>'; }).join('') + '</tbody></table></div>' +
     '<div class="fl-frm mt3"><div class="fg"><label class="fl">Km del vehículo al volver</label><input class="fi" id="flp-r-km" inputmode="numeric" placeholder="' + (FLP_.v.COSTO && FLP_.v.COSTO.KM_SALIDA !== null ? 'salió con ' + FLP_.v.COSTO.KM_SALIDA : 'lo que marca el tablero') + '"></div>' +
-    '<div class="fg"><label class="fl">Combustible cargado (litros)</label><input class="fi" id="flp-r-lt" inputmode="decimal"></div><div class="fg"><label class="fl">Combustible ($ pagado)</label><input class="fi" id="flp-r-ci" inputmode="decimal"></div></div>' +
+    '<div class="fg"><label class="fl">Combustible cargado (litros)</label><input class="fi" id="flp-r-lt" inputmode="decimal" step="any"></div><div class="fg"><label class="fl">Combustible ($ pagado)</label><input class="fi" id="flp-r-ci" inputmode="decimal" step="any"></div></div>' +
     '<div class="tdim" style="font-size:12px">Km y combustible son para el costo interno: el cliente no los ve.</div></div>' +
     '<div class="mf"><button class="btn btn-s" onclick="closeModal()">Cancelar</button><button class="btn btn-p" id="flp-r-ok" onclick="flpRegresoOk()">Registrar regreso</button></div>');
 }
 async function flpRegresoOk() {
-  var b = $id('flp-r-ok'), o = { ID_SERV: FLP_.v.SALIDA.ID, HERR: [], INSUMOS: [], KM_REGRESO: String($v('flp-r-km')).replace(/\./g, ''), COMB_LITROS: $v('flp-r-lt'), COMB_IMPORTE: String($v('flp-r-ci')).replace(/\./g, '') };
+  var b = $id('flp-r-ok'), o = { ID_SERV: FLP_.v.SALIDA.ID, HERR: [], INSUMOS: [], KM_REGRESO: String($v('flp-r-km')).replace(/\./g, ''), COMB_LITROS: $v('flp-r-lt'), COMB_IMPORTE: $v('flp-r-ci') };
   o.REPS = Array.prototype.map.call(document.querySelectorAll('.mo tr[data-sr]'), function(tr) { return { ID_SREP: tr.getAttribute('data-sr'), VUELVE: String(tr.querySelector('.flp-r-rv').value).replace(',', '.') }; });
   Array.prototype.forEach.call(document.querySelectorAll('.mo tr[data-it]'), function(tr) { var m = tr.querySelector('.flp-r-m').value;
     if (tr.getAttribute('data-t') === 'HERRAMIENTA') o.HERR.push({ ID_HERR: tr.getAttribute('data-h'), ESTADO: tr.querySelector('.flp-r-e').value, MOTIVO: m }); else o.INSUMOS.push({ ID_ITEM: tr.getAttribute('data-it'), VUELVE: String(tr.querySelector('.flp-r-v').value).replace(',', '.'), MOTIVO: m }); });
@@ -26915,7 +26992,7 @@ function fprTabla() {
     (FPR_.lin.length ? FPR_.lin.map(function(l, i) { var sub = Math.round(fprNum(l.CANTIDAD) * fprNum(l.PRECIO_UNIT) * 100) / 100; tot += sub;
       return '<tr><td>' + (l.CLASE === 'MANUAL' ? '<textarea class="fi" rows="2" style="width:100%;min-width:170px" oninput="FPR_.lin[' + i + '].DESCRIPCION=this.value">' + pcEsc(l.DESCRIPCION) + '</textarea>' : pcEsc(l.DESCRIPCION)) + '</td>' +
         (multi ? '<td><select class="fs" onchange="FPR_.lin[' + i + '].ID_OE=this.value">' + c.EQUIPOS.map(function(e) { return '<option value="' + e.ID_OE + '"' + (String(e.ID_OE) === String(l.ID_OE) ? ' selected' : '') + '>' + pcEsc(e.IDENT) + '</option>'; }).join('') + '</select></td>' : '') +
-        '<td><input class="fi" inputmode="decimal" value="' + String(l.CANTIDAD).replace('.', ',') + '" onchange="FPR_.lin[' + i + '].CANTIDAD=fprNum(this.value);fprTabla()"></td>' +
+        '<td><input class="fi" inputmode="decimal" step="any" value="' + String(l.CANTIDAD).replace('.', ',') + '" onchange="FPR_.lin[' + i + '].CANTIDAD=fprNum(this.value);fprTabla()"></td>' +
         fprCeldasPrecio(l, i) +
         '<td class="tr">' + fprPlata(sub) + '</td><td><button class="btn btn-d btn-xs" title="Sacar este renglón" onclick="FPR_.lin.splice(' + i + ',1);fprTabla()">✖</button></td></tr>'; }).join('') : '<tr><td colspan="7" class="tdim tc" style="padding:12px">Todavía no hay renglones: agregá servicios, repuestos o un renglón a mano.</td></tr>') +
     '</tbody></table></div>' +
@@ -29980,7 +30057,7 @@ async function renderGsheets() {
   var gsActivo = isGsMode();
   el.innerHTML = '<div class="page-hdr"><div><div class="page-title">📊 Google Sheets</div></div></div>' +
     '<div class="content"><div class="card"><div class="card-body">' +
-    (gsActivo ? '<div class="al al-g">✅ Modo Google Sheets activo.</div>' : '<div class="al al-w">⚠ Modo local.</div>') +
+    (window.EMA_SUPA || gsActivo ? '<div class="al al-g">✅ El sistema trabaja con su base propia en Supabase. Google Sheets ya no se usa.</div>' : '<div class="al al-w">⚠ Modo local.</div>') +
     '</div></div></div>';
 }
 
@@ -32561,8 +32638,9 @@ function suFiltrarHist() {
 .as-tarj{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 .as-tj{border:1px solid var(--border);border-radius:12px;padding:10px;background:#fff;color:#111;text-align:center}
 .as-tj svg{width:150px;height:150px}
-.as-aviso{position:fixed;top:64px;right:12px;z-index:8000;background:#fff;color:#1f2937;border:1px solid #e5e7eb;border-left:6px solid #E8792B;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:10px 12px;max-width:360px;font-size:13px}
+.as-aviso{position:fixed;bottom:12px;right:12px;z-index:8000;background:#fff;color:#1f2937;border:1px solid #e5e7eb;border-left:6px solid #E8792B;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:10px 12px;max-width:360px;font-size:13px}
 .as-aviso button{margin-top:6px}
+@media (min-width:901px){.as-aviso{right:auto;left:10px;bottom:10px;width:216px;max-width:216px;z-index:90}}
 </style>
 <script>
 var AS_ = { d: null, tab: 'hoy', mes: '', abierto: '', confA: '', confT: '' };
@@ -33188,7 +33266,7 @@ async function asAvisoInicio() {
     a.innerHTML = '<b>👥 Asistencia de hoy</b>' + (r.FALTAN.length ? '<div style="margin-top:4px">Faltan ' + r.FALTAN.length + ': ' + asEsc(r.FALTAN.join(', ')) + '</div>' : '') +
       (r.TARDE && r.TARDE.length ? '<div style="margin-top:4px">Llegaron tarde: ' + asEsc(r.TARDE.join(', ')) + '</div>' : '') +
       (r.PENDIENTES ? '<div style="margin-top:4px">📄 ' + r.PENDIENTES + ' novedad' + (r.PENDIENTES === 1 ? '' : 'es') + ' para revisar</div>' : '') +
-      '<div><button class="btn btn-sm btn-p" onclick="$id(\'as-aviso\').remove();navTo(\'asistencia\')">Ver asistencia</button> <button class="btn btn-sm" onclick="$id(\'as-aviso\').remove()">Cerrar</button></div>';
+      '<div><button class="btn btn-sm btn-p" onclick="navTo(\'asistencia\')">Ver asistencia</button> <button class="btn btn-sm" onclick="$id(\'as-aviso\').remove()">Cerrar</button></div>';
     document.body.appendChild(a);
   } catch (e) { }
 }
