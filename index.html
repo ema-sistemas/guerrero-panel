@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "prv261221030"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "fun261221110"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4126,7 +4126,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD='202612261030';
+var EMA_BUILD='202612261110';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -12510,7 +12510,7 @@ function stgReporte() {
 var STG_GRP = { 'VALVULAS Y CAMARAS': 2, 'BANDAS Y TACOS': 2, 'GOMAS Y COJINES': 2, 'PARCHES': 2, 'QUIMICOS Y PINTURAS': 2, 'TELAS Y FILMS': 2, 'INSUMOS DE REPARACION': 2 };
 var STG_GRPN = { 1: 'Para vender', 2: 'Materia prima para recapar', 3: 'Uso de la fábrica' };
 function stgCtFilas() {
-  var L = [], pon = function(x, g) { if (!(x.STOCK > 0)) return; L.push({ G: g, RUBRO: String(x.RUBRO || 'SIN RUBRO'), COD: String(x.CODIGO || x.ID), NOM: String(x.NOMBRE || ''), ST: x.STOCK, UNI: String(x.UNIDAD || 'u'), COK: stgCok(x), COSTO: stgCok(x) ? x.COSTO : 0, VALOR: stgCok(x) ? (x.VALOR || 0) : 0, FTE: String(x.COSTO_FUENTE || ''), RES: stgCok(x) && !!x.COSTO_FUENTE && !/costo inicial|inventario|estimad/i.test(String(x.COSTO_FUENTE)) }); };
+  var L = [], pon = function(x, g) { if (!(x.STOCK > 0)) return; L.push({ G: g, RUBRO: String(x.RUBRO || 'SIN RUBRO'), COD: String(x.CODIGO || x.ID), NOM: String(x.NOMBRE || ''), ST: x.STOCK, UNI: String(x.UNIDAD || 'u'), COK: stgCok(x), COSTO: stgCok(x) ? x.COSTO : 0, VALOR: stgCok(x) ? (x.VALOR || 0) : 0, FTE: String(x.COSTO_FUENTE || ''), EST: String(x.COSTO_EST || ''), RES: stgCok(x) && !x.COSTO_EST }); };
   // Manda el dato de la ficha: «Va a stock valorizado: SÍ / NO»
   STG_.d.ARTICULOS.forEach(function(x) { pon(x, x.VALORIZA === 'NO' ? 3 : 1); });
   STG_.d.INSUMOS.forEach(function(x) { pon(x, x.VALORIZA === 'SI' ? 1 : (STG_GRP[String(x.RUBRO || '').toUpperCase()] || 3)); });
@@ -12556,13 +12556,13 @@ function stgContador() {
   var h = pcEncImp('Stock valorizado para el contador', hoy, 'Costo sin IVA');
   // 24/12/2026: el costo con lista o factura va separado del que se cargó en el inventario inicial sin comprobante
   var fg = function(g, t, neg) { var o = neg ? '<b>' : '', c = neg ? '</b>' : ''; return '<tr' + (neg ? ' class="tot"' : '') + '><td>' + o + t + c + '</td><td class="n">' + o + R.N[g] + c + '</td><td class="n">' + stgP(R.V[g]) + '</td><td class="n">' + stgP(R.T[g] - R.V[g]) + ' (' + R.M[g] + ')</td><td class="n">' + o + stgP(R.T[g]) + c + '</td></tr>'; };
-  h += '<table class="det"><thead><tr><th>Grupo</th><th class="n" style="width:10%">Renglones</th><th class="n" style="width:18%">Costo con lista, factura o receta</th><th class="n" style="width:21%">Costo estimado, sin factura ni lista</th><th class="n" style="width:16%">Valor</th></tr></thead><tbody>' + fg(1, 'STOCK VALORIZADO: lo que se puede vender', true) + fg(2, STG_GRPN[2] + ' (aparte, no suma)') + fg(3, STG_GRPN[3] + ' (aparte, no suma)') + '</tbody></table>';
+  h += '<table class="det"><thead><tr><th>Grupo</th><th class="n" style="width:10%">Renglones</th><th class="n" style="width:18%">Con documento</th><th class="n" style="width:21%">Estimado (1)</th><th class="n" style="width:16%">Valor</th></tr></thead><tbody>' + fg(1, 'STOCK VALORIZADO: lo que se puede vender', true) + fg(2, STG_GRPN[2] + ' (aparte, no suma)') + fg(3, STG_GRPN[3] + ' (aparte, no suma)') + '</tbody></table><div class="nota"><b>Con documento</b>: lista de proveedor, factura de compra, receta o ficha del sistema viejo. <b>(1) Estimado</b>: no hay factura de compra; en cada renglón dice de qué dato sale el costo. Entre paréntesis, la cantidad de renglones.</div>';
   [1, 2, 3].forEach(function(g) {
     var l = R.L.filter(function(f) { return f.G === g; }), rub = null, sv = 0, n = 0; if (!l.length) return;
     var cierre = function() { return rub === null ? '' : '<tr class="tot"><td colspan="5">Subtotal ' + stgE(rub) + ' · ' + n + ' renglones</td><td class="n"><b>' + stgP(sv) + '</b></td></tr>'; };
-    h += '<h2>' + STG_GRPN[g] + (g === 1 ? '' : ' (aparte, no suma)') + '</h2><table class="det"><thead><tr><th style="width:13%">Código</th><th>Artículo</th><th class="n" style="width:9%">Stock</th><th class="n" style="width:12%">Costo u.</th><th style="width:20%">De dónde sale el costo</th><th class="n" style="width:12%">Valor</th></tr></thead><tbody>';
+    h += '<h2>' + STG_GRPN[g] + (g === 1 ? '' : ' (aparte, no suma)') + '</h2><table class="det"><thead><tr><th style="width:13%">Código</th><th>Artículo</th><th class="n" style="width:9%">Stock</th><th class="n" style="width:12%">Costo u.</th><th style="width:32%">De dónde sale el costo</th><th class="n" style="width:12%">Valor</th></tr></thead><tbody>';
     l.forEach(function(f) { if (f.RUBRO !== rub) { h += cierre(); rub = f.RUBRO; sv = 0; n = 0; h += '<tr><td colspan="6" style="background:#e5e7eb;font-weight:700">' + stgE(rub) + '</td></tr>'; } sv += f.VALOR; n++;
-      h += '<tr><td style="font-family:monospace">' + stgE(f.COD) + '</td><td>' + stgE(f.NOM) + '</td><td class="n">' + stgN(f.ST) + ' ' + stgE(f.UNI) + '</td>' + (f.COK ? '<td class="n">' + stgP(f.COSTO) + '</td><td style="font-size:9px">' + (f.RES ? stgE(f.FTE) : '<b>ESTIMADO</b>, sin factura ni lista') + '</td><td class="n">' + stgP(f.VALOR) + '</td>' : '<td class="n" colspan="3">sin costo controlado</td>') + '</tr>'; });
+      h += '<tr><td style="font-family:monospace">' + stgE(f.COD) + '</td><td>' + stgE(f.NOM) + '</td><td class="n">' + stgN(f.ST) + ' ' + stgE(f.UNI) + '</td>' + (f.COK ? '<td class="n">' + stgP(f.COSTO) + '</td><td style="font-size:10px">' + (f.RES ? stgE(f.FTE) : '<b>' + (f.EST === 'SIN' ? 'FALTA EL COSTO' : 'ESTIMADO') + '.</b> ' + stgE(f.FTE)) + '</td><td class="n">' + stgP(f.VALOR) + '</td>' : '<td class="n" colspan="3">sin costo controlado</td>') + '</tr>'; });
     h += cierre() + '<tr class="tot"><td colspan="5"><b>Total ' + STG_GRPN[g].toLowerCase() + '</b></td><td class="n"><b>' + stgP(R.T[g]) + '</b></td></tr></tbody></table>';
   });
   h += '<div class="nota">Stock y costos del sistema al ' + hoy + ', todas las sucursales. El total es solo lo que en su ficha dice «Va a stock valorizado: SÍ».' + (R.SIN ? ' ' + R.SIN + ' renglones sin costo controlado no se valorizan.' : '') + '</div>';
@@ -12571,8 +12571,8 @@ function stgContador() {
 function stgContadorExcel() {
   if (!STG_.d || typeof XLSX === 'undefined') { toast('No se pudo armar el Excel', 'r2'); return; }
   var R = stgCtFilas(), wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Stock valorizado para el contador · ' + fmtD(new Date()) + ' · costo sin IVA'], ['Grupo', 'Renglones', 'Costo con lista, factura o receta', 'Costo estimado, sin factura ni lista', 'Valor'], ['STOCK VALORIZADO: lo que se puede vender', R.N[1], R.V[1], R.T[1] - R.V[1], R.T[1]], [STG_GRPN[2] + ' (aparte, no suma)', R.N[2], R.V[2], R.T[2] - R.V[2], R.T[2]], [STG_GRPN[3] + ' (aparte, no suma)', R.N[3], R.V[3], R.T[3] - R.V[3], R.T[3]]]), 'Resumen');
-  [1, 2, 3].forEach(function(g) { XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Rubro', 'Código', 'Artículo', 'Stock', 'Unidad', 'Costo u.', 'Valor', 'De dónde sale el costo']].concat(R.L.filter(function(f) { return f.G === g; }).map(function(f) { return [f.RUBRO, f.COD, f.NOM, f.ST, f.UNI, f.COK ? f.COSTO : 'sin costo controlado', f.COK ? f.VALOR : '', f.RES ? f.FTE : 'ESTIMADO, sin factura ni lista']; })).concat([['TOTAL', '', '', '', '', '', R.T[g]]])), STG_GRPN[g].substring(0, 30)); });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Stock valorizado para el contador · ' + fmtD(new Date()) + ' · costo sin IVA'], ['Grupo', 'Renglones', 'Con documento', 'Estimado (el fundamento está en cada renglón)', 'Valor'], ['STOCK VALORIZADO: lo que se puede vender', R.N[1], R.V[1], R.T[1] - R.V[1], R.T[1]], [STG_GRPN[2] + ' (aparte, no suma)', R.N[2], R.V[2], R.T[2] - R.V[2], R.T[2]], [STG_GRPN[3] + ' (aparte, no suma)', R.N[3], R.V[3], R.T[3] - R.V[3], R.T[3]]]), 'Resumen');
+  [1, 2, 3].forEach(function(g) { XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Rubro', 'Código', 'Artículo', 'Stock', 'Unidad', 'Costo u.', 'Valor', 'De dónde sale el costo']].concat(R.L.filter(function(f) { return f.G === g; }).map(function(f) { return [f.RUBRO, f.COD, f.NOM, f.ST, f.UNI, f.COK ? f.COSTO : 'sin costo controlado', f.COK ? f.VALOR : '', f.RES ? f.FTE : (f.EST === 'SIN' ? 'FALTA EL COSTO. ' : 'ESTIMADO. ') + f.FTE]; })).concat([['TOTAL', '', '', '', '', '', R.T[g]]])), STG_GRPN[g].substring(0, 30)); });
   XLSX.writeFile(wb, 'Stock_valorizado_contador_' + fechaISO(new Date()) + '.xlsx');
 }
 function stgReporteExcel() {
