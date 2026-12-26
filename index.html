@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "dsc251220307"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "lis251220308"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4126,7 +4126,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD='202612251255';
+var EMA_BUILD='202612252130';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -8940,17 +8940,33 @@ function lppPintar() {
     (d.LISTAS.length ? d.LISTAS.map(function(l) { return '<tr><td>' + lppEsc(l.PROVEEDOR) + '</td><td>' + lppEsc(l.NOMBRE) + '</td><td class="mono">' + lppEsc(l.FECHA_VIGENCIA.split('-').reverse().join('/')) + '</td><td class="mono tr">' + (Math.round((parseFloat(l.DESCUENTO) || 0) * 100) / 100).toString().replace('.', ',') + '%</td><td class="mono tr">' + l.ITEMS + '</td><td>' + est(l.ESTADO) + '</td><td><button class="btn btn-xs btn-info" onclick="lppVer(' + l.ID_LPP + ')"><i class="fas fa-eye"></i></button></td></tr>'; }).join('') : '<tr><td colspan="7" class="tdim tc">Todavía no hay listas cargadas.</td></tr>') +
     '</tbody></table></div><div id="lpp-det"></div>';
   if (d.PUEDE) h += '<div class="sec-div mt3">CARGAR UNA LISTA NUEVA</div>' +
-    '<div class="fr2"><div class="fg"><label class="fl">Proveedor *</label><select id="lpp-prov" class="fs"><option value="">Elegí…</option>' + d.PROVEEDORES.map(function(p) { return '<option value="' + lppEsc(p.ID_PROVEEDOR) + '">' + lppEsc(p.PROVEEDOR) + '</option>'; }).join('') + '</select></div>' +
+    '<div class="fr2"><div class="fg"><label class="fl">Proveedor *</label><select id="lpp-prov" class="fs" onchange="lppProv()"><option value="">Elegí…</option>' + d.PROVEEDORES.map(function(p) { return '<option value="' + lppEsc(p.ID_PROVEEDOR) + '">' + lppEsc(p.PROVEEDOR) + '</option>'; }).join('') + '</select></div>' +
     '<div class="fg"><label class="fl">Nombre o número de la lista *</label><input id="lpp-nom" class="fi" placeholder="Ej: Lista N°199"></div></div>' +
     '<div class="fr2"><div class="fg"><label class="fl">Vigente desde *</label><input id="lpp-fec" type="date" class="fi"></div>' +
-    '<div class="fg"><label class="fl">Descuento que nos hacen (%)</label><input id="lpp-desc" class="fi" inputmode="decimal" placeholder="Ej: 33,33"></div></div>' +
-    '<label style="display:flex;gap:8px;align-items:center;font-size:12px;margin:4px 0 10px"><input type="checkbox" id="lpp-solo"> Actualizar solo el costo de los insumos de planta (no el de los artículos de venta)</label>' +
+    '<div class="fg"><label class="fl">Descuento que nos hacen (%)</label><input id="lpp-desc" class="fi" inputmode="decimal" placeholder="Ej: 33,33"></div></div><div id="lpp-aviso"></div>' +
+    '<label id="lpp-solo-l" style="display:flex;gap:8px;align-items:center;font-size:12px;margin:4px 0 10px"><input type="checkbox" id="lpp-solo"> Actualizar solo el costo de los insumos de planta (no el de los artículos de venta)</label>' +
     '<div class="fg"><label class="fl">Renglones: código y precio de lista sin IVA</label><input type="file" id="lpp-arch" accept=".csv,.txt" class="fi" onchange="lppArchivo(this)">' +
     '<textarea id="lpp-txt" class="fi" style="min-height:90px;font-family:monospace;font-size:12px" placeholder="Pegá desde Excel o el CSV del proveedor: código;descripción;precio (o código;precio), un renglón por producto" oninput="lppLeer()"></textarea><div id="lpp-cnt" class="tdim" style="font-size:12px"></div></div>' +
     '<div class="fg"><label class="fl">Observación</label><input id="lpp-obs" class="fi" placeholder="Opcional"></div>' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-s" onclick="lppEnviar(1)"><i class="fas fa-search"></i> Ver qué cambia</button><button class="btn btn-p" id="lpp-ok" onclick="lppEnviar(0)"><i class="fas fa-check"></i> Grabar lista (queda vigente)</button></div><div id="lpp-res" class="mt3"></div>';
   else h += '<div class="tdim mt3" style="font-size:12px">Las listas nuevas las carga un administrador.</div>';
   box.innerHTML = h;
+}
+// Briomaq y CMF: un solo click (costos, recetas y venta). El descuento es fijo.
+function lppProv() {
+  var k = (LPP_.d && LPP_.d.CLICK) || {}, v = $v('lpp-prov'), un = k[v] !== undefined, d = $id('lpp-desc'), a = $id('lpp-aviso'), s = $id('lpp-solo-l');
+  if (d) { d.value = un ? String(k[v]) : ''; d.disabled = un; }
+  if (s) s.style.display = un ? 'none' : 'flex';
+  if (un && $id('lpp-solo')) $id('lpp-solo').checked = false;
+  if (a) a.innerHTML = un ? '<div class="al al-g" style="font-size:12px;margin:6px 0">Un solo click: esta lista actualiza <b>costos, recetas, recapados y precios de venta</b>. La venta nunca baja. Lo que ya se compró con factura de esta fecha o posterior queda al precio de la factura. Si un precio no da igual al archivo, no se graba nada.</div>' : '';
+}
+function lppClickHtml(r, ver) {
+  var c = function(t, n, col) { return '<div style="flex:1 1 120px;border:1px solid var(--border,#ddd);border-radius:8px;padding:8px;text-align:center"><div style="font-size:20px;font-weight:700;color:' + (col || 'inherit') + '">' + n + '</div><div style="font-size:11px">' + t + '</div></div>'; };
+  var nc = r.NO_CARGADOS || [];
+  return '<div class="al al-g">' + (ver ? 'Esto es lo que va a cambiar. Todavía no se grabó nada.' : '✓ Lista grabada y controlada contra el archivo, renglón por renglón.') + '</div>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0">' + c('códigos en el archivo', r.EN_ARCHIVO) + c('costos que suben', r.COSTO_SUBE, '#b91c1c') + c('costos que bajan', r.COSTO_BAJA, '#15803d') + c('materiales que cambian', r.INSUMOS_CAMBIAN) + c('recetas y recapados', (r.RECETAS || 0) + (r.RECAPADOS || 0)) + c('precios de venta que suben', r.VENTA_SUBE, '#b91c1c') + c('quedan al precio de la factura', r.CIERRA_FACTURA) + '</div>' +
+    (r.CAMBIOS.length ? '<div class="tw" style="max-height:280px"><table style="font-size:11px"><thead><tr><th>Código</th><th>Producto</th><th class="tr">Costo antes</th><th class="tr">Costo nuevo</th></tr></thead><tbody>' + r.CAMBIOS.map(function(x) { return '<tr><td class="mono">' + lppEsc(x.COD) + '</td><td>' + lppEsc(x.DESC) + '</td><td class="mono tr">' + fmt(x.ANTES) + '</td><td class="mono tr" style="font-weight:700">' + fmt(x.AHORA) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="tdim">Ningún costo cambia: la lista es igual a la vigente.</div>') +
+    (nc.length ? '<details style="margin-top:8px"><summary>' + nc.length + ' códigos del archivo no están en el sistema</summary><div class="tw" style="max-height:200px"><table style="font-size:11px"><tbody>' + nc.map(function(x) { return '<tr><td class="mono">' + lppEsc(x.COD) + '</td><td>' + lppEsc(x.DESC) + '</td><td class="mono tr">' + fmt(x.PRECIO) + '</td></tr>'; }).join('') + '</tbody></table></div></details>' : '');
 }
 function lppArchivo(inp) {
   var f = inp.files && inp.files[0]; if (!f) return;
@@ -8976,6 +8992,12 @@ async function lppEnviar(ver) {
   var res = $id('lpp-res'); res.innerHTML = '<div class="tdim">' + (ver ? 'Calculando…' : 'Grabando…') + '</div>';
   var r; try { r = await gsRun('gsLPP_Grabar', o); } catch (e) { res.innerHTML = '<div class="al al-r">' + lppEsc(e.message) + '</div>'; return; }
   if (!r || !r.ok) { res.innerHTML = '<div class="al al-r">' + lppEsc((r && r.error) || 'No se pudo') + '</div>'; return; }
+  if (r.CLICK) {
+    try { r = await gsRun('gsLPP_Click', r.CLICK); } catch (e) { res.innerHTML = '<div class="al al-r">' + lppEsc(e.message) + '</div>'; return; }
+    if (!r || !r.ok) { res.innerHTML = '<div class="al al-r">No se grabó nada. ' + lppEsc((r && r.error) || 'No se pudo') + '</div>'; return; }
+    var hc = lppClickHtml(r, ver); if (ver) { res.innerHTML = hc; return; }
+    toast('Lista grabada ✓', 'g'); LPP_.d = await gsRun('gsLPP_Datos'); lppPintar(); $id('lpp-res').innerHTML = hc; return;
+  }
   var R = r.RESUMEN;
   var txt = '<b>' + R.n + '</b> coinciden (' + R.ins + ' insumos · ' + R.art + ' artículos) · <b style="color:#b91c1c">' + R.sube + ' suben</b> · <b style="color:#15803d">' + R.baja + ' bajan</b> · ' + R.nuevo + ' sin costo antes';
   if (!ver) { res.innerHTML = '<div class="al al-g">✓ Lista grabada y vigente. ' + txt + (r.SIN ? ' · ' + r.SIN + ' códigos no están en el sistema' : '') + '</div>'; toast('Lista grabada ✓', 'g'); LPP_.d = await gsRun('gsLPP_Datos'); var keep = res.innerHTML; lppPintar(); $id('lpp-res').innerHTML = keep; return; }
@@ -31194,7 +31216,7 @@ async function apBorrador() {
 }
 function apInsHtml() {
   var b = AP_.d.BRIOMAQ, p = AP_.d.PARAMS.filter(function(x) { return x.MARCA === 'BRIOMAQ'; })[0];
-  return '<div class="ap-ex" style="margin-top:0">Los insumos y accesorios usan la lista de <b>Briomaq</b>. Se carga en <b>Compras → Listas de precios de proveedores</b> (ya existe esa pantalla) y el precio se recalcula solo al armar el borrador: lista − ' + (p ? apPct(p.DESC) : '50%') + ' + ' + (p ? apPct(p.FLETE) : '3%') + ' flete + ' + (p ? apPct(p.MARGEN) : '30%') + ' + IVA.</div>' +
+  return '<div class="ap-ex" style="margin-top:0">Los insumos y accesorios usan la lista de <b>Briomaq</b>. Se carga en <b>Compras → Listas de precios de proveedores</b> y con un solo click quedan al día costos, recetas y venta (la venta nunca baja). La factura de compra cierra el costo por último. Cuenta: lista − ' + (p ? apPct(p.DESC) : '50%') + ' + ' + (p ? apPct(p.FLETE) : '3%') + ' flete + ' + (p ? apPct(p.MARGEN) : '30%') + ' + IVA.</div>' +
     (b ? '<div class="card"><div class="card-body">Lista vigente: <b>' + apEsc(b.NOMBRE) + '</b> · ' + b.ITEMS + ' insumos · descuento ' + b.DESCUENTO + '% · desde ' + apEsc(b.FECHA) + '</div></div>' : '<div class="al">No hay lista de Briomaq vigente.</div>') +
     '<button class="btn btn-s mt2" onclick="navTo(\'compras\');setTimeout(function(){if(typeof lppAbrir===\'function\')lppAbrir();},900)">Ir a Listas de precios de proveedores</button>';
 }
