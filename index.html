@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "lis251220308"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "prv261221030"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4126,7 +4126,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD='202612252130';
+var EMA_BUILD='202612261030';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -8009,6 +8009,18 @@ var _proveedoresCache = [];
 // La carga de la factura se abre con «+ Nueva compra» (compNueva) y al confirmar vuelve a esta lista.
 var CMPL_ = { f: { desde: '', hasta: '', q: '', tipo: 'TODOS', est: 'TODOS', rec: 'TODOS' }, pag: 0, lista: null, pm: {} };
 var CMPL_POR_PAG = 20;
+// Cartel en Compras: figura en ARCA y falta la factura del proveedor
+async function cmpArcaEspera() {
+  var r; try { r = await gsRun('gsCOMP_ArcaEspera'); } catch (e) { r = null; }
+  var box = $id('cmp-arca-esp'); if (!box) return;
+  if (!r || !r.ok) { box.innerHTML = '<div class="al al-r mb3">No se pudo leer lo que está en ARCA esperando la factura del proveedor.</div>'; return; }
+  if (!r.LISTA.length) { box.innerHTML = ''; return; }
+  var tot = r.LISTA.reduce(function(s, x) { return s + (x.COMPROBANTE.indexOf('crédito') !== -1 && x.COMPROBANTE.indexOf('Nota') !== -1 || x.COMPROBANTE.indexOf('nota de crédito') !== -1 ? -x.TOTAL : x.TOTAL); }, 0);
+  box.innerHTML = '<div class="card mb4" style="border:2px solid var(--accent)"><div class="card-hd"><span class="card-title">En ARCA, esperando la factura del proveedor</span><span class="badge b-blue">' + r.LISTA.length + '</span></div><div class="card-body">' +
+    '<div class="tdim mb2" style="font-size:12px">No están cargadas: no suman deuda ni stock. Cuando llegue la factura, cargala en «Nueva compra» con su detalle y sale de esta lista. Total en ARCA: <b>' + fmt(tot) + '</b></div>' +
+    '<div class="tw" style="overflow-x:auto"><table><thead><tr><th>Fecha</th><th>Proveedor</th><th>Comprobante</th><th style="text-align:right">Total</th></tr></thead><tbody>' +
+    r.LISTA.map(function(x) { return '<tr><td>' + (x.FECHA ? fmtD(x.FECHA) : '-') + '</td><td>' + rsfE(x.PROVEEDOR || x.CUIT) + '</td><td>' + rsfE(x.COMPROBANTE + ' ' + x.NRO) + '</td><td style="text-align:right">' + fmt(x.TOTAL) + '</td></tr>'; }).join('') + '</tbody></table></div></div></div>';
+}
 async function renderCargaCompras() {
   if (window._cmpAbrirForm) { window._cmpAbrirForm = false; return compNueva(); }
   cartCompra = []; _compraImpuestos = [];
@@ -8022,7 +8034,7 @@ async function renderCargaCompras() {
     '<button class="btn btn-s" onclick="ivacAbrir()"><i class="fas fa-book"></i> Libro IVA Compras</button>' +
     '<button class="btn btn-w" onclick="sivaAbrir()" title="Tickets, viáticos, cocheras: solo para el crédito fiscal, no son gasto ni deuda"><i class="fas fa-receipt"></i> Solo para IVA</button>' +
     '<button class="btn btn-p" onclick="compNueva()"><i class="fas fa-plus"></i> Nueva compra</button></div></div>' +
-    '<div class="content"><div class="card"><div class="fbar" style="gap:10px;flex-wrap:wrap;align-items:flex-end">' +
+    '<div class="content"><div id="cmp-arca-esp"></div><div class="card"><div class="fbar" style="gap:10px;flex-wrap:wrap;align-items:flex-end">' +
     '<div><div class="tdim" style="font-size:11px;margin-bottom:3px">Desde</div><input id="cmpl-desde" type="date" class="fi" style="width:150px" value="' + F.desde + '" onchange="cmplSet(\'desde\',this.value)"></div>' +
     '<div><div class="tdim" style="font-size:11px;margin-bottom:3px">Hasta</div><input id="cmpl-hasta" type="date" class="fi" style="width:150px" value="' + F.hasta + '" onchange="cmplSet(\'hasta\',this.value)"></div>' +
     '<div style="flex:1;min-width:220px"><div class="tdim" style="font-size:11px;margin-bottom:3px">Buscar</div><input id="cmpl-q" class="fi" style="width:100%" placeholder="Proveedor o N° de comprobante" value="' + vEsc(F.q) + '" oninput="cmplSet(\'q\',this.value)"></div>' +
@@ -8035,6 +8047,7 @@ async function renderCargaCompras() {
     '<tbody id="cmpl-body"><tr><td colspan="8" class="tc tdim" style="padding:16px">Cargando…</td></tr></tbody></table></div>' +
     '<div class="fbar" id="cmpl-nav2" style="padding:6px 12px"></div></div></div>';
   await cmplCargar();
+  cmpArcaEspera();
 }
 async function cmplCargar() {
   try {
@@ -8944,9 +8957,12 @@ function lppPintar() {
     '<div class="fg"><label class="fl">Nombre o número de la lista *</label><input id="lpp-nom" class="fi" placeholder="Ej: Lista N°199"></div></div>' +
     '<div class="fr2"><div class="fg"><label class="fl">Vigente desde *</label><input id="lpp-fec" type="date" class="fi"></div>' +
     '<div class="fg"><label class="fl">Descuento que nos hacen (%)</label><input id="lpp-desc" class="fi" inputmode="decimal" placeholder="Ej: 33,33"></div></div><div id="lpp-aviso"></div>' +
+    '<label id="lpp-vta-l" style="display:flex;gap:8px;align-items:center;font-size:13px;margin:4px 0 8px"><input type="checkbox" id="lpp-vta" onchange="lppVta()"> <b>Es mercadería para vender</b>: pasa a la lista de costos y a la lista de ventas</label>' +
+    '<div id="lpp-gen" style="display:none"><div class="fr2"><div class="fg"><label class="fl">Flete (%)</label><input id="lpp-fle" class="fi" inputmode="decimal"></div><div class="fg"><label class="fl">Ganancia (%)</label><input id="lpp-gan" class="fi" inputmode="decimal"></div></div></div>' +
+    '<div id="lpp-rub-w" class="fg" style="display:none"><label class="fl">Productos de la lista que no están en el sistema</label><select id="lpp-rub" class="fs"><option value="">No agregarlos, solo mostrarlos</option>' + (d.RUBROS || []).map(function(x) { return '<option value="' + lppEsc(x) + '">Agregarlos en ' + lppEsc(x) + '</option>'; }).join('') + '</select></div>' +
     '<label id="lpp-solo-l" style="display:flex;gap:8px;align-items:center;font-size:12px;margin:4px 0 10px"><input type="checkbox" id="lpp-solo"> Actualizar solo el costo de los insumos de planta (no el de los artículos de venta)</label>' +
-    '<div class="fg"><label class="fl">Renglones: código y precio de lista sin IVA</label><input type="file" id="lpp-arch" accept=".csv,.txt" class="fi" onchange="lppArchivo(this)">' +
-    '<textarea id="lpp-txt" class="fi" style="min-height:90px;font-family:monospace;font-size:12px" placeholder="Pegá desde Excel o el CSV del proveedor: código;descripción;precio (o código;precio), un renglón por producto" oninput="lppLeer()"></textarea><div id="lpp-cnt" class="tdim" style="font-size:12px"></div></div>' +
+    '<div class="fg"><label class="fl">Archivo del proveedor: Excel, PDF o CSV</label><input type="file" id="lpp-arch" accept=".xlsx,.xls,.xlsm,.pdf,.csv,.txt" class="fi" onchange="lppArchivo(this)"><div id="lpp-lec"></div>' +
+    '<textarea id="lpp-txt" class="fi" style="min-height:90px;font-family:monospace;font-size:12px" placeholder="Se completa solo al elegir el archivo. También podés pegar: código;descripción;precio sin IVA" oninput="lppLeer()"></textarea><div id="lpp-cnt" class="tdim" style="font-size:12px"></div></div>' +
     '<div class="fg"><label class="fl">Observación</label><input id="lpp-obs" class="fi" placeholder="Opcional"></div>' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-s" onclick="lppEnviar(1)"><i class="fas fa-search"></i> Ver qué cambia</button><button class="btn btn-p" id="lpp-ok" onclick="lppEnviar(0)"><i class="fas fa-check"></i> Grabar lista (queda vigente)</button></div><div id="lpp-res" class="mt3"></div>';
   else h += '<div class="tdim mt3" style="font-size:12px">Las listas nuevas las carga un administrador.</div>';
@@ -8955,23 +8971,152 @@ function lppPintar() {
 // Briomaq y CMF: un solo click (costos, recetas y venta). El descuento es fijo.
 function lppProv() {
   var k = (LPP_.d && LPP_.d.CLICK) || {}, v = $v('lpp-prov'), un = k[v] !== undefined, d = $id('lpp-desc'), a = $id('lpp-aviso'), s = $id('lpp-solo-l');
-  if (d) { d.value = un ? String(k[v]) : ''; d.disabled = un; }
+  if (d) { d.value = un ? String(k[v]) : ''; d.disabled = false; }
+  LPP_.cods = {}; LPP_.tab = null; if ($id('lpp-lec')) $id('lpp-lec').innerHTML = ''; if ($id('lpp-arch')) $id('lpp-arch').value = '';
+  var rg = ((LPP_.d && LPP_.d.REGLAS) || {})[v];
+  if (d && rg && !un) d.value = String(rg.D).replace('.', ',');
+  if ($id('lpp-fle')) { $id('lpp-fle').value = rg ? String(rg.F).replace('.', ',') : '3'; $id('lpp-gan').value = rg ? String(rg.G).replace('.', ',') : '30'; $id('lpp-rub').value = ''; $id('lpp-vta').checked = !!rg; $id('lpp-vta-l').style.display = un ? 'none' : 'flex'; }
   if (s) s.style.display = un ? 'none' : 'flex';
   if (un && $id('lpp-solo')) $id('lpp-solo').checked = false;
-  if (a) a.innerHTML = un ? '<div class="al al-g" style="font-size:12px;margin:6px 0">Un solo click: esta lista actualiza <b>costos, recetas, recapados y precios de venta</b>. La venta nunca baja. Lo que ya se compró con factura de esta fecha o posterior queda al precio de la factura. Si un precio no da igual al archivo, no se graba nada.</div>' : '';
+  if (a) a.innerHTML = un ? '<div class="al al-g" style="font-size:12px;margin:6px 0">Un solo click: esta lista actualiza <b>costos, recetas, recapados y precios de venta</b>. La venta nunca baja. Lo que ya se compró con factura de esta fecha o posterior queda al precio de la factura. Si un precio no da igual al archivo, no se graba nada.' + (v === '7' ? '<br><b>San Juan y Solís</b> tiene cuatro listas: GT Radial, Giti y Goodyear; Wanli y Sunny; grilla camión; grilla Ascenso. Subí cada archivo tal como lo manda el proveedor, de a uno: el sistema reconoce cuál es.' : '') + '</div>' : '';
+  lppVta();
+}
+function lppVta() {
+  var v = $v('lpp-prov'), un = ((LPP_.d && LPP_.d.CLICK) || {})[v] !== undefined, x = $id('lpp-vta').checked;
+  $id('lpp-gen').style.display = x && !un ? '' : 'none'; $id('lpp-rub-w').style.display = x || un ? '' : 'none';
+  if (!un) { $id('lpp-solo-l').style.display = x ? 'none' : 'flex'; if (x) $id('lpp-solo').checked = false; }
 }
 function lppClickHtml(r, ver) {
   var c = function(t, n, col) { return '<div style="flex:1 1 120px;border:1px solid var(--border,#ddd);border-radius:8px;padding:8px;text-align:center"><div style="font-size:20px;font-weight:700;color:' + (col || 'inherit') + '">' + n + '</div><div style="font-size:11px">' + t + '</div></div>'; };
-  var nc = r.NO_CARGADOS || [];
-  return '<div class="al al-g">' + (ver ? 'Esto es lo que va a cambiar. Todavía no se grabó nada.' : '✓ Lista grabada y controlada contra el archivo, renglón por renglón.') + '</div>' +
+  var nc = r.NO_CARGADOS || [], al = r.ALTAS || [], na = r.NO_ALTAS || [];
+  return '<div class="al al-g">' + (ver ? 'Esto es lo que va a cambiar. Todavía no se grabó nada.' : '✓ Lista grabada y controlada contra el archivo, renglón por renglón.' + (r.ID_LC ? ' Vigentes: lista de costos N° ' + r.ID_LC + ' y lista de venta N° ' + r.ID_LV + '. Las anteriores quedan en el historial.' : '')) + (r.LISTA ? ' Lista reconocida: <b>' + lppEsc(r.LISTA) + '</b>.' : '') + '</div>' +
     '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0">' + c('códigos en el archivo', r.EN_ARCHIVO) + c('costos que suben', r.COSTO_SUBE, '#b91c1c') + c('costos que bajan', r.COSTO_BAJA, '#15803d') + c('materiales que cambian', r.INSUMOS_CAMBIAN) + c('recetas y recapados', (r.RECETAS || 0) + (r.RECAPADOS || 0)) + c('precios de venta que suben', r.VENTA_SUBE, '#b91c1c') + c('quedan al precio de la factura', r.CIERRA_FACTURA) + '</div>' +
-    (r.CAMBIOS.length ? '<div class="tw" style="max-height:280px"><table style="font-size:11px"><thead><tr><th>Código</th><th>Producto</th><th class="tr">Costo antes</th><th class="tr">Costo nuevo</th></tr></thead><tbody>' + r.CAMBIOS.map(function(x) { return '<tr><td class="mono">' + lppEsc(x.COD) + '</td><td>' + lppEsc(x.DESC) + '</td><td class="mono tr">' + fmt(x.ANTES) + '</td><td class="mono tr" style="font-weight:700">' + fmt(x.AHORA) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="tdim">Ningún costo cambia: la lista es igual a la vigente.</div>') +
+    (r.CAMBIOS.length ? '<div class="tw" style="max-height:280px"><table style="font-size:11px"><thead><tr><th>Código</th><th>Producto</th><th class="tr">Costo antes</th><th class="tr">Costo nuevo</th></tr></thead><tbody>' + r.CAMBIOS.map(function(x) { return '<tr><td class="mono">' + lppEsc(x.COD) + '</td><td>' + lppEsc(x.DESC) + '</td><td class="mono tr">' + fmt(x.ANTES) + '</td><td class="mono tr" style="font-weight:700">' + fmt(x.AHORA) + '</td></tr>'; }).join('') + '</tbody></table></div>' : (al.length ? '' : '<div class="tdim">Ningún costo cambia: la lista es igual a la vigente.</div>')) +
+    (al.length ? '<details open style="margin-top:8px"><summary><b>' + al.length + ' productos nuevos</b> ' + (ver ? 'se van a agregar' : 'agregados') + ' a la lista de costos y a la de ventas</summary><div class="tw" style="max-height:220px"><table style="font-size:11px"><thead><tr><th>Código</th><th>Producto</th><th class="tr">Costo</th><th class="tr">Venta con IVA</th></tr></thead><tbody>' + al.slice(0, 300).map(function(x) { return '<tr><td class="mono">' + lppEsc(x.COD) + '</td><td>' + lppEsc(x.DESC) + '</td><td class="mono tr">' + fmt(x.COSTO) + '</td><td class="mono tr">' + fmt(x.VENTA) + '</td></tr>'; }).join('') + '</tbody></table></div></details>' : '') +
+    (na.length ? '<div class="al al-r" style="font-size:12px;margin-top:8px">No se agregan ' + na.length + ': ' + na.slice(0, 20).map(function(x) { return lppEsc(x.COD + ' (' + x.MOTIVO + ')'); }).join(' · ') + '</div>' : '') +
     (nc.length ? '<details style="margin-top:8px"><summary>' + nc.length + ' códigos del archivo no están en el sistema</summary><div class="tw" style="max-height:200px"><table style="font-size:11px"><tbody>' + nc.map(function(x) { return '<tr><td class="mono">' + lppEsc(x.COD) + '</td><td>' + lppEsc(x.DESC) + '</td><td class="mono tr">' + fmt(x.PRECIO) + '</td></tr>'; }).join('') + '</tbody></table></div></details>' : '');
 }
-function lppArchivo(inp) {
-  var f = inp.files && inp.files[0]; if (!f) return;
-  var r = new FileReader(); r.onload = function() { $id('lpp-txt').value = String(r.result || ''); lppLeer(); };
-  r.readAsText(f, /\.csv$/i.test(f.name) ? 'windows-1252' : 'utf-8');
+// 26/12/2026 (Anibal): lee solo el archivo del proveedor (Excel, PDF o CSV): encuentra el código, el producto y las columnas de precio en todas las hojas
+function lppN(v) {
+  if (typeof v === 'number') return v;
+  var t = String(v == null ? '' : v).replace(/[$\s\u00a0]/g, ''); if (!/^\d[\d.,]*$/.test(t)) return NaN;
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) return parseFloat(t.replace(/\./g, '').replace(',', '.'));
+  if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t)) return parseFloat(t.replace(/,/g, ''));
+  if (/^\d+,\d+$/.test(t)) return parseFloat(t.replace(',', '.'));
+  return /^\d+(\.\d+)?$/.test(t) ? parseFloat(t) : NaN;
+}
+function lppCod(v) { return String(v == null ? '' : v).toUpperCase().replace(/[\s\u00a0]+/g, ''); }
+function lppEsCod(v) { var t = String(v == null ? '' : v).trim(); return t.length >= 3 && t.length <= 30 && /\d/.test(t) && !/\s\S+\s/.test(t) && !/[$%]/.test(t) && !/^\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4}$/.test(t); }
+function lppTit(v) { return String(v == null ? '' : v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim(); }
+function lppScript(src) { return new Promise(function(ok, mal) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function() { mal(new Error('No se pudo abrir el lector de archivos. Revisá internet y probá de nuevo')); }; document.head.appendChild(s); }); }
+async function lppArchivo(inp) {
+  var f = inp.files && inp.files[0], w = $id('lpp-lec'); if (!f) return;
+  var prov = $v('lpp-prov'); if (!prov) { inp.value = ''; return toast('Elegí primero el proveedor', 'r2'); }
+  $id('lpp-txt').value = ''; LPP_.tab = null; lppLeer(); w.innerHTML = '<div class="tdim" style="padding:8px 0">Leyendo ' + lppEsc(f.name) + '…</div>';
+  try {
+    var c = await gsRun('gsLPP_Codigos', prov); LPP_.cods = (c && c.ok && c.CODS) || {};
+    var hojas;
+    if (/\.pdf$/i.test(f.name)) hojas = await lppPdf(await f.arrayBuffer());
+    else if (/\.(xlsx|xls|xlsm)$/i.test(f.name)) hojas = lppExcel(new Uint8Array(await f.arrayBuffer()));
+    else { var b = await f.arrayBuffer(), t; try { t = new TextDecoder('utf-8', { fatal: true }).decode(b); } catch (e) { t = new TextDecoder('windows-1252').decode(b); }
+      hojas = [{ N: f.name, F: t.split(/\r?\n/).map(function(l) { return l.split(/\t|;/); }) }]; }
+    var T = lppTabla(hojas); if ($v('lpp-prov') !== prov) return;
+    if (!T.F.length) throw new Error('No encontré códigos con precio en este archivo');
+    if (!T.C.length) throw new Error('Encontré ' + T.F.length + ' códigos, pero ninguna columna de precio');
+    LPP_.tab = T; lppElegir();
+  } catch (e) { w.innerHTML = '<div class="al al-r">' + lppEsc(e.message) + '</div>'; }
+}
+function lppExcel(d) {
+  var wb = XLSX.read(d, { type: 'array' }), o = [];
+  wb.SheetNames.forEach(function(n, i) { var m = wb.Workbook && wb.Workbook.Sheets && wb.Workbook.Sheets[i]; if (m && m.Hidden) return; o.push({ N: n, F: XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' }) }); });
+  return o;
+}
+// PDF: arma los renglones por la posición del texto. Las columnas de precio se reconocen por dónde terminan los números.
+async function lppPdf(buf) {
+  var base = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  if (!window.pdfjsLib) await lppScript(base + 'pdf.min.js');
+  pdfjsLib.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.js';
+  var doc = await pdfjsLib.getDocument({ data: buf }).promise, R = [], hay = 0;
+  for (var p = 1; p <= doc.numPages; p++) {
+    var it = (await (await doc.getPage(p)).getTextContent()).items.filter(function(x) { return x.str.trim(); }).map(function(x) { return { x: x.transform[4], y: x.transform[5], r: x.transform[4] + x.width, h: Math.abs(x.transform[3]) || x.height || 8, s: x.str }; });
+    hay += it.length; it.sort(function(a, b) { return b.y - a.y || a.x - b.x; });
+    var L = [], u = null; it.forEach(function(x) { if (u && Math.abs(u.y - x.y) <= Math.max(2, x.h * 0.35)) u.t.push(x); else L.push(u = { y: x.y, t: [x] }); });
+    L.forEach(function(l) { l.t.sort(function(a, b) { return a.x - b.x; });
+      var c = []; l.t.forEach(function(x) { var z = c[c.length - 1]; if (z && x.x - z.r < x.h * 0.75) { z.s += (x.x - z.r > x.h * 0.15 ? ' ' : '') + x.s; z.r = Math.max(z.r, x.r); } else c.push({ x: x.x, r: x.r, s: x.s }); });
+      var m = c[0] && c[0].s.trim().match(/^(\S+)\s+(.+)$/); if (m && lppEsCod(m[1]) && !lppEsCod(c[0].s)) c.splice(0, 1, { x: c[0].x, r: c[0].x + 1, s: m[1] }, { x: c[0].x + 2, r: c[0].r, s: m[2] });
+      c.forEach(function(z) { z.s = z.s.trim(); }); R.push({ p: p, c: c }); });
+  }
+  if (hay < 20) throw new Error('Este PDF es una foto: no trae texto para leer. Pedile al proveedor el Excel o el PDF original');
+  // de cada renglón con código: los números que terminan alineados son las columnas de precio
+  var esP = function(s) { return /^\$?\s*\d{1,3}(\.\d{3})+(,\d{1,2})?$|^\$?\s*\d+,\d{2}$|^\$?\s*\d{3,}$|^0$/.test(s); }, F = [];
+  for (var q = 1; q <= doc.numPages; q++) {
+    var P = R.filter(function(l) { return l.p === q && l.c.length > 1 && lppEsCod(l.c[0].s); }), b = [];
+    P.forEach(function(l) { l.c.slice(1).forEach(function(z) { var s = z.s.replace(/^\*+\s*/, ''); if (esP(s)) { var g = b.filter(function(k) { return Math.abs(k.r - z.r) < 14; })[0]; if (g) g.n++; else b.push({ r: z.r, n: 1 }); } }); });
+    b = b.filter(function(k) { return k.n >= Math.max(1, P.length * 0.2); }).sort(function(a, z) { return z.r - a.r; });
+    P.forEach(function(l) { var d = [], v = []; l.c.slice(1).forEach(function(z) { var s = z.s.replace(/^\*+\s*/, ''), k = -1; if (esP(s)) b.forEach(function(g, i) { if (k < 0 && Math.abs(g.r - z.r) < 14) k = i; }); if (k >= 0) v[k] = lppN(s); else if (z.s !== '*') d.push(z.s); });
+      F.push([l.c[0].s, d.join(' ')].concat([0, 1, 2, 3, 4, 5].map(function(i) { return v[i] === undefined ? '' : v[i]; }))); });
+  }
+  return [{ N: 'PDF', F: [['CODIGO', 'DESCRIPCION', 'PRECIO (ULTIMA COLUMNA)', 'PRECIO (2 DESDE LA DERECHA)', 'PRECIO (3 DESDE LA DERECHA)', 'PRECIO (4 DESDE LA DERECHA)', 'PRECIO (5 DESDE LA DERECHA)', 'PRECIO (6 DESDE LA DERECHA)']].concat(F) }];
+}
+function lppTabla(hojas) {
+  var K = LPP_.cods || {}, F = [], C = {}, H = [];
+  hojas.forEach(function(h) {
+    var hit = {}, tc = {}, i, j;
+    h.F.forEach(function(r) { for (j = 0; j < Math.min(r.length, 12); j++) { if (K[lppCod(r[j])] !== undefined) hit[j] = (hit[j] || 0) + 1; if (/^(COD|SKU|TANGO|ARTICULO$|CODIGO)/.test(lppTit(r[j]))) tc[j] = (tc[j] || 0) + 1; } });
+    var col = -1, mx = 0; Object.keys(hit).forEach(function(k) { if (hit[k] > mx) { mx = hit[k]; col = +k; } });
+    if (mx < 3) { var tk = Object.keys(tc).sort(function(a, b) { return tc[b] - tc[a] || a - b; }); if (tk.length) col = +tk[0]; else if (mx === 0 && !Object.keys(K).length) { var v = {}; h.F.forEach(function(r) { for (j = 0; j < Math.min(r.length, 6); j++) if (lppEsCod(r[j]) && !/\s/.test(String(r[j]).trim())) v[j] = (v[j] || 0) + 1; }); Object.keys(v).forEach(function(k) { if (v[k] > mx) { mx = v[k]; col = +k; } }); } }
+    if (col < 0) return;
+    var tit = {}, n = 0;
+    h.F.forEach(function(r) {
+      if (/^(COD|SKU|TANGO|CODIGO)/.test(lppTit(r[col]))) { tit = {}; r.forEach(function(x, k) { if (k !== col && lppTit(x)) tit[k] = lppTit(x); }); return; }
+      if (!lppEsCod(r[col])) return;
+      var o = { COD: lppCod(r[col]), D: [], P: {} };
+      r.forEach(function(x, k) { if (k === col || x === '' || x == null) return; var y = lppN(x), t = tit[k] || '';
+        if (!isNaN(y) && !/^(I\.?V\.?A|DIF|CANT|STOCK|UNID|BULTO|%|ERP|PR\/|MEDIDA|DISENO|DESC)/.test(t) && (t ? (/PREC|BASIC|CONTADO|COSTO|NETO|LISTA|IMPORTE|TOTAL|\$|FINAL|PESOS|^\d+[\/-]\d|DIAS/.test(t) || (typeof x === 'number' && y >= 100 && !/COD/.test(t))) : (typeof x === 'number' ? y >= 100 : /[.,]\d{2,3}$/.test(String(x).trim())))) { var nm = t || ('COLUMNA ' + (k + 1)); if (y > 0) { o.P[nm] = y; } }
+        else if (typeof x !== 'number' && !/^https?:|\|/.test(String(x))) o.D.push(String(x).replace(/\s+/g, ' ').trim()); });
+      o.D = o.D.join(' ').substring(0, 150); if (!Object.keys(o.P).length) { if (K[o.COD] === undefined) return; }
+      Object.keys(o.P).forEach(function(k) { C[k] = (C[k] || 0) + 1; }); o.H = h.N; F.push(o); n++;
+    });
+    if (n) H.push({ N: h.N, n: n });
+  });
+  var min = F.length * 0.08;
+  return { F: F, C: Object.keys(C).filter(function(k) { return C[k] >= min; }), H: H };
+}
+function lppMediana(col, iva, desc) {
+  var a = []; LPP_.tab.F.forEach(function(o) { var k = LPP_.cods[o.COD], p = o.P[col]; if (k > 0 && p > 0) a.push(p / (iva ? 1.21 : 1) * (1 - desc / 100) / k); });
+  if (!a.length) return null; a.sort(function(x, y) { return x - y; }); return a[Math.floor(a.length / 2)];
+}
+function lppElegir() {
+  var T = LPP_.tab, rg = ((LPP_.d && LPP_.d.REGLAS) || {})[$v('lpp-prov')] || {}, L = [], pre = null;
+  try { L = JSON.parse(rg.L || '[]'); } catch (e) { L = []; }
+  L.forEach(function(x) { if (!pre && T.C.indexOf(x.COL) !== -1) pre = x; });
+  T.guardada = !!pre;
+  if (!pre) {
+    var d0 = lppN($v('lpp-desc')) || 0, mejor = null;
+    T.C.forEach(function(c) { [0, 1].forEach(function(iv) { var m = lppMediana(c, iv, d0); if (m === null) return; var x = Math.abs(Math.log(m)); if (!mejor || x < mejor.x - 0.0001) mejor = { COL: c, IVA: iv, DESC: d0, x: x }; }); });
+    if (!mejor) { var pr = [/SIN IVA|NETO|BASIC/, /COSTO|CONTADO/, /PREC|LISTA|IMPORTE|\$/, /./], c = null; pr.forEach(function(re) { if (!c) c = T.C.filter(function(z) { return re.test(z); })[0]; }); mejor = { COL: c, IVA: /CON IVA|TOTAL|FINAL/.test(c) ? 1 : 0, DESC: d0 }; }
+    pre = mejor;
+  }
+  T.sel = { COL: pre.COL, IVA: pre.IVA ? 1 : 0 }; $id('lpp-desc').value = String(pre.DESC).replace('.', ',');
+  $id('lpp-lec').innerHTML = '<div class="al al-g" style="font-size:12px;margin:8px 0">Leí <b>' + T.F.length + ' productos</b>: ' + T.H.map(function(x) { return lppEsc(x.N) + ' (' + x.n + ')'; }).join(' · ') + '</div>' +
+    '<div class="fr2"><div class="fg"><label class="fl">Columna de precio</label><select id="lpp-col" class="fs" onchange="lppAplicar()">' + T.C.map(function(c) { return '<option value="' + lppEsc(c) + '"' + (c === T.sel.COL ? ' selected' : '') + '>' + lppEsc(c) + '</option>'; }).join('') + '</select></div>' +
+    '<div class="fg"><label class="fl">¿Ese precio trae IVA?</label><select id="lpp-iva" class="fs" onchange="lppAplicar()"><option value="0">No, es sin IVA</option><option value="1"' + (T.sel.IVA ? ' selected' : '') + '>Sí, sacarle el IVA (21 %)</option></select></div></div><div id="lpp-mues"></div>';
+  $id('lpp-desc').onchange = function() { if (LPP_.tab) lppAplicar(); };
+  lppAplicar();
+}
+function lppAplicar() {
+  var T = LPP_.tab, c = $v('lpp-col'), iv = $v('lpp-iva') === '1', d = lppN($v('lpp-desc')) || 0; T.sel = { COL: c, IVA: iv ? 1 : 0 };
+  var v = {}, rep = [], sin = 0, O = [];
+  T.F.forEach(function(o) { var p = o.P[c]; if (!(p > 0)) { sin++; return; } p = Math.round(p / (iv ? 1.21 : 1) * 10000) / 10000; if (v[o.COD] !== undefined) { if (Math.abs(v[o.COD] - p) > 0.01 && rep.indexOf(o.COD) === -1) rep.push(o.COD); return; } v[o.COD] = p; O.push(o); });
+  $id('lpp-txt').value = O.map(function(o) { return o.COD + ';' + o.D.replace(/;/g, ',') + ';' + String(v[o.COD]).replace('.', ','); }).join('\n'); lppLeer();
+  var m = lppMediana(c, iv, d), con = O.filter(function(o) { return LPP_.cods[o.COD] !== undefined; }).length, pc = m === null ? null : Math.round((m - 1) * 1000) / 10;
+  $id('lpp-mues').innerHTML = (pc === null ? '' : '<div class="al ' + (pc > 18 || pc < -20 ? 'al-r' : 'al-g') + '" style="font-size:12px">' + con + ' ya están en el sistema. Contra el costo de hoy, el precio del medio ' + (pc === 0 ? 'no cambia' : (pc > 0 ? 'sube ' : 'baja ') + String(Math.abs(pc)).replace('.', ',') + ' %') + (pc > 18 || pc < -20 ? '. <b>Revisá la columna, el IVA y el descuento.</b>' : '.') + '</div>') +
+    (rep.length ? '<div class="al al-r" style="font-size:12px">Códigos repetidos con dos precios: ' + lppEsc(rep.slice(0, 15).join(', ')) + '. Queda el primero.</div>' : '') + (sin ? '<div class="tdim" style="font-size:12px">' + sin + ' sin precio en esa columna: no se cargan.</div>' : '') +
+    '<div class="tw" style="max-height:170px"><table style="font-size:11px"><thead><tr><th>Código</th><th>Producto</th><th class="tr">Precio del archivo</th><th class="tr">Costo sin IVA con descuento</th></tr></thead><tbody>' + O.slice(0, 8).map(function(o) { return '<tr><td class="mono">' + lppEsc(o.COD) + '</td><td>' + lppEsc(o.D) + '</td><td class="mono tr">' + fmt(o.P[c]) + '</td><td class="mono tr">' + fmt(v[o.COD] * (1 - d / 100)) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+}
+function lppLecturaGuardar() {
+  var rg = ((LPP_.d && LPP_.d.REGLAS) || {})[$v('lpp-prov')] || {}, L = []; try { L = JSON.parse(rg.L || '[]'); } catch (e) { L = []; }
+  var s = LPP_.tab.sel; L = L.filter(function(x) { return x.COL !== s.COL; }); L.unshift({ COL: s.COL, IVA: s.IVA, DESC: lppN($v('lpp-desc')) || 0 }); return JSON.stringify(L.slice(0, 10));
 }
 function lppLeer() {
   var t = $v('lpp-txt'), filas = [];
@@ -8987,7 +9132,7 @@ function lppLeer() {
 }
 async function lppEnviar(ver) {
   lppLeer();
-  var o = { ID_PROVEEDOR: $v('lpp-prov'), NOMBRE: $v('lpp-nom'), FECHA_VIGENCIA: $v('lpp-fec'), DESCUENTO: String($v('lpp-desc') || '0').replace(',', '.'), OBS: $v('lpp-obs'), FILAS: LPP_.filas, SOLO: ($id('lpp-solo') && $id('lpp-solo').checked) ? 'INSUMOS' : '', VER: ver ? 1 : 0 };
+  var o = { ID_PROVEEDOR: $v('lpp-prov'), NOMBRE: $v('lpp-nom'), FECHA_VIGENCIA: $v('lpp-fec'), DESCUENTO: ($id('lpp-vta') && $id('lpp-vta').checked) ? String($v('lpp-desc')).replace(',', '.') : String($v('lpp-desc') || '0').replace(',', '.'), OBS: $v('lpp-obs'), FILAS: LPP_.filas, LECTURA: LPP_.tab ? lppLecturaGuardar() : '', VENTA: ($id('lpp-vta') && $id('lpp-vta').checked) ? '1' : '', FLETE: $v('lpp-fle'), GANANCIA: $v('lpp-gan'), RUBRO: ($id('lpp-rub-w') && $id('lpp-rub-w').style.display !== 'none') ? $v('lpp-rub') : '', SOLO: ($id('lpp-solo') && $id('lpp-solo').checked) ? 'INSUMOS' : '', VER: ver ? 1 : 0 };
   if (!ver) { var ok = await uiConfirmar('¿Grabar la lista? Pasa a ser la vigente de ese proveedor (la anterior queda vencida) y cambia el costo de los productos que coinciden.'); if (!ok) return; }
   var res = $id('lpp-res'); res.innerHTML = '<div class="tdim">' + (ver ? 'Calculando…' : 'Grabando…') + '</div>';
   var r; try { r = await gsRun('gsLPP_Grabar', o); } catch (e) { res.innerHTML = '<div class="al al-r">' + lppEsc(e.message) + '</div>'; return; }
