@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "fun261221110"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "flo261221930"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4126,7 +4126,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD='202612261110';
+var EMA_BUILD='202612261930';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -24728,8 +24728,9 @@ function mtChkResumen(r) {
   var out = [];
   r.EQUIPOS.forEach(function(x) { var e = mtEq(x.ID_EQUIPO), pl = mtPl(x.ID_PLANTILLA); if (!pl) return; var R = x.RESP || {}, n = { OK: 0, NO: 0, NA: 0, SIN: 0, T: 0 }, mal = [];
     pl.GRUPOS.forEach(function(g) { g.ITEMS.forEach(function(i) { var v = R[i.ID] || {}, rr = v.R || ''; n.T++;
-      if (rr === 'OK' || rr === 'SI') n.OK++; else if (rr === 'NO') n.NO++; else if (rr === 'NA') n.NA++; else n.SIN++;
-      if (rr === 'NO' || (v.OBS && rr !== 'NA')) mal.push({ G: g.NOMBRE, I: i.NOMBRE, NO: rr === 'NO', OBS: v.OBS || '' }); }); });
+      // 26/12/2026: en «Necesita revisión de tercero / repuesto» lo que hay que atender es el SÍ, no el NO
+      var malo = !!rr && rr === mtMalaResp(g); if (malo) n.NO++; else if (rr === 'NA') n.NA++; else if (rr) n.OK++; else n.SIN++;
+      if (malo || (v.OBS && rr !== 'NA')) mal.push({ G: g.NOMBRE, I: i.NOMBRE, NO: malo, OBS: v.OBS || '' }); }); });
     var ru = []; Object.keys(x.RUEDAS || {}).forEach(function(k) { var v = x.RUEDAS[k]; if (['R', 'V', 'C'].indexOf(v.EST) !== -1) ru.push(k + ': ' + (MT_RU_EST[v.EST] || v.EST) + (v.OBS ? ' (' + v.OBS + ')' : '')); });
     out.push({ ID: mtEqIdent(e), TIPO: mtEqTipo(e), MM: (e.MARCA + ' ' + e.MODELO).trim(), N: n, MAL: mal, RU: ru, OBS: x.OBSERVACIONES || '' }); });
   return out;
@@ -26211,7 +26212,7 @@ async function flmAccionOk() {
 // Alta de una cubierta que ya estaba montada (primera vez que la registramos): queda con su marca grabada y se ubica en la rueda elegida
 function flmAlta() {
   var s = FLM_.sel, d = FLM_.d; if (!s || s.t !== 'POS' || flmMontaje(s.eq, s.pos) || flqPend(s.eq, s.pos)) { toast('Primero tocá la rueda vacía donde está la cubierta', 'r2'); return; }
-  var u = flmUnidad(s.eq), km = flmKmDe(s.eq), U = FLM_.ult || {}, kmV = U.KM && String(U.EQKM) === String(km.eq || s.eq) ? U.KM : (km.km === undefined || km.km === null ? '' : km.km);
+  var u = flmUnidad(s.eq), km = flmKmDe(s.eq), U = FLM_.ult || {}, kmU = km.km === undefined || km.km === null ? '' : km.km, kmV = U.KM && String(U.EQKM) === String(km.eq || s.eq) && Number(String(U.KM).replace(/\./g, '')) >= Number(kmU || 0) ? U.KM : kmU;
   var op = function(arr, sel) { return arr.map(function(x) { var v = typeof x === 'string' ? x : x.V, t = typeof x === 'string' ? x : x.T; return '<option value="' + pcEsc(v) + '"' + (String(v) === String(sel || '') ? ' selected' : '') + '>' + pcEsc(t) + '</option>'; }).join(''); };
   showModal('<div class="mh"><span class="mt">＋ Alta de cubierta · ' + pcEsc(u.IDENT + ' ' + flmPosCod(s.eq, s.pos)) + '</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2">' +
     (FLM_.relev ? '<div class="al mb2" style="background:#e0f2fe;border-color:#0284c7">Relevamiento rueda por rueda: al guardar pasa sola a la próxima rueda vacía, con medida, marca y km de la anterior.</div>' : '') + '<div class="fl-frm">' +
@@ -26219,7 +26220,7 @@ function flmAlta() {
     '<div class="fg full"><label class="fl">¿Cómo llega esta cubierta? *</label><select class="fs" id="fla-como" data-nofiltro onchange="flaComo()">' +
       (FLM_.orden ? '<option value="MONTA" selected>Se monta ahora: cubierta del cliente (recapada o nueva) · queda en la orden y se cobra</option>' : '') +
       '<option value="RELEV">Ya estaba montada y nunca la registramos (relevamiento)</option></select>' +
-      (FLM_.orden ? '' : '<div class="tdim" style="font-size:12px;margin-top:4px">Para montar una cubierta nueva del cliente, abrí el mapa desde la orden de servicio (Órdenes de trabajo del taller).</div>') + '</div>' +
+      (FLM_.orden ? '' : '<div class="tdim" style="font-size:12px;margin-top:4px">Para montar una cubierta nueva del cliente, abrí el mapa desde la orden: Servicios a empresas › Órdenes en campo.</div>') + '</div>' +
     '<div class="fg"><label class="fl">Medida *</label><select class="fs" id="fla-med" data-filtro><option value="">— elegí —</option>' + op(d.MEDIDAS, U.MEDIDA) + '</select></div>' +
     '<div class="fg"><label class="fl">Marca del fabricante * <span class="tdim">(si no está, escribila y agregala)</span></label><select class="fs" id="fla-mar" data-filtro data-agregar data-agregar-fn="flaMarcaNueva"><option value="">— elegí —</option>' + op(d.MARCAS_CUB, U.ID_MARCA) + '</select></div>' +
     '<div class="fg"><label class="fl">DOT <span class="tdim">(como está en la cubierta; si no se lee, vacío)</span></label><input class="fi" id="fla-dot" style="text-transform:uppercase"></div>' +
@@ -26299,7 +26300,7 @@ async function flmAltaOk() {
 }
 // Enganchar un acoplado / desenganchar (traspaso), con el control de las cubiertas del acoplado
 function flmControlTabla(u) { var d = FLM_.d; return '<div class="fl mt2">Control de las cubiertas del acoplado ' + pcEsc(u ? u.IDENT : '') + ' ' + (u && u.MONT.length ? flBtn('btn-s', '✔ Todas bien', 'document.querySelectorAll(\'.flm-ce\').forEach(function(s){s.value=\'1\'})') : '') + '</div>' +
-  (u && u.MONT.length ? '<div class="tw" data-noimp="1"><table style="font-size:12.5px"><thead><tr><th>Rueda</th><th>Marca grabada</th><th>Estado *</th><th>Dibujo mm</th><th>PSI</th></tr></thead><tbody>' + u.MONT.map(function(m) { return '<tr data-cas="' + m.C.ID + '"><td>' + pcEsc(flmPosCod(u.ID, m.ID_POS)) + '</td><td class="mono">' + pcEsc(m.C.MARCA) + '</td><td><select class="fs flm-ce" style="min-width:130px"><option value="">—</option>' + d.ESTADOS.map(function(x) { return '<option value="' + x.V + '">' + pcEsc(x.T) + '</option>'; }).join('') + '</select></td><td><input class="fi flm-cp" inputmode="decimal" style="width:70px"></td><td><input class="fi flm-cpr" inputmode="decimal" style="width:70px"></td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="tdim">El acoplado no tiene cubiertas registradas.</div>'); }
+  (u && u.MONT.length ? '<div class="tw" data-noimp="1"><table style="font-size:12.5px"><thead><tr><th>Rueda</th><th>Marca grabada</th><th>Estado *</th><th>Dibujo mm</th><th>PSI</th></tr></thead><tbody>' + u.MONT.map(function(m) { return '<tr data-cas="' + m.C.ID + '"><td>' + pcEsc((((u.CFG && u.CFG.POS) || []).filter(function(x) { return String(x.ID) === String(m.ID_POS); })[0] || {}).COD || '') + '</td><td class="mono">' + pcEsc(m.C.MARCA) + '</td><td><select class="fs flm-ce" style="min-width:130px"><option value="">—</option>' + d.ESTADOS.map(function(x) { return '<option value="' + x.V + '">' + pcEsc(x.T) + '</option>'; }).join('') + '</select></td><td><input class="fi flm-cp" inputmode="decimal" style="width:70px"></td><td><input class="fi flm-cpr" inputmode="decimal" style="width:70px"></td></tr>'; }).join('') + '</tbody></table></div>' : '<div class="tdim">El acoplado no tiene cubiertas registradas.</div>'); }
 function flmLeerControl() { return Array.prototype.map.call(document.querySelectorAll('.mo tr[data-cas]'), function(tr) { return { ID_CASCO: Number(tr.getAttribute('data-cas')), ID_ESTADO: tr.querySelector('.flm-ce').value, PROF: tr.querySelector('.flm-cp').value.replace(',', '.'), PRES: tr.querySelector('.flm-cpr').value.replace(',', '.') }; }); }
 async function flmEnganchar(idTr) {
   var d = FLM_.d, u = d.UNIDAD, acops = d.UNIDADES.filter(function(x) { return x.ID_TIPO === 2 && String(x.ID_CLIENTE) === String(u.ID_CLIENTE); });
