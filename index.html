@@ -4126,7 +4126,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD='202612281500';
+var EMA_BUILD='202612281610';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -6612,7 +6612,7 @@ function vbEditor() {
     '<div class="fr" style="flex-wrap:wrap"><div class="fg"><label class="fl">Tipo *</label><select id="vb-tipo" class="fs" style="font-weight:700" onchange="vbTipoCambio()">' +
     [['FACTURA', 'Factura (A o B según el cliente)'], ['PRESUPUESTO', 'Venta X (sin factura): no va a ARCA, va a la cuenta corriente, IVA 10,5 % incluido; el stock lo descuenta el remito'], ['NC', 'Nota de crédito'], ['ND', 'Nota de débito (intereses, diferencias, cheque rechazado)']].map(function(o) { return '<option value="' + o[0] + '"' + (b.TIPO_COMP === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
     '<div class="fg"><label class="fl">Fecha *</label><input id="vb-fecha" type="date" class="fi" value="' + vEsc(b.FECHA) + '"/></div>' +
-    '<div class="fg" id="vb-entrega-w"' + (nc ? ' style="display:none"' : '') + '><label class="fl">¿Desde remito?</label>' + (nuevo ? '<select id="vb-desde" class="fs" style="font-weight:700" onchange="vbDesdeCambio()"><option value="NO"' + (VB_.desde !== 'SI' ? ' selected' : '') + '>No — cargo los renglones (después se genera el remito)</option><option value="SI"' + (VB_.desde === 'SI' ? ' selected' : '') + '>Sí — facturar remitos ya hechos del cliente</option></select>' : '<div class="tdim" style="padding-top:8px;font-size:13px">El stock lo descuenta el remito</div>') + '</div></div>' +
+    '<div class="fg" id="vb-entrega-w"' + (nc ? ' style="display:none"' : '') + '><label class="fl">¿Desde remito?</label>' + (nuevo ? '<select id="vb-desde" class="fs" style="font-weight:700" onchange="vbDesdeCambio()"><option value="NO"' + (VB_.desde !== 'SI' ? ' selected' : '') + '>No — cargo los renglones (servicios y flete: sin remito)</option><option value="SI"' + (VB_.desde === 'SI' ? ' selected' : '') + '>Sí — facturar remitos ya hechos del cliente</option></select>' : '<div class="tdim" style="padding-top:8px;font-size:13px">La mercadería sale con su remito. Servicios y flete no llevan remito.</div>') + '</div></div>' +
     '<div class="fr" style="flex-wrap:wrap"><div class="fg" style="flex:2;min-width:220px"><label class="fl">Cliente *</label><input id="vb-cli-q" class="fi" placeholder="Buscar por nombre o CUIT…" oninput="vbCliFiltrar()" value=""/>' +
     '<select id="vb-cli" class="fs mt1" onchange="vbCliCambio()"></select></div>' +
     '<div class="fg" style="flex:2;min-width:220px" id="vb-cli-info"></div></div>' +
@@ -6791,7 +6791,7 @@ function vbDetalleHtml() {
     '<div class="fr" style="flex-wrap:wrap;align-items:flex-end">' +
     '<div class="fg"><label class="fl">Qué</label><select id="vb-l-tipo" class="fs" onchange="vbLTipo()"><option value="ARTICULO">Artículo</option><option value="SERVICIO">Servicio</option></select></div>' +
     '<div class="fg" style="flex:3;min-width:240px" id="vb-l-art-w"><label class="fl">Código o producto</label><input id="vb-l-art" class="fi" list="vb-arts" placeholder="Escribí el código o el nombre" onchange="vbLArt()"/>' +
-    '<datalist id="vb-arts">' + (_VTA.ARTICULOS || []).slice(0, 3000).map(function(a) { return '<option value="' + vEsc((a.CODIGO || a.ID) + ' — ' + a.NOMBRE) + '">'; }).join('') + '</datalist></div>' +
+    '<datalist id="vb-arts">' + (_VTA.ARTICULOS || []).map(function(a) { return '<option value="' + vEsc((a.CODIGO || a.ID) + ' — ' + a.NOMBRE) + '">'; }).join('') + '</datalist></div>' +
     '<div class="fg" style="flex:3;min-width:240px;display:none" id="vb-l-serv-w"><label class="fl">Servicio</label><input id="vb-l-serv" class="fi" placeholder="Ej: Armado y balanceo"/></div>' +
     '<div class="fg" style="max-width:90px"><label class="fl">Cantidad</label><input id="vb-l-cant" type="number" min="1" step="1" class="fi" value="1"/></div>' +
     '<div class="fg" style="max-width:150px"><label class="fl">' + (b.TIPO_COMP === 'PRESUPUESTO' ? 'Precio final (10,5 % incluido)' : 'Precio neto s/IVA') + '</label><input id="vb-l-neto" type="number" step="0.01" class="fi" oninput="vbFinSync(\'neto\')"/></div>' +
