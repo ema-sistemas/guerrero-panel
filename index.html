@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "flo261221930"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "med281221100"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4126,7 +4126,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD='202612261930';
+var EMA_BUILD='202612281100';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -7007,6 +7007,83 @@ async function vtaImprimir(id) {
 }
 
 
+// Comprobante de cada pago o cobro (28/12/2026, Anibal): foto o PDF, opcional. Se sube al confirmar; también se puede adjuntar después desde el detalle.
+var APC_MAX_PDF = 1500000;
+function apcLeer(f) {
+  if (!f) return Promise.reject(new Error('Elegí el archivo'));
+  if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '')) return new Promise(function(ok, mal) {
+    if (f.size > APC_MAX_PDF) { mal(new Error('El PDF pesa más de 1,5 MB: sacale una foto o achicalo')); return; }
+    var rd = new FileReader(); rd.onerror = function() { mal(new Error('No se pudo leer el PDF')); };
+    rd.onload = function() { ok('data:application/pdf;base64,' + String(rd.result).split(',')[1]); }; rd.readAsDataURL(f);
+  });
+  return mtFotoLeer(f).catch(function() { throw new Error('El comprobante tiene que ser una foto o un PDF'); });
+}
+function apcHtml(f, fSubir, fSacar, i) {
+  return '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:12px">' +
+    (f.CPB_DATA ? '<span style="color:var(--success);font-weight:700"><i class="fas fa-paperclip"></i> ' + vEsc(f.CPB_NOM || 'Comprobante') + '</span><button type="button" class="btn btn-xs btn-s" onclick="' + fSacar + '(' + i + ')">Sacar</button>'
+      : '<label class="btn btn-xs btn-s" style="cursor:pointer"><i class="fas fa-paperclip"></i> Adjuntar comprobante<input type="file" accept="image/*,application/pdf" style="display:none" onchange="' + fSubir + '(' + i + ',this)"></label><span class="tdim">Foto o PDF · opcional</span>') + '</div>';
+}
+async function apcElegir(f, inp, pintar) {
+  var a = inp.files && inp.files[0]; if (!a) return;
+  try { var d = await apcLeer(a); f.CPB_DATA = d; f.CPB_NOM = a.name || 'Comprobante'; f.FOTO_CPB = ''; pintar(); } catch (e) { toast(e.message, 'r2'); inp.value = ''; }
+}
+async function apcSubir(f, tipo, ref) {
+  if (!f.CPB_DATA || f.FOTO_CPB) return;
+  var up = await asImg('vt_as_img_put', { tok: SES.token, tipo: tipo, ref: String(ref || '').substring(0, 60), data: f.CPB_DATA });
+  if (!up || !up.ok || !up.id) throw new Error((up && up.error) || 'No se pudo subir el comprobante');
+  f.FOTO_CPB = up.id;
+}
+async function apcVer(id) {
+  try {
+    var r = await asImg('vt_as_img_get', { tok: SES.token, nid: Number(id) });
+    if (!r || !r.ok) { toast((r && r.error) || 'No se pudo abrir el comprobante', 'r2'); return; }
+    var pdf = r.data.indexOf('data:application/pdf') === 0, src = r.data;
+    if (pdf) { var b = atob(r.data.split(',')[1]), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); src = URL.createObjectURL(new Blob([u], { type: 'application/pdf' })); }
+    var ov = document.createElement('div'); ov.id = 'apc-ov'; ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:99999;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px';
+    var cerrar = function() { ov.remove(); if (pdf) URL.revokeObjectURL(src); };
+    ov.onclick = function(ev) { if (ev.target === ov) cerrar(); };
+    ov.innerHTML = '<div style="display:flex;gap:8px"><a class="btn btn-s btn-sm" download="comprobante-' + Number(id) + (pdf ? '.pdf' : '.jpg') + '" href="' + src + '"><i class="fas fa-download"></i> Bajar</a><button class="btn btn-s btn-sm" id="apc-x">Cerrar</button></div>' +
+      (pdf ? '<iframe src="' + src + '" title="Comprobante" style="flex:1;width:100%;max-width:1000px;border:0;background:#fff;border-radius:8px"></iframe>' : '<img src="' + src + '" alt="Comprobante" style="max-width:100%;max-height:calc(100vh - 80px);border-radius:8px">');
+    document.body.appendChild(ov); ov.querySelector('#apc-x').onclick = cerrar;
+  } catch (e) { toast('Error: ' + (e.message || e), 'r2'); }
+}
+// En el detalle: ver el comprobante, o adjuntarlo si falta
+function apcDet(f, que, id, anulado) {
+  if (f.FOTO_CPB) return ' <button class="btn btn-xs btn-info" title="Ver el comprobante" onclick="apcVer(' + Number(f.FOTO_CPB) + ')"><i class="fas fa-paperclip"></i> Ver</button>';
+  if (anulado || !f.ID_FORMA || ['REDONDEO', 'SALDO_A_FAVOR', 'SISTEMA_ANTERIOR', 'SISTEMA_VIEJO', 'AJUSTE'].indexOf(f.FORMA) !== -1) return '';
+  return ' <label class="btn btn-xs btn-s" style="cursor:pointer" title="Adjuntar el comprobante"><i class="fas fa-paperclip"></i> Adjuntar<input type="file" accept="image/*,application/pdf" style="display:none" onchange="apcDespues(this,\'' + que + '\',\'' + f.ID_FORMA + '\',\'' + id + '\')"></label>';
+}
+async function apcDespues(inp, que, idForma, id) {
+  var a = inp.files && inp.files[0]; if (!a) return;
+  var lb = inp.parentNode; lb.style.opacity = '.5'; lb.style.pointerEvents = 'none';
+  try {
+    var x = { CPB_DATA: await apcLeer(a) }; await apcSubir(x, que === 'PAGO' ? 'PAGO_CPB' : 'COBRO_CPB', que + ' ' + id);
+    var r = await gsRun('gsCPB_Adjuntar', que, idForma, x.FOTO_CPB);
+    if (!r || !r.ok) throw new Error((r && r.error) || 'No se pudo adjuntar');
+    toast('Comprobante adjuntado en ' + r.NRO + ' ✓', 'g');
+    if (typeof _mcDel === 'function') _mcDel(que === 'PAGO' ? 'ordenes_pago_forma' : 'cobros_pagos');
+    closeModal();
+    if (que === 'PAGO') { await renderOrdenesPago(); opVerDetalle(id); } else { await renderCobranzas(); cobrVerDetalle(id); }
+  } catch (e) { toast(e.message || String(e), 'r2'); lb.style.opacity = ''; lb.style.pointerEvents = ''; inp.value = ''; }
+}
+// Control básico: qué falta para poder avanzar. '' = está completo.
+function apcFalta(arr, esPago) {
+  for (var i = 0; i < arr.length; i++) {
+    var f = arr[i], n = arr.length > 1 ? ' (forma ' + (i + 1) + ')' : '';
+    if (!f.FORMA) return (esPago ? 'Elegí con qué se paga' : 'Elegí con qué paga el cliente') + n;
+    if (esPago && f.FORMA === 'CHEQUE_TERCERO') { if (!f.ID_CHEQUE) return 'Elegí el cheque de la cartera' + n; continue; }
+    if (!(vNum(f.IMPORTE) > 0)) return 'Falta el importe de ' + ((esPago ? OP_FORMA_TXT : COB_FORMA_TXT)[f.FORMA] || f.FORMA).toLowerCase() + n;
+    if (['EFECTIVO', 'TRANSFERENCIA', 'TARJETA'].indexOf(f.FORMA) !== -1 && !f.ID_CAJA) return (f.FORMA === 'EFECTIVO' ? 'Elegí la caja' : 'Elegí la cuenta del banco') + n;
+    if (f.FORMA === 'TRANSFERENCIA' && String(f.DETALLE || '').trim().length < 3) return 'Falta el N° de operación de la transferencia' + n;
+    if (f.FORMA === 'TARJETA' && String(f.DETALLE || '').trim().length < 3) return 'Falta el N° de cupón o lote de la tarjeta' + n;
+    if (f.FORMA === 'RETENCION' && String(f.DETALLE || '').trim().length < 3) return 'Falta qué retención es y el N° de certificado' + n;
+    if (f.FORMA === 'CHEQUE_TERCERO' && (!f.NRO_CHEQUE || !f.BANCO || !f.FECHA_COBRO)) return 'Faltan datos del cheque: número, banco y fecha de cobro' + n;
+    if (f.FORMA === 'CHEQUE_PROPIO' && (!f.NRO_CHEQUE || !f.ID_BANCO || !f.FECHA_PAGO)) return 'Faltan datos del cheque propio: número, cuenta y fecha de pago' + n;
+  }
+  return arr.length ? '' : (esPago ? 'Cargá con qué se paga' : 'Cargá con qué paga el cliente');
+}
+function apcSinAdj(arr) { return arr.filter(function(f) { return !f.CPB_DATA && ['REDONDEO', 'SALDO_A_FAVOR'].indexOf(f.FORMA) === -1; }).length; }
+
 // Formas de cobro compartidas con Cobranzas
 function cobLeerFormas(arr, p) {
   arr.forEach(function(f, i) {
@@ -7020,7 +7097,8 @@ function cobPintarFormas(arr, p, cont, fQuitar, fRepintar, fTot, cajas) {
     var id = function(k) { return p + '-' + k + '-' + i; };
     var h = '<div style="border:1.5px solid var(--border);border-radius:8px;padding:8px;margin-bottom:6px"><div class="fr">' +
       '<div class="fg"><label class="fl">Forma</label><select id="' + id('FORMA') + '" class="fs" onchange="' + fRepintar + '()">' +
-      Object.keys(COB_FORMA_TXT).map(function(k) { return '<option value="' + k + '"' + (f.FORMA === k ? ' selected' : '') + '>' + COB_FORMA_TXT[k] + '</option>'; }).join('') + '</select></div>' +
+      (f.FORMA ? '' : '<option value="" selected>— Elegí con qué paga —</option>') +
+      Object.keys(COB_FORMA_TXT).filter(function(k) { return k !== 'SISTEMA_VIEJO' && k !== 'REDONDEO'; }).map(function(k) { return '<option value="' + k + '"' + (f.FORMA === k ? ' selected' : '') + '>' + COB_FORMA_TXT[k] + '</option>'; }).join('') + '</select></div>' +
       '<div class="fg"><label class="fl">Importe</label><input id="' + id('IMPORTE') + '" type="number" step="0.01" min="0" class="fi" style="text-align:right" value="' + vEsc(f.IMPORTE) + '" oninput="' + fTot + '()"></div>';
     if (f.FORMA === 'CHEQUE_TERCERO') {
       h += '</div><div class="fr"><div class="fg"><label class="fl">Tipo</label><select id="' + id('TIPO_CHEQUE') + '" class="fs"><option value="IMPRESO"' + (f.TIPO_CHEQUE !== 'ECHEQ' ? ' selected' : '') + '>Impreso</option><option value="ECHEQ"' + (f.TIPO_CHEQUE === 'ECHEQ' ? ' selected' : '') + '>eCheq</option></select></div>' +
@@ -7031,14 +7109,14 @@ function cobPintarFormas(arr, p, cont, fQuitar, fRepintar, fTot, cajas) {
         '<div class="fg"><label class="fl">CUIT librador</label><input id="' + id('CUIT_EMISOR') + '" class="fi" value="' + vEsc(f.CUIT_EMISOR) + '"></div>';
     } else if (f.FORMA === 'RETENCION') {
       h += '<div class="fg" style="flex:2"><label class="fl">Retención y N° de certificado *</label><input id="' + id('DETALLE') + '" class="fi" value="' + vEsc(f.DETALLE) + '" placeholder="Ej: IIBB Salta cert. 1234"></div>';
-    } else {
+    } else if (f.FORMA) {
       var esBco = f.FORMA !== 'EFECTIVO', cjs = (cajas || []).filter(function(c) { return esBco ? c.TIPO === 'BANCO' : c.TIPO !== 'BANCO'; });
       h += '<div class="fg"><label class="fl">' + (esBco ? 'Entra en la cuenta (banco o billetera)' : 'Entra en la caja') + '</label><div style="display:flex;gap:4px"><select id="' + id('ID_CAJA') + '" class="fs" style="flex:1"><option value="">' + (cjs.length ? '— Elegir —' : (esBco ? 'No hay cuenta cargada' : 'No hay caja')) + '</option>' +
         cjs.map(function(c) { return '<option value="' + c.ID_CAJA + '"' + (String(f.ID_CAJA) === String(c.ID_CAJA) ? ' selected' : '') + '>' + vEsc(c.CAJA_DESC) + '</option>'; }).join('') + '</select>' +
         (esBco ? '<button type="button" class="btn btn-xs btn-s" title="Agregar cuenta de banco o billetera virtual" onclick="cobNuevaCuenta(\'' + fRepintar + '\',\'' + id('ID_CAJA') + '\')">＋</button>' : '') + '</div></div>' +
         '<div class="fg"><label class="fl">' + (f.FORMA === 'EFECTIVO' ? 'Detalle' : (f.FORMA === 'TARJETA' ? 'N° de cupón o lote (obligatorio)' : 'N° de operación (obligatorio)')) + '</label><input id="' + id('DETALLE') + '" class="fi" value="' + vEsc(f.DETALLE) + '" placeholder="' + (f.FORMA === 'EFECTIVO' ? 'Opcional' : 'Sale en el comprobante del banco') + '"></div>';
     }
-    return h + '</div><div style="text-align:right"><button class="btn btn-xs btn-s" onclick="' + fQuitar + '(' + i + ')"><i class="fas fa-times"></i> Quitar</button></div></div>';
+    return h + '</div>' + (p === 'cf' ? apcHtml(f, 'cobrCpb', 'cobrCpbSacar', i) : '') + '<div style="text-align:right"><button class="btn btn-xs btn-s" onclick="' + fQuitar + '(' + i + ')"><i class="fas fa-times"></i> Quitar</button></div></div>';
   }).join('');
 }
 // Alta rápida de una cuenta de banco o billetera virtual (Mercado Pago, etc.) desde la forma de cobro (15/12/2026)
@@ -7071,7 +7149,7 @@ async function cobNuevaCuentaOk() {
 }
 function cobFormasEnviar(arr) {
   return arr.filter(function(f) { return vNum(f.IMPORTE) > 0; }).map(function(f) {
-    return { FORMA: f.FORMA, IMPORTE: vR2(vNum(f.IMPORTE)), ID_CAJA: f.ID_CAJA, DETALLE: f.DETALLE, NRO_CHEQUE: f.NRO_CHEQUE, BANCO: f.BANCO, EMISOR: f.EMISOR, CUIT_EMISOR: f.CUIT_EMISOR, FECHA_COBRO: f.FECHA_COBRO, TIPO_CHEQUE: f.TIPO_CHEQUE };
+    return { FORMA: f.FORMA, IMPORTE: vR2(vNum(f.IMPORTE)), ID_CAJA: f.ID_CAJA, DETALLE: f.DETALLE, NRO_CHEQUE: f.NRO_CHEQUE, BANCO: f.BANCO, EMISOR: f.EMISOR, CUIT_EMISOR: f.CUIT_EMISOR, FECHA_COBRO: f.FECHA_COBRO, TIPO_CHEQUE: f.TIPO_CHEQUE, FOTO_CPB: f.FOTO_CPB || '' };
   });
 }
 
@@ -10940,7 +11018,9 @@ async function cobrAplicarSaldoOk(idCli, fav) {
 }
 function cobrNuevo() { cobrAbrirModal(null, null); }
 function cobrNuevoDesde(idVenta, idCli) { cobrAbrirModal(idVenta, idCli); }
-function cobrFormaVacia() { return { FORMA: 'EFECTIVO', IMPORTE: '', ID_CAJA: '', DETALLE: '', NRO_CHEQUE: '', BANCO: '', EMISOR: '', CUIT_EMISOR: '', FECHA_COBRO: '', TIPO_CHEQUE: 'IMPRESO' }; }
+function cobrCpb(i, inp) { cobLeerFormas(_cobFormas, 'cf'); apcElegir(_cobFormas[i], inp, cobrPintarFormas); }
+function cobrCpbSacar(i) { cobLeerFormas(_cobFormas, 'cf'); _cobFormas[i].CPB_DATA = ''; _cobFormas[i].FOTO_CPB = ''; cobrPintarFormas(); }
+function cobrFormaVacia() { return { FORMA: '', IMPORTE: '', ID_CAJA: '', DETALLE: '', NRO_CHEQUE: '', BANCO: '', EMISOR: '', CUIT_EMISOR: '', FECHA_COBRO: '', TIPO_CHEQUE: 'IMPRESO' }; }
 function cobrAbrirModal(idVenta, idCli) {
   _cobFormas = [cobrFormaVacia()];
   // 04/12/2026: todos los clientes activos (un cliente que no debe puede pagar a cuenta); primero los que deben
@@ -10995,11 +11075,14 @@ async function cobrGuardar() {
   cobLeerFormas(_cobFormas, 'cf');
   var tfG = vR2(_cobFormas.reduce(function(s, f) { return s + vNum(f.IMPORTE); }, 0));
   if (!ap.length && !(tfG > 0)) { toast('Tildá al menos un comprobante o cargá lo que paga a cuenta', 'r2'); return; }
+  var fal = apcFalta(_cobFormas, false); if (fal) { toast(fal + '. Sin eso no se graba el recibo', 'r2'); return; }
   var b = $id('cobr-btn-ok'); if (b) { b.disabled = true; b.innerHTML = 'Grabando…'; }
   try {
+    for (var ic = 0; ic < _cobFormas.length; ic++) await apcSubir(_cobFormas[ic], 'COBRO_CPB', 'recibo');
+    var sinC = apcSinAdj(_cobFormas);
     var r = await gsRun('gsCOB_Grabar', { FECHA: $v('cobr-fecha'), ID_CLIENTE: $v('cobr-cli'), OBS: $v('cobr-obs'), APLICA: ap.map(function(a) { return { ID_VENTA: a.ID_VENTA, IMPORTE: a.IMPORTE }; }), FORMAS: cobFormasEnviar(_cobFormas) });
     if (!r || !r.ok) { toast((r && r.error) || 'No se pudo grabar', 'r2'); if (b) { b.disabled = false; b.innerHTML = '<i class="fas fa-check"></i> Confirmar cobro'; } return; }
-    toast('Cobro ' + r.NRO_COBRO + ' — ' + fmt(r.TOTAL) + ' ✓' + (r.A_CUENTA > 0 ? ' · ' + fmt(r.A_CUENTA) + ' quedan a favor del cliente' : '') + (r.REDONDEO ? ' · redondeo ' + fmt(r.REDONDEO) : ''), 'g');
+    toast('Cobro ' + r.NRO_COBRO + ' — ' + fmt(r.TOTAL) + ' ✓' + (r.A_CUENTA > 0 ? ' · ' + fmt(r.A_CUENTA) + ' quedan a favor del cliente' : '') + (r.REDONDEO ? ' · redondeo ' + fmt(r.REDONDEO) : '') + (sinC ? ' · sin comprobante adjunto: lo podés agregar desde el detalle' : ''), 'g');
     if (typeof _mcDel === 'function') ['ventas_enc', 'cobros_enc', 'cta_cte_clientes', 'movimientos_caja', 'cheques'].forEach(function(s) { _mcDel(s); });
     closeModal(); renderCobranzas();
   } catch (e) { toast('Error: ' + (e.message || e), 'r2'); if (b) { b.disabled = false; b.innerHTML = '<i class="fas fa-check"></i> Confirmar cobro'; } }
@@ -11011,7 +11094,7 @@ function cobrVerDetalle(id) {
   showModal('<div class="mh"><span class="mt">Cobro ' + vEsc(c.NRO_COBRO) + (c.ESTADO === 'ANULADO' ? ' — ANULADO' : '') + '</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2">' +
     '<div class="fr mb3"><div><span class="tdim" style="font-size:11px">FECHA</span><div class="mono" style="font-weight:700">' + fmtD(c.FECHA) + '</div></div><div><span class="tdim" style="font-size:11px">CLIENTE</span><div style="font-weight:700">' + vEsc(cl ? cl.NOMBRE : c.ID_CLIENTE) + '</div></div><div><span class="tdim" style="font-size:11px">CARGÓ</span><div>' + vEsc(c.USUARIO || '—') + '</div></div></div>' +
     '<div class="sec-div">COMPROBANTES</div>' + c.DET.map(function(d) { return '<div class="flex jb" style="font-size:13px"><span>' + vEsc(d.NRO_COMP) + '</span><span class="mono">' + fmt(d.IMPORTE) + '</span></div>'; }).join('') +
-    '<div class="sec-div mt2">FORMAS</div>' + c.FORMAS.map(function(f) { return '<div class="flex jb" style="font-size:13px"><span>' + (COB_FORMA_TXT[f.FORMA] || f.FORMA) + (f.ID_CAJA ? ' · ' + vEsc(caja(f.ID_CAJA)) : '') + (f.DETALLE ? ' · ' + vEsc(f.DETALLE) : '') + '</span><span class="mono">' + fmt(f.IMPORTE) + '</span></div>'; }).join('') +
+    '<div class="sec-div mt2">FORMAS</div>' + c.FORMAS.map(function(f) { return '<div class="flex jb" style="font-size:13px"><span>' + (COB_FORMA_TXT[f.FORMA] || f.FORMA) + (f.ID_CAJA ? ' · ' + vEsc(caja(f.ID_CAJA)) : '') + (f.DETALLE ? ' · ' + vEsc(f.DETALLE) : '') + apcDet(f, 'COBRO', c.ID_COBRO, c.ESTADO === 'ANULADO') + '</span><span class="mono">' + fmt(f.IMPORTE) + '</span></div>'; }).join('') +
     '<div class="div"></div><div class="flex jb" style="font-size:16px;font-weight:700"><span>TOTAL</span><span class="mono tgreen">' + fmt(c.TOTAL) + '</span></div>' +
     (c.OBSERVACION ? '<div class="tdim mt2" style="font-size:12px">' + vEsc(c.OBSERVACION) + '</div>' : '') + (c.ESTADO === 'ANULADO' ? '<div class="al al-r mt2">Anulado: ' + vEsc(c.MOTIVO_ANULACION) + '</div>' : '') +
     '</div><div class="mf"><button class="btn btn-s" onclick="closeModal()">Cerrar</button></div>');
@@ -11881,7 +11964,7 @@ function opProvNom(id) {
   var p = (_OP && _OP.PROVEEDORES || []).filter(function(x) { return String(x.ID_PROVEEDOR) === String(id); })[0];
   return p ? p.PROVEEDOR : String(id || '');
 }
-var OP_FORMA_TXT = { EFECTIVO: 'Efectivo', TRANSFERENCIA: 'Transferencia', CHEQUE_TERCERO: 'Cheque de tercero', CHEQUE_PROPIO: 'Cheque propio', SISTEMA_ANTERIOR: 'Pago del sistema anterior', SALDO_A_FAVOR: 'Saldo a favor del proveedor', REDONDEO: 'Redondeo' };
+var OP_FORMA_TXT = { EFECTIVO: 'Efectivo', TRANSFERENCIA: 'Transferencia', TARJETA: 'Tarjeta', CHEQUE_TERCERO: 'Cheque de tercero', CHEQUE_PROPIO: 'Cheque propio', RETENCION: 'Retención', SISTEMA_ANTERIOR: 'Pago del sistema anterior', SALDO_A_FAVOR: 'Saldo a favor del proveedor', REDONDEO: 'Redondeo' };
 
 // 11/12/2026: pantalla con el formato estándar — arriba filtros y «+ Nueva orden de pago», abajo una grilla con las acciones de cada renglón.
 // «Mostrar» elige la lista: órdenes de pago hechas, facturas de proveedores por pagar o saldo a favor con proveedores.
@@ -11990,7 +12073,7 @@ function opNuevaDesde(idCompra, idProv) {
 }
 var _opFormas = [];
 function opAbrirModal(idCompra, idProv) {
-  _opFormas = [{ FORMA: 'EFECTIVO', IMPORTE: '', ID_CAJA: '', DETALLE: '', ID_CHEQUE: '', NRO_CHEQUE: '', ID_BANCO: '', FECHA_PAGO: '', TIPO_CHEQUE: 'IMPRESO' }];
+  _opFormas = [{ FORMA: '', IMPORTE: '', ID_CAJA: '', DETALLE: '', ID_CHEQUE: '', NRO_CHEQUE: '', ID_BANCO: '', FECHA_PAGO: '', TIPO_CHEQUE: 'IMPRESO' }];
   var provOpts = (_OP.PROVEEDORES || []).map(function(p) { return '<option value="' + p.ID_PROVEEDOR + '"' + (String(p.ID_PROVEEDOR) === String(idProv) ? ' selected' : '') + '>' + opEsc(p.PROVEEDOR) + '</option>'; }).join('');
   showModal(
     '<div class="mh"><span class="mt">Nueva orden de pago</span><button class="mc" onclick="closeModal()">×</button></div>' +
@@ -12034,8 +12117,10 @@ function opChk(ch) {
   if (inp) { inp.disabled = !ch.checked; inp.value = ch.checked ? ch.dataset.saldo : ''; }
   opTotales();
 }
-function opFormaAgregar() { opLeerFormas(); _opFormas.push({ FORMA: 'EFECTIVO', IMPORTE: '', ID_CAJA: '', DETALLE: '', ID_CHEQUE: '', NRO_CHEQUE: '', ID_BANCO: '', FECHA_PAGO: '', TIPO_CHEQUE: 'IMPRESO' }); opPintarFormas(); }
+function opFormaAgregar() { opLeerFormas(); _opFormas.push({ FORMA: '', IMPORTE: '', ID_CAJA: '', DETALLE: '', ID_CHEQUE: '', NRO_CHEQUE: '', ID_BANCO: '', FECHA_PAGO: '', TIPO_CHEQUE: 'IMPRESO' }); opPintarFormas(); }
 function opFormaQuitar(i) { opLeerFormas(); _opFormas.splice(i, 1); if (!_opFormas.length) opFormaAgregar(); else opPintarFormas(); }
+function opCpb(i, inp) { opLeerFormas(); apcElegir(_opFormas[i], inp, opPintarFormas); }
+function opCpbSacar(i) { opLeerFormas(); _opFormas[i].CPB_DATA = ''; _opFormas[i].FOTO_CPB = ''; opPintarFormas(); }
 function opFormaCambio(i) { opLeerFormas(); opPintarFormas(); }
 function opLeerFormas() {
   _opFormas.forEach(function(f, i) {
@@ -12065,7 +12150,8 @@ function opPintarFormas() {
     var sel = function(v) { return f.FORMA === v ? ' selected' : ''; };
     var h = '<div style="border:1.5px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px">' +
       '<div class="fr"><div class="fg"><label class="fl">Forma</label><select id="opf-FORMA-' + i + '" class="fs" onchange="opFormaCambio(' + i + ')">' +
-      Object.keys(OP_FORMA_TXT).filter(function(k) { return k !== 'REDONDEO'; }).map(function(k) { return '<option value="' + k + '"' + sel(k) + '>' + OP_FORMA_TXT[k] + '</option>'; }).join('') + '</select></div>';
+      (f.FORMA ? '' : '<option value="" selected>— Elegí con qué se paga —</option>') +
+      Object.keys(OP_FORMA_TXT).filter(function(k) { return k !== 'REDONDEO' && k !== 'SISTEMA_ANTERIOR'; }).map(function(k) { return '<option value="' + k + '"' + sel(k) + '>' + OP_FORMA_TXT[k] + '</option>'; }).join('') + '</select></div>';
     if (f.FORMA === 'CHEQUE_TERCERO') {
       var chs = (_OP.CHEQUES || []);
       h += '<div class="fg" style="flex:2"><label class="fl">Cheque en cartera</label><div style="display:flex;gap:6px" class="mb1"><input class="fi" id="opf-qn-' + i + '" style="width:120px" placeholder="N° de cheque" oninput="opChqBuscar(' + i + ')"/><input class="fi" id="opf-q-' + i + '" placeholder="Cliente, banco, importe, fecha…" oninput="opChqBuscar(' + i + ')"/></div><select id="opf-ID_CHEQUE-' + i + '" class="fs" onchange="opFormaCambio(' + i + ')"><option value="">' + (chs.length ? '— Elegir —' : 'No hay cheques de terceros en cartera') + '</option>' +
@@ -12081,19 +12167,19 @@ function opPintarFormas() {
           '<div class="fg"><label class="fl">Cuenta bancaria</label><select id="opf-ID_BANCO-' + i + '" class="fs"><option value="">' + ((_OP.BANCOS || []).length ? '— Elegir —' : 'Cargá la cuenta en Maestros › Bancos') + '</option>' +
           (_OP.BANCOS || []).map(function(b) { return '<option value="' + b.ID_BANCO + '"' + (String(f.ID_BANCO) === String(b.ID_BANCO) ? ' selected' : '') + '>' + opEsc(b.NOMBRE) + '</option>'; }).join('') + '</select></div>' +
           '<div class="fg"><label class="fl">Fecha de pago</label><input id="opf-FECHA_PAGO-' + i + '" type="date" class="fi" value="' + opEsc(f.FECHA_PAGO) + '"></div>';
-      } else if (f.FORMA === 'SISTEMA_ANTERIOR') {
-        h += '<div class="fg" style="flex:2"><label class="fl">De dónde sale (obligatorio)</label><input id="opf-DETALLE-' + i + '" class="fi" value="' + opEsc(f.DETALLE) + '" placeholder="Ej.: pagado en el sistema anterior, según resumen del proveedor"></div>';
+      } else if (f.FORMA === 'RETENCION') {
+        h += '<div class="fg" style="flex:2"><label class="fl">Retención y N° de certificado *</label><input id="opf-DETALLE-' + i + '" class="fi" value="' + opEsc(f.DETALLE) + '" placeholder="Ej: Ganancias cert. 1234"></div>';
       } else if (f.FORMA === 'SALDO_A_FAVOR') {
         var fvH = (_OP.FAVOR || {})[String($v('op-prov'))] || 0;
         h += '<div class="fg" style="flex:2"><label class="fl">Disponible</label><div class="mono" style="padding:9px 0;font-weight:700;color:' + (fvH > 0 ? 'var(--success)' : 'var(--danger)') + '">' + fmt(fvH) + (fvH > 0 ? '' : ' · este proveedor no tiene saldo a favor') + '</div></div>';
-      } else {
-        var esBco = f.FORMA === 'TRANSFERENCIA', cjs = (_OP.CAJAS || []).filter(function(c) { return esBco ? c.TIPO === 'BANCO' : c.TIPO !== 'BANCO'; });
+      } else if (f.FORMA) {
+        var esBco = f.FORMA !== 'EFECTIVO', cjs = (_OP.CAJAS || []).filter(function(c) { return esBco ? c.TIPO === 'BANCO' : c.TIPO !== 'BANCO'; });
         h += '<div class="fg"><label class="fl">' + (esBco ? 'Sale de la cuenta del banco' : 'Sale de la caja') + '</label><select id="opf-ID_CAJA-' + i + '" class="fs"><option value="">' + (cjs.length ? '— Elegir —' : (esBco ? 'No hay cuenta de banco cargada' : 'No hay caja')) + '</option>' +
           cjs.map(function(c) { return '<option value="' + c.ID_CAJA + '"' + (String(f.ID_CAJA) === String(c.ID_CAJA) ? ' selected' : '') + '>' + opEsc(c.CAJA_DESC) + '</option>'; }).join('') + '</select></div>' +
-          '<div class="fg"><label class="fl">' + (f.FORMA === 'TRANSFERENCIA' ? 'N° de operación (obligatorio)' : 'Detalle') + '</label><input id="opf-DETALLE-' + i + '" class="fi" value="' + opEsc(f.DETALLE) + '" placeholder="' + (f.FORMA === 'TRANSFERENCIA' ? 'Sale en el comprobante del banco' : 'Opcional') + '"></div>';
+          '<div class="fg"><label class="fl">' + (f.FORMA === 'TRANSFERENCIA' ? 'N° de operación (obligatorio)' : f.FORMA === 'TARJETA' ? 'N° de cupón o lote (obligatorio)' : 'Detalle') + '</label><input id="opf-DETALLE-' + i + '" class="fi" value="' + opEsc(f.DETALLE) + '" placeholder="' + (f.FORMA === 'EFECTIVO' ? 'Opcional' : 'Sale en el comprobante') + '"></div>';
       }
     }
-    h += '</div><div style="text-align:right"><button class="btn btn-xs btn-s" onclick="opFormaQuitar(' + i + ')"><i class="fas fa-times"></i> Quitar</button></div></div>';
+    h += '</div>' + (f.FORMA === 'SALDO_A_FAVOR' ? '' : apcHtml(f, 'opCpb', 'opCpbSacar', i)) + '<div style="text-align:right"><button class="btn btn-xs btn-s" onclick="opFormaQuitar(' + i + ')"><i class="fas fa-times"></i> Quitar</button></div></div>';
     return h;
   }).join('');
   opTotales();
@@ -12131,13 +12217,16 @@ async function opGuardar() {
   if (!$v('op-prov')) { toast('Elegí el proveedor', 'r2'); return; }
   var aCtaG = opR2(opNum($v('op-acuenta')));
   if (!ap.length && !(aCtaG > 0)) { toast('Tildá al menos una factura o cargá el pago a cuenta', 'r2'); return; }
+  var fal = apcFalta(_opFormas, true); if (fal) { toast(fal + '. Sin eso no se graba la orden de pago', 'r2'); return; }
   var btn = $id('op-btn-ok'); if (btn) { btn.disabled = true; btn.innerHTML = 'Grabando…'; }
   try {
+    for (var ic = 0; ic < _opFormas.length; ic++) await apcSubir(_opFormas[ic], 'PAGO_CPB', 'orden de pago');
+    var sinC = apcSinAdj(_opFormas);
     var r = await gsRun('gsOP_Grabar', { FECHA: $v('op-fecha'), ID_PROVEEDOR: $v('op-prov'), OBS: $v('op-obs'), A_CUENTA: aCtaG,
       APLICA: ap.map(function(a) { return { ID_COMPRA_ENC: a.ID_COMPRA_ENC, IMPORTE: a.IMPORTE }; }),
-      FORMAS: _opFormas.map(function(f) { return { FORMA: f.FORMA, IMPORTE: opFormaImporte(f), ID_CAJA: f.ID_CAJA, DETALLE: f.DETALLE, ID_CHEQUE: f.ID_CHEQUE, NRO_CHEQUE: f.NRO_CHEQUE, ID_BANCO: f.ID_BANCO, FECHA_PAGO: f.FECHA_PAGO, TIPO_CHEQUE: f.TIPO_CHEQUE }; }) });
+      FORMAS: _opFormas.map(function(f) { return { FORMA: f.FORMA, IMPORTE: opFormaImporte(f), ID_CAJA: f.ID_CAJA, DETALLE: f.DETALLE, ID_CHEQUE: f.ID_CHEQUE, NRO_CHEQUE: f.NRO_CHEQUE, ID_BANCO: f.ID_BANCO, FECHA_PAGO: f.FECHA_PAGO, TIPO_CHEQUE: f.TIPO_CHEQUE, FOTO_CPB: f.FOTO_CPB || '' }; }) });
     if (!r || !r.ok) { toast((r && r.error) || 'No se pudo grabar', 'r2'); if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-check"></i> Confirmar pago'; } return; }
-    toast('Orden de pago ' + r.NRO_OP + ' — ' + fmt(r.TOTAL) + ' ✓ · podés imprimirla con 🖨 en el historial', 'g');
+    toast('Orden de pago ' + r.NRO_OP + ' — ' + fmt(r.TOTAL) + ' ✓ · podés imprimirla con 🖨 en el historial' + (sinC ? ' · sin comprobante adjunto: lo podés agregar desde el detalle' : ''), 'g');
     if (typeof _mcDel === 'function') { ['compras_enc', 'ordenes_pago_enc', 'ordenes_pago_det', 'ordenes_pago_forma', 'cta_cte_proveedores', 'movimientos_caja', 'cheques'].forEach(function(s) { _mcDel(s); }); }
     closeModal();
     renderOrdenesPago();
@@ -12158,7 +12247,7 @@ function opVerDetalle(id) {
     '<div class="sec-div">FACTURAS</div><div class="tw"><table style="font-size:12px"><thead><tr><th>N° factura</th><th class="tr">Pagado</th></tr></thead><tbody>' +
     o.DET.map(function(d) { return '<tr><td class="mono">' + opEsc(d.NRO_COMP) + '</td><td class="mono tr" style="font-weight:700">' + fmt(d.IMPORTE) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
     '<div class="sec-div mt3">FORMA DE PAGO</div>' +
-    o.FORMAS.map(function(f) { return '<div class="flex jb" style="padding:5px 0;font-size:13px"><span>' + (OP_FORMA_TXT[f.FORMA] || f.FORMA) + (f.ID_CAJA ? ' · ' + opEsc(caja(f.ID_CAJA)) : '') + (f.DETALLE ? ' · ' + opEsc(f.DETALLE) : '') + '</span><span class="mono" style="font-weight:700">' + fmt(f.IMPORTE) + '</span></div>'; }).join('') +
+    o.FORMAS.map(function(f) { return '<div class="flex jb" style="padding:5px 0;font-size:13px"><span>' + (OP_FORMA_TXT[f.FORMA] || f.FORMA) + (f.ID_CAJA ? ' · ' + opEsc(caja(f.ID_CAJA)) : '') + (f.DETALLE ? ' · ' + opEsc(f.DETALLE) : '') + apcDet(f, 'PAGO', o.ID_OP, o.ESTADO === 'ANULADO') + '</span><span class="mono" style="font-weight:700">' + fmt(f.IMPORTE) + '</span></div>'; }).join('') +
     '<div class="div"></div><div class="flex jb" style="font-size:16px;font-weight:700"><span>TOTAL</span><span class="mono">' + fmt(o.TOTAL_OP) + '</span></div>' +
     (o.OBSERVACION ? '<div class="tdim mt2" style="font-size:12px">' + opEsc(o.OBSERVACION) + '</div>' : '') +
     (o.ESTADO === 'ANULADO' ? '<div class="al al-r mt2">Anulada: ' + opEsc(o.MOTIVO_ANULACION) + '</div>' : '') +
@@ -29265,7 +29354,7 @@ function gerDef(k) {
     res: [['Plata que entró', R.COBROS.PLATA, 1], ['Período anterior', A.COBRADO], ['Retenciones', R.COBROS.RET], ['Conciliación / sistema anterior', R.COBROS.AJUSTE]],
     tablas: [{ t: 'Por forma de cobro', l: R.COBROS.POR_FORMA, c: [['CLAVE', 'Forma'], ['N', 'Cant.', 'n'], ['TOTAL', 'Importe', 'm']], tot: ['TOTAL'] }, { t: 'Por cliente', l: R.COBROS.POR_CLI, c: [['CLAVE', 'Cliente'], ['N', 'Recibos', 'n'], ['PLATA', 'Plata', 'm'], ['RET', 'Retenciones', 'm'], ['AJUSTE', 'Conciliación', 'm']], tot: ['PLATA', 'RET', 'AJUSTE'] }, { t: 'Recibos', l: R.COBROS.ITEMS, c: GER_COL.cobros, tot: ['PLATA', 'RET', 'AJUSTE', 'TOTAL'], busca: 1 }] };
   if (k === 'pagos') return { t: 'Pagos a proveedores', exp: '«Plata que salió» = órdenes de pago en efectivo, transferencia y cheques. Lo pagado en el sistema anterior y el saldo a favor usado no es plata nueva: va aparte.',
-    res: [['Plata que salió', R.PAGOS.PLATA, 1], ['Período anterior', A.PAGADO], ['Sistema anterior / saldo a favor', R.PAGOS.AJUSTE]],
+    res: [['Plata que salió', R.PAGOS.PLATA, 1], ['Período anterior', A.PAGADO], ['Sistema anterior, saldo a favor y retenciones', R.PAGOS.AJUSTE]],
     tablas: [{ t: 'Por forma de pago', l: R.PAGOS.POR_FORMA, c: [['CLAVE', 'Forma'], ['N', 'Cant.', 'n'], ['TOTAL', 'Importe', 'm']], tot: ['TOTAL'] }, { t: 'Por proveedor', l: R.PAGOS.POR_PROV, c: [['CLAVE', 'Proveedor'], ['N', 'Órdenes', 'n'], ['PLATA', 'Plata', 'm'], ['AJUSTE', 'Sistema anterior', 'm']], tot: ['PLATA', 'AJUSTE'] }, { t: 'Órdenes de pago', l: R.PAGOS.ITEMS, c: GER_COL.pagos, tot: ['PLATA', 'AJUSTE'], busca: 1 }] };
   if (k === 'egresos' || k === 'resultado') {
     var rub = gerRubros(), ant = { compras: null };
