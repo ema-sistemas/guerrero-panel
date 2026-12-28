@@ -4126,7 +4126,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD='202612281700';
+var EMA_BUILD='202612281810';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -18035,7 +18035,7 @@ function okfPintar() {
     (r.TERMINADAS || r.RECHAZADAS ? '<div style="margin-bottom:8px;font-size:13px">Ya terminadas: <b>' + r.TERMINADAS + '</b>' + (r.RECHAZADAS ? ' · no aptas / rechazadas: <b>' + r.RECHAZADAS + '</b>' : '') + '</div>' : '') +
     (r.LISTAS.length ? '<table class="tbl" style="font-size:13px"><thead><tr><th style="width:30px"><input type="checkbox" ' + (n === r.LISTAS.length ? 'checked' : '') + ' onchange="okfTodos(this.checked)"></th><th>Marca grabada · DOT</th><th>Cliente</th><th>Medida · trabajo</th></tr></thead><tbody>' +
       r.LISTAS.map(function(x) { return '<tr><td><input type="checkbox" ' + (OKF_.sel[x.ID_CUB] ? 'checked' : '') + ' onchange="OKF_.sel[\'' + pcEsc(x.ID_CUB) + '\']=this.checked;okfPintar()"></td><td><b>' + pcEsc(x.MARCA) + '</b> · DOT ' + (x.DOT ? pcEsc(x.DOT) : '<span class="tdim">sin DOT</span>') + (x.ROL === 'SUPLENTE' ? ' <span class="tdim">(suplente)</span>' : '') + '</td><td>' + pcEsc(x.CLIENTE) + '</td><td>' + pcEsc(x.MEDIDA) + ' · ' + pcEsc(x.TRABAJO) + '</td></tr>'; }).join('') + '</tbody></table>'
-      : '<div class="al al-b">No hay cubiertas listas para el OK final.</div>') +
+      : (r.TERMINADAS && !tit.length ? '' : '<div class="al al-b">No hay cubiertas listas para el OK final.</div>')) +
     (r.FALTAN.length ? '<div class="al al-w mt3" style="font-size:13px"><b>Todavía no:</b> ' + r.FALTAN.map(function(x) { return pcEsc(x.MARCA) + ' (' + pcEsc(x.DONDE) + ')'; }).join(' · ') + (tit.length ? '<br>Con estas pendientes la orden <b>no se cierra</b>: se terminan las tildadas y la orden sigue abierta.' : '') + '</div>' : '') +
     (r.ES_ENCARGADO ? '<div class="tdim mt3" style="font-size:13px">Da el OK: <b>' + pcEsc(r.USUARIO) + '</b> (encargado de línea).</div>'
       : '<div class="mt3" style="font-size:13px"><b>Lo autoriza el encargado de línea</b> con su usuario y clave:</div><div class="flex gap2 mt2"><input class="fi" id="okf-u" placeholder="Usuario del encargado" autocomplete="off"><input class="fi" id="okf-c" type="password" placeholder="Clave" autocomplete="new-password"></div>') +
