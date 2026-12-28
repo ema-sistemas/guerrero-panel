@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "med281221100"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "frm281221700"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4126,7 +4126,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD='202612281610';
+var EMA_BUILD='202612281700';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -6667,24 +6667,36 @@ async function vbGenerarRemito(id) {
   if (!r || !r.ok) { toast((r && r.error) || 'No se pudo abrir', 'r2'); return; }
   try { var L = await gsRun('gsFP_Lotes'); lotes = ((L && L.LOTES) || []).filter(function(x) { return String(x.ID_VENTA) === String(id); })[0] || null; } catch (e) { lotes = null; }
   VRP_ = r;
-  var hayPend = r.ITEMS.some(function(i) { return i.PEND > 0; });
+  r.RECAP = r.RECAP || []; r.CUBIERTAS = r.CUBIERTAS || [];
+  var hayPend = r.ITEMS.some(function(i) { return i.PEND > 0; }) || r.RECAP.some(function(i) { return i.PEND > 0; });
   showModal('<div class="mh"><span class="mt"><i class="fas fa-truck"></i> Entregas de ' + vEsc((VTA_TIPO_TXT[r.TIPO] || r.TIPO) + ' ' + r.NRO) + '</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2">' +
     '<div class="mb3"><b>' + vEsc(r.CLIENTE) + '</b></div>' +
+    ((r.LIBRES || []).length ? '<div class="sec-div mt2">REMITOS DE ' + vEsc(r.CLIENTE) + ' SIN FACTURA ASOCIADA</div>' + r.LIBRES.map(function(x) { return '<div class="flex jb" style="font-size:13px;align-items:center;gap:8px;padding:2px 0"><span><b>' + vEsc(x.NRO) + '</b> · ' + fmtD(x.FECHA) + ' · ' + (x.ORIGEN === 'PRODUCCION' ? 'producción' : 'mercadería') + ' · ' + x.UNIDADES + ' u. · ' + vEsc(x.ESTADO.toLowerCase()) + '</span><button class="btn btn-xs btn-p" onclick="vrpAsociar(' + x.ID_REMITO + ', \'' + vEsc(x.NRO) + '\')"><i class="fas fa-link"></i> Asociar a esta factura</button></div>'; }).join('') : '') +
+    '<div class="sec-div mt2">QUÉ SE ENTREGA</div>' +
+    (r.ITEMS.length || r.RECAP.length ? '<div class="tw"><table style="font-size:13px"><thead><tr><th>Artículo</th><th class="tr">Stock</th><th class="tr">Facturado</th><th class="tr">Entregado</th><th class="tr">Falta</th><th class="tr">Entregar ahora</th></tr></thead><tbody>' +
+      r.ITEMS.map(function(i, k) { return '<tr><td>' + vEsc(i.NOMBRE) + '</td><td class="mono tr">' + vrStockTxt(i.ID_ARTICULO, i.PEND) + '</td><td class="mono tr">' + i.FACT + '</td><td class="mono tr">' + i.ENTR + '</td><td class="mono tr" style="font-weight:700;color:' + (i.PEND > 0 ? 'var(--warn)' : 'var(--success)') + '">' + i.PEND + '</td>' +
+        '<td class="tr">' + (i.PEND > 0 ? '<input class="fi tr vrp-q" data-k="' + k + '" type="number" min="0" max="' + i.PEND + '" step="1" value="' + i.PEND + '" style="width:90px"/>' : '<span class="tdim">completo</span>') + '</td></tr>'; }).join('') + r.RECAP.map(function(i, k) { return vrpRecHtml(i, k, !!lotes); }).join('') + '</tbody></table></div>'
+      : '<div class="tdim" style="font-size:13px">La factura no tiene mercadería para entregar con remito (solo servicios).</div>') +
+    (hayPend ? '<div class="fr mt3"><div class="fg" style="max-width:170px"><label class="fl">Fecha de entrega</label><input id="vrp-fecha" class="fi" type="date" value="' + fechaISO(new Date()) + '"/></div><div class="fg"><label class="fl">Observación</label><input id="vrp-obs" class="fi" placeholder="Opcional"/></div></div>' +
+      '<div class="tdim" style="font-size:12px">Para una entrega parcial, bajá las cantidades a lo que se lleva ahora. Lo que falte queda pendiente para otro remito.</div>' : '') +
     '<div class="sec-div">REMITOS YA ASOCIADOS</div>' +
     (r.REMITOS.length ? r.REMITOS.map(function(x) { return '<div class="flex jb" style="font-size:13px"><span><b>' + vEsc(x.NRO) + '</b> · ' + fmtD(x.FECHA) + ' · ' + (x.ORIGEN === 'PC_REMITO' ? 'producción' : 'mercadería') + ' · ' + vEsc(x.ESTADO.toLowerCase()) + '</span><span style="white-space:nowrap">' + x.UNIDADES + ' u. <button class="btn btn-xs btn-p" onclick="vrpImprimir(' + x.ID_REMITO + ')"><i class="fas fa-print"></i> Imprimir</button></span></div>'; }).join('') : '<div class="al al-w" style="font-size:13px">Esta factura todavía <b>no tiene ningún remito</b>.</div>') +
     (lotes ? '<div class="sec-div mt2">RECAPADOS FACTURADOS A CUENTA</div><div style="font-size:13px">Facturadas <b>' + lotes.CANTIDAD + '</b> · entregadas antes (sistema viejo) <b>' + lotes.PREVIAS + '</b>' + (lotes.PREVIAS_ESTADO === 'A_CONFIRMAR' ? ' <span class="badge b-warn">a confirmar</span>' : '') + ' · con remitos del sistema <b>' + lotes.ENTREGADAS + '</b> · <b>quedan ' + lotes.QUEDAN + '</b></div><div class="tdim" style="font-size:12px">Las cubiertas recapadas se entregan con el remito de producción (Producción → Entregas), que queda a cuenta de esta factura.</div>' : '') +
     (!lotes ? '<div class="sec-div mt2">¿FACTURA A CUENTA DE RECAPADOS?</div><div class="tdim" style="font-size:12px;margin-bottom:6px">Si en esta factura se cobraron cubiertas que se van entregando de a poco, marcala una vez: cada remito de producción de este cliente se va a asociar solo y se lleva la cuenta de cuántas faltan.</div>' +
       '<div class="fr" style="align-items:flex-end;gap:8px"><div class="fg" style="max-width:170px"><label class="fl">Cubiertas facturadas</label><input id="fc-n" class="fi" type="number" min="1" step="1"/></div><div class="fg" style="max-width:200px"><label class="fl">Ya entregadas antes</label><input id="fc-p" class="fi" type="number" min="0" step="1" value="0"/></div><div class="fg"><label class="fl">De dónde sale (si hay entregadas)</label><input id="fc-o" class="fi" placeholder="Ej: copias de remitos contadas"/></div></div>' +
       '<div class="mt2"><button class="btn btn-p btn-sm" onclick="fcMarcar(' + r.ID_VENTA + ')"><i class="fas fa-layer-group"></i> Marcar como factura a cuenta</button></div>' : '') +
-    ((r.LIBRES || []).length ? '<div class="sec-div mt2">REMITOS DE ' + vEsc(r.CLIENTE) + ' SIN FACTURA ASOCIADA</div>' + r.LIBRES.map(function(x) { return '<div class="flex jb" style="font-size:13px;align-items:center;gap:8px;padding:2px 0"><span><b>' + vEsc(x.NRO) + '</b> · ' + fmtD(x.FECHA) + ' · ' + (x.ORIGEN === 'PRODUCCION' ? 'producción' : 'mercadería') + ' · ' + x.UNIDADES + ' u. · ' + vEsc(x.ESTADO.toLowerCase()) + '</span><button class="btn btn-xs btn-p" onclick="vrpAsociar(' + x.ID_REMITO + ', \'' + vEsc(x.NRO) + '\')"><i class="fas fa-link"></i> Asociar a esta factura</button></div>'; }).join('') : '') +
-    '<div class="sec-div mt2">MERCADERÍA DE LA FACTURA</div>' +
-    (r.ITEMS.length ? '<div class="tw"><table style="font-size:13px"><thead><tr><th>Artículo</th><th class="tr">Stock</th><th class="tr">Facturado</th><th class="tr">Entregado</th><th class="tr">Falta</th><th class="tr">Entregar ahora</th></tr></thead><tbody>' +
-      r.ITEMS.map(function(i, k) { return '<tr><td>' + vEsc(i.NOMBRE) + '</td><td class="mono tr">' + vrStockTxt(i.ID_ARTICULO, i.PEND) + '</td><td class="mono tr">' + i.FACT + '</td><td class="mono tr">' + i.ENTR + '</td><td class="mono tr" style="font-weight:700;color:' + (i.PEND > 0 ? 'var(--warn)' : 'var(--success)') + '">' + i.PEND + '</td>' +
-        '<td class="tr">' + (i.PEND > 0 ? '<input class="fi tr vrp-q" data-k="' + k + '" type="number" min="0" max="' + i.PEND + '" step="1" value="' + i.PEND + '" style="width:90px"/>' : '<span class="tdim">completo</span>') + '</td></tr>'; }).join('') + '</tbody></table></div>'
-      : '<div class="tdim" style="font-size:13px">La factura no tiene mercadería para entregar con remito (solo servicios).</div>') +
-    (hayPend ? '<div class="fr mt3"><div class="fg" style="max-width:170px"><label class="fl">Fecha de entrega</label><input id="vrp-fecha" class="fi" type="date" value="' + fechaISO(new Date()) + '"/></div><div class="fg"><label class="fl">Observación</label><input id="vrp-obs" class="fi" placeholder="Opcional"/></div></div>' +
-      '<div class="tdim" style="font-size:12px">Para una entrega parcial, bajá las cantidades a lo que se lleva ahora. Lo que falte queda pendiente para otro remito.</div>' : '') +
     '</div><div class="mf"><button class="btn btn-s" onclick="closeModal()">Cerrar</button>' + (hayPend ? '<button class="btn btn-g" id="vrp-ok" onclick="vrpGenerar()"><i class="fas fa-truck"></i> Generar remito</button>' : '') + '</div>', 'md-lg');
+}
+// 28/12/2026 (Anibal): recapado facturado como servicio. Viene cargado con su cantidad; solo se elige qué cubierta del stock sale (o que va con el remito de producción)
+function vrpDig(s) { return String(s || '').replace(/[^0-9]/g, ''); }
+function vrpRecHtml(i, k, lote) {
+  var d = vrpDig(i.NOMBRE), es = function(c) { var m = vrpDig(String(c.NOMBRE).split(' ').filter(function(p) { return /[0-9]/.test(p); })[0]); return m.length >= 4 && d.indexOf(m) !== -1; };
+  var igual = VRP_.CUBIERTAS.filter(es), otras = VRP_.CUBIERTAS.filter(function(c) { return !es(c); }), rec = igual.filter(function(c) { return /RECAPAD|RETACAD/i.test(c.NOMBRE) && c.STOCK >= i.PEND; }), sel = !lote && rec.length === 1 ? String(rec[0].ID) : (lote ? 'PROD' : '');
+  var op = function(c) { return '<option value="' + c.ID + '"' + (sel === String(c.ID) ? ' selected' : '') + '>' + vEsc((c.CODIGO ? c.CODIGO + ' — ' : '') + c.NOMBRE) + ' · hay ' + c.STOCK + '</option>'; };
+  return '<tr><td>' + vEsc(i.NOMBRE) + (i.PEND > 0 ? '<div style="margin-top:5px"><label class="fl" for="vrp-c-' + k + '">¿Qué cubierta sale?</label><select id="vrp-c-' + k + '" class="fs" style="min-width:230px;max-width:360px"><option value="">— Elegí —</option>' +
+    '<option value="PROD"' + (sel === 'PROD' ? ' selected' : '') + '>Va con el remito de producción (no sale del stock)</option>' + (igual.length ? '<optgroup label="De esa medida">' + igual.map(op).join('') + '</optgroup>' : '') + (otras.length ? '<optgroup label="Otras cubiertas en stock">' + otras.map(op).join('') + '</optgroup>' : '') + '</select></div>' : '') + '</td>' +
+    '<td class="mono tr"><span class="tdim">—</span></td><td class="mono tr">' + i.FACT + '</td><td class="mono tr">' + i.ENTR + '</td><td class="mono tr" style="font-weight:700;color:' + (i.PEND > 0 ? 'var(--warn)' : 'var(--success)') + '">' + i.PEND + '</td>' +
+    '<td class="tr">' + (i.PEND > 0 ? '<input class="fi tr" id="vrp-r-' + k + '" type="number" min="0" max="' + i.PEND + '" step="1" value="' + i.PEND + '" style="width:90px"/>' : '<span class="tdim">completo</span>') + '</td></tr>';
 }
 // 22/12/2026: imprimir el remito desde la factura (antes solo se podía desde Ventas › Remitos)
 async function vrpImprimir(id) {
@@ -6718,9 +6730,19 @@ async function vrpAsociar(idRem, nro) {
 async function vrpGenerar() {
   var items = [];
   document.querySelectorAll('.vrp-q').forEach(function(inp) { var i = VRP_.ITEMS[+inp.dataset.k], q = vNum(inp.value); if (q > 0) items.push({ ID_ARTICULO: i.ID_ARTICULO, CANT: q }); });
+  var falta = '', cubs = [], soloProd = false;
+  (VRP_.RECAP || []).forEach(function(i, k) {
+    var c = $v('vrp-c-' + k), q = vNum($v('vrp-r-' + k)); if (!(i.PEND > 0) || !(q > 0)) return;
+    if (!c) { falta = falta || i.NOMBRE; return; }
+    if (c === 'PROD') { soloProd = true; return; }
+    var a = VRP_.CUBIERTAS.filter(function(z) { return String(z.ID) === c; })[0]; if (!a) return;
+    items.push({ ID_REC: i.ID_REC, ID_ARTICULO: a.ID, CANT: q }); cubs.push(q + ' × ' + a.NOMBRE);
+  });
+  if (falta) { toast('Elegí qué cubierta sale en «' + falta + '»', 'r2'); return; }
+  if (!items.length && soloProd) { toast('Los recapados van con el remito de producción (Producción → Entregas): acá no queda nada para entregar', 'r2'); return; }
   if (!items.length) { toast('Poné cuántas unidades se entregan', 'r2'); return; }
   var tot = items.reduce(function(s, x) { return s + x.CANT; }, 0);
-  if (!(await uiConfirmar('Generar el remito con ' + tot + ' unidad' + (tot === 1 ? '' : 'es') + ': la mercadería sale del stock ahora.'))) return;
+  if (!(await uiConfirmar('Generar el remito con ' + tot + ' unidad' + (tot === 1 ? '' : 'es') + ': la mercadería sale del stock ahora.' + (cubs.length ? ' Cubiertas por recapado: ' + cubs.join(', ') + '.' : '')))) return;
   var b = $id('vrp-ok'); if (b) b.disabled = true;
   try {
     var r = await gsRun('gsVTA_RemitoParcial', { ID_VENTA: VRP_.ID_VENTA, ITEMS: items, FECHA: $v('vrp-fecha'), OBS: $v('vrp-obs') });
@@ -7269,7 +7291,7 @@ async function vrPend(idCli) {
     if (!r || !r.ok) { el.innerHTML = '<div class="al al-r">' + vEsc((r && r.error) || 'No se pudo') + '</div>'; return; }
     VR_.pend = r.REMITOS;
     if (!r.REMITOS.length) { el.innerHTML = '<div class="al al-b">Este cliente no tiene remitos pendientes de facturar.</div>'; return; }
-    el.innerHTML = '<div class="tw tw-cards"><table><thead><tr><th></th><th>Remito</th><th>Fecha</th><th>Qué se factura</th><th class="tr">Neto (sin IVA)</th></tr></thead><tbody>' + r.REMITOS.map(function(x, i) {
+    el.innerHTML = vrFacHtml(id, 'Si alguno de estos remitos es de esa factura, no lo factures de nuevo:', 'Asociarlo a esta factura') + '<div class="tw tw-cards"><table><thead><tr><th></th><th>Remito</th><th>Fecha</th><th>Qué se factura</th><th class="tr">Neto (sin IVA)</th></tr></thead><tbody>' + r.REMITOS.map(function(x, i) {
       var neto = 0; x.LINEAS.forEach(function(l) { if (!Number(l.SIN_CARGO)) neto += Number(l.NETO || 0) * Number(l.CANT || 0); });
       var sinP = x.SIN_PRECIO.length, nada = !x.LINEAS.length;
       return '<tr><td><input type="checkbox" class="vr-chk" data-i="' + i + '"' + (nada ? ' disabled' : '') + ' onchange="vrMarcar()" style="width:20px;height:20px"/></td>' +
@@ -7754,10 +7776,18 @@ function vMarcaTxt(dib, sc) { dib = Number(dib) === 1; sc = Number(sc) === 1; re
 // En la impresión de la factura: la marca Dibujo con si se cobra o no (lo sin cargo ya lo dice el nombre del renglón)
 function vMarcaImp(i) { return Number(i && i.DIBUJO) === 1 ? ' · <b>DIBUJO · ' + (Number(i.SIN_CARGO) === 1 ? 'no se cobra' : 'se cobra') + '</b>' : ''; }
 function vMarcaVenta(dib, sc) { var t = vMarcaTxt(dib, sc); return t ? ' <span class="badge" style="background:' + (Number(dib) === 1 ? '#7c3aed' : '#16a34a') + ';color:#fff">' + vEsc(t) + '</span>' : ''; }
+// 28/12/2026 (Anibal): facturas del cliente que todavía no se entregaron. Si la mercadería ya está facturada, el remito sale de la factura (trae los renglones y queda asociado)
+function vrSinEntregar(cli) { return !cli ? [] : ((_VTA && _VTA.VENTAS) || []).filter(function(v) { return String(v.CLIENTE) === String(cli) && v.ESTADO !== 'ANULADA' && v.ESTADO_ENTREGA === 'PENDIENTE' && /^(FACTURA|FCE|PRESUPUESTO)/.test(String(v.TIPO_COMP || '')); }).sort(function(a, b) { return b.FECHA - a.FECHA; }); }
+function vrFacHtml(cli, txt, bt) {
+  var l = vrSinEntregar(cli); if (!l.length) return '';
+  return '<div class="al al-w" style="display:block;margin:8px 0"><b>⚠ Este cliente tiene ' + (l.length === 1 ? 'una factura' : l.length + ' facturas') + ' sin entregar.</b> ' + txt + l.slice(0, 6).map(function(v) { return '<div class="flex jb" style="align-items:center;gap:8px;margin-top:7px;flex-wrap:wrap"><span><b>' + vEsc((VTA_TIPO_TXT[v.TIPO_COMP] || v.TIPO_COMP) + ' ' + v.NRO_COMP) + '</b> · ' + vrFecha(v.FECHA) + ' · ' + vrPlata(v.TOTAL) + '</span><button class="btn btn-g btn-sm" onclick="vrDeFactura(' + Number(v.ID_VENTA) + ')"><i class="fas fa-truck"></i> ' + bt + '</button></div>'; }).join('') + (l.length > 6 ? '<div class="tdim" style="font-size:12px;margin-top:5px">y ' + (l.length - 6) + ' más en Ventas y facturas</div>' : '') + '</div>';
+}
+function vrDeFactura(id) { closeModal(); vbGenerarRemito(String(id)); }
+function vrCliFac() { var e = $id('vr-fac'); if (e) e.innerHTML = vrFacHtml($v('vr-rcli'), 'Si es esa mercadería, no la cargues de nuevo:', 'Traer sus renglones'); }
 function vrNuevo() {
   VR_.rem = { ID_CLIENTE: VR_.cli || '', ITEMS: [], OBS: '' }; closeModal();
   showModal('<div class="mh"><span class="mt"><i class="fas fa-truck" style="color:var(--accent)"></i> Nuevo remito de venta</span><button class="mc" onclick="closeModal()">×</button></div>' +
-    '<div class="mb2"><div class="fg"><label class="fl">Cliente</label><select class="fs" id="vr-rcli" style="font-size:16px">' + vrCliOpts(VR_.rem.ID_CLIENTE) + '</select></div>' +
+    '<div class="mb2"><div class="fg"><label class="fl">Cliente</label><select class="fs" id="vr-rcli" onchange="vrCliFac()" style="font-size:16px">' + vrCliOpts(VR_.rem.ID_CLIENTE) + '</select></div><div id="vr-fac"></div>' +
     '<div class="fr" style="align-items:flex-end;gap:8px;flex-wrap:wrap"><div class="fg" style="flex:3;min-width:200px"><label class="fl">Código o nombre del producto</label><input class="fi" id="vr-art" list="vr-arts" placeholder="Ej.: NK.0001 o 295/80R22.5" style="font-size:16px"/></div>' +
     '<div class="fg" style="width:90px"><label class="fl">Cantidad</label><input class="fi" id="vr-cant" type="number" min="1" step="1" value="1" style="font-size:16px"/></div>' +
     '<div class="fg" style="width:190px"><label class="fl">Venta</label><select class="fs" id="vr-venta">' + V_VENTA_OPC.map(function(o) { return '<option value="' + o[0] + '">' + o[1] + '</option>'; }).join('') + '</select></div>' +
@@ -7767,7 +7797,7 @@ function vrNuevo() {
     '<div class="fg" style="margin-top:10px"><label class="fl">Observación</label><input class="fi" id="vr-obs" placeholder="Opcional"/></div>' +
     '<div class="tdim" style="font-size:13px">El stock sale al grabar el remito. Después se factura en Ventas → Nuevo comprobante → «¿Desde remito? Sí».</div></div>' +
     '<div class="mf"><button class="btn btn-s" onclick="closeModal()">Cancelar</button><button class="btn btn-p" id="vr-rok" onclick="vrGrabar()"><i class="fas fa-check"></i> Grabar remito</button></div>', 'md-lg');
-  vrPintarItems();
+  vrPintarItems(); vrCliFac();
   // Recapadas propias en stock (una por una, con su marca grabada) para elegir cuál sale (12/11/2026)
   VR_.uni = []; gsRun('gsFP_StockPropio').then(function(u) { VR_.uni = (u && u.UNIDADES) || []; vrPintarItems(); }).catch(function() {});
 }
@@ -7809,6 +7839,8 @@ async function vrGrabar() {
   if (!VR_.rem.ITEMS.length) { toast('Agregá al menos un producto', 'r2'); return; }
   var malM = VR_.rem.ITEMS.filter(function(i) { return (i.MARCAS || []).length && i.MARCAS.length !== i.CANT; })[0];
   if (malM) { toast(malM.NOMBRE + ': elegiste ' + malM.MARCAS.length + ' de ' + malM.CANT + ' cubiertas. Elegí todas o ninguna (salen las más viejas).', 'r2'); return; }
+  var sinE = vrSinEntregar(cli);
+  if (sinE.length && !(await uiConfirmar('OJO: este cliente ya tiene ' + sinE.slice(0, 3).map(function(v) { return (VTA_TIPO_TXT[v.TIPO_COMP] || v.TIPO_COMP) + ' ' + v.NRO_COMP; }).join(', ') + ' sin entregar. Si este remito es de esa factura, cancelá y tocá «Traer sus renglones». Aceptá solo si es mercadería que TODAVÍA NO SE FACTURÓ.'))) return;
   var b = $id('vr-rok'); b.disabled = true;
   try {
     var r = await gsRun('gsFP_RemitoVenta', { ID_CLIENTE: cli, OBS: $v('vr-obs'), ITEMS: VR_.rem.ITEMS.map(function(i) { return { ID_ARTICULO: i.ID_ARTICULO, CANT: i.CANT, DIBUJO: i.DIBUJO || 0, SIN_CARGO: i.SIN_CARGO || 0, MARCAS: (i.MARCAS || []).length ? i.MARCAS : undefined }; }) });
