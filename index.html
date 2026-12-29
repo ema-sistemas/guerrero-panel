@@ -4126,7 +4126,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD='202612291515';
+var EMA_BUILD='202612291545';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -30689,10 +30689,27 @@ async function renderConfiguracion() {
     '<div class="fg"><label class="fl">Teléfono</label><input id="cfg-tel" class="fi" value="' + (cfg.telefono||'') + '"/></div></div>' +
     '<button class="btn btn-p" onclick="guardarConfigMarca()">💾 Guardar</button>' +
     '</div></div>' +
+    // 29/12/2026 (Anibal): el que escanea el QR del remito tiene que poner este PIN para cargar la foto firmada. No se muestra el que está puesto.
+    '<div class="card mb4"><div class="card-hd"><span class="card-title">PIN para cargar la foto del remito (QR)</span></div><div class="card-body">' +
+    '<div class="tdim mb2" style="font-size:13px">Lo pide el celular al escanear el QR del remito. Dáselo solo a los que entregan. Usá uno distinto al de precios.</div>' +
+    '<div class="fr"><div class="fg"><label class="fl" for="cfg-pinrem">PIN nuevo (4 a 8 números)</label><input id="cfg-pinrem" class="fi" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"/></div>' +
+    '<div class="fg"><label class="fl" for="cfg-pinrem2">Repetir el PIN</label><input id="cfg-pinrem2" class="fi" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"/></div></div>' +
+    '<button class="btn btn-p" onclick="guardarPinRemito()">💾 Guardar PIN</button></div></div>' +
     '<div class="al al-b">Los usuarios, roles y permisos se administran en <b>Seguridad</b>.</div>' +
     '<div id="sb-card"></div>' +
     '</div>';
   if (typeof sbRenderCard === 'function') sbRenderCard();
+}
+
+async function guardarPinRemito() {
+  var a = $id('cfg-pinrem').value.trim(), b = $id('cfg-pinrem2').value.trim();
+  if (!/^\d{4,8}$/.test(a)) { toast('El PIN va de 4 a 8 números', 'r2'); return; }
+  if (a !== b) { toast('Los dos PIN no son iguales', 'r2'); return; }
+  try {
+    var r = await gsRun('gsSaveConfig', 'pin_foto_remito', a);
+    if (!r || r.ok === false) throw new Error((r && r.error) || 'No se pudo guardar');
+    $id('cfg-pinrem').value = ''; $id('cfg-pinrem2').value = ''; toast('PIN guardado: desde ahora el QR del remito lo pide ✓', 'g');
+  } catch (e) { toast('Error: ' + (e.message || e), 'r2'); }
 }
 
 async function guardarConfigMarca() {
