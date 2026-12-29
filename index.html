@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "tal291221700"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "ord291221745"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4126,7 +4126,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD='202612291700';
+var EMA_BUILD='202612291734';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -4138,7 +4138,7 @@ function emaVersionNueva(cb) {
   } catch (e) {}
   // 2) Y además mira la página publicada
   fetch(location.pathname + '?chk=' + Date.now(), { cache: 'no-store' }).then(function(r) { return r.text(); }).then(function(t) {
-    var m = /var EMA_BUILD = '(\d+)'/.exec(t);
+    var m = /var EMA_BUILD ?= ?'(\d+)'/.exec(t);
     if (m && m[1] !== EMA_BUILD && Number(m[1]) > Number(EMA_BUILD)) cb(m[1]);
   }).catch(function() {});
 }
@@ -12585,7 +12585,7 @@ async function renderStock() {
 
 // ── Stock general ──
 // 28/12/2026 (Anibal): todo junto (insumos y cubiertas), con filtro de depósito; los reportes sacan lo que se está viendo
-var STG_ = { d: null, vista: 'TODO', q: '', rubro: '', est: 'CON', lim: 150, suc: null };
+var STG_ = { d: null, vista: 'TODO', q: '', rubro: '', est: 'CON', lim: 600, suc: null };
 // 07/12/2026: stock por depósito. Los insumos de recapado están solo en la planta
 function stgSucs() { return (STG_.d && STG_.d.SUCURSALES && STG_.d.SUCURSALES.length) ? STG_.d.SUCURSALES : [{ CODIGO: 'PLANTA', NOMBRE: 'PLANTA' }, { CODIGO: 'GUEMES', NOMBRE: 'SUCURSAL GÜEMES' }, { CODIGO: 'SALTA', NOMBRE: 'SUCURSAL SALTA' }]; }
 function stgSucNom(c) { var x = stgSucs().filter(function(s) { return s.CODIGO === c; })[0]; return { PLANTA: 'Planta Vulcan', GUEMES: 'Güemes', SALTA: 'Salta' }[c] || (x ? String(x.NOMBRE).replace('SUCURSAL ', '') : c); }
@@ -12631,8 +12631,8 @@ function stgLista() {
   var ins = (!STG_.suc || STG_.suc === 'PLANTA') ? STG_.d.INSUMOS : [];
   return STG_.vista === 'INS' ? ins : STG_.vista === 'ART' ? STG_.d.ARTICULOS : ins.concat(STG_.d.ARTICULOS);
 }
-function stgDepElegir(c) { STG_.suc = c; if (c && c !== 'PLANTA' && STG_.vista === 'INS') { STG_.vista = 'TODO'; if (STG_.est === 'MOV') STG_.est = 'CON'; } STG_.rubro = ''; STG_.lim = 150; stGenPintar(); }
-function stgVistaElegir(v) { STG_.vista = v; if (v !== 'INS' && STG_.est === 'MOV') STG_.est = 'CON'; if (v === 'INS' && STG_.suc && STG_.suc !== 'PLANTA') STG_.suc = 'PLANTA'; STG_.rubro = ''; STG_.lim = 150; stGenPintar(); }
+function stgDepElegir(c) { STG_.suc = c; if (c && c !== 'PLANTA' && STG_.vista === 'INS') { STG_.vista = 'TODO'; if (STG_.est === 'MOV') STG_.est = 'CON'; } STG_.rubro = ''; STG_.lim = 600; stGenPintar(); }
+function stgVistaElegir(v) { STG_.vista = v; if (v !== 'INS' && STG_.est === 'MOV') STG_.est = 'CON'; if (v === 'INS' && STG_.suc && STG_.suc !== 'PLANTA') STG_.suc = 'PLANTA'; STG_.rubro = ''; STG_.lim = 600; stGenPintar(); }
 var STG_VIS = { TODO: 'Todo: insumos y cubiertas', INS: 'Insumos de planta', ART: 'Cubiertas y artículos de venta' };
 var STG_EST = { MOV: 'los que se usan', '': 'con y sin stock', CON: 'con stock', SIN: 'sin stock', MIN: 'bajo el mínimo', REC: 'por recibir', APR: 'en aprobación' };
 // Lo que está elegido, en palabras: va en el título y en los reportes
@@ -12673,7 +12673,7 @@ function stGenPintar() {
     '</div>';
   h += '<div class="al mb3" style="font-size:12px">El stock sube <b>solo con remito</b>: del proveedor, o interno aprobado por un administrador. <b>Por recibir</b> = está en una factura de compra pero todavía no llegó el remito. <b>En aprobación</b> = hay un remito interno esperando que lo apruebe un administrador. Hay <b>tres depósitos</b>: Planta Vulcan, Güemes y Salta. Los insumos de recapado están solo en la planta; las cubiertas y artículos de venta, en cualquiera. Cada venta descuenta del depósito donde se hace, y para pasar mercadería de uno a otro se hace un <b>traspaso</b> (remito interno que aprueba un administrador).</div>';
   var lista = stgLista(), rubros = []; lista.forEach(function(x) { if (x.RUBRO && rubros.indexOf(x.RUBRO) === -1) rubros.push(x.RUBRO); }); rubros.sort();
-  var chip = function(v, t) { return '<button class="btn btn-sm ' + (STG_.est === v ? 'btn-p' : 'btn-s') + '" onclick="STG_.est=\'' + v + '\';STG_.lim=150;stGenPintar()">' + t + '</button>'; };
+  var chip = function(v, t) { return '<button class="btn btn-sm ' + (STG_.est === v ? 'btn-p' : 'btn-s') + '" onclick="STG_.est=\'' + v + '\';STG_.lim=600;stGenPintar()">' + t + '</button>'; };
   var bt = function(on, f, t) { return '<button class="btn btn-sm ' + (on ? 'btn-p' : 'btn-s') + '" onclick="' + f + '">' + t + '</button>'; }, fijo = d.MI_SUC && d.MI_SUC !== 'TODAS';
   var fila = function(t, b) { return '<div class="fbar" style="gap:6px;flex-wrap:wrap;align-items:center"><b style="font-size:12px;min-width:74px">' + t + '</b>' + b + '</div>'; };
   h += '<div class="card"><div class="card-hd" style="flex-wrap:wrap;gap:8px"><span class="card-title" id="stg-tit"></span>' +
@@ -12683,8 +12683,8 @@ function stGenPintar() {
     '<button class="btn btn-sm btn-s" onclick="stGenCargar()">↻ Actualizar</button></span></div>' +
     fila('Depósito', (fijo ? '' : bt(!STG_.suc, "stgDepElegir('')", 'Todos los depósitos')) + stgSucs().filter(function(s) { return !fijo || s.CODIGO === d.MI_SUC; }).map(function(s) { return bt(STG_.suc === s.CODIGO, "stgDepElegir('" + s.CODIGO + "')", stgE(stgSucNom(s.CODIGO))); }).join('')) +
     fila('Qué ver', bt(STG_.vista === 'TODO', "stgVistaElegir('TODO')", 'Todo') + (fijo && d.MI_SUC !== 'PLANTA' ? '' : bt(STG_.vista === 'INS', "stgVistaElegir('INS')", '🧪 Insumos de planta')) + bt(STG_.vista === 'ART', "stgVistaElegir('ART')", '🚗 Cubiertas y artículos de venta')) +
-    '<div class="fbar" style="gap:8px;flex-wrap:wrap"><input id="stg-q" class="fi" style="max-width:280px" placeholder="Buscar por nombre o código…" value="' + stgE(STG_.q) + '" oninput="STG_.q=this.value;STG_.lim=150;stgTabla()"/>' +
-    '<select class="fs" style="max-width:220px" onchange="STG_.rubro=this.value;STG_.lim=150;stgTabla()"><option value="">Todos los rubros</option>' + rubros.map(function(r) { return '<option' + (STG_.rubro === r ? ' selected' : '') + '>' + stgE(r) + '</option>'; }).join('') + '</select></div>' +
+    '<div class="fbar" style="gap:8px;flex-wrap:wrap"><input id="stg-q" class="fi" style="max-width:280px" placeholder="Buscar por nombre o código…" value="' + stgE(STG_.q) + '" oninput="STG_.q=this.value;STG_.lim=600;stgTabla()"/>' +
+    '<select class="fs" style="max-width:220px" onchange="STG_.rubro=this.value;STG_.lim=600;stgTabla()"><option value="">Todos los rubros</option>' + rubros.map(function(r) { return '<option' + (STG_.rubro === r ? ' selected' : '') + '>' + stgE(r) + '</option>'; }).join('') + '</select></div>' +
     fila('Estado', (STG_.vista === 'INS' ? chip('MOV', 'Los que se usan') : '') + chip('', 'Con y sin stock') + chip('CON', 'Con stock') + chip('SIN', 'Sin stock') + chip('MIN', 'Bajo mínimo') + chip('REC', 'Por recibir') + chip('APR', 'En aprobación')) +
     '<div class="tdim" style="font-size:12px;padding:8px 14px"><b>Stock valorizado</b>: ' + STG_QUEVA + '</div>' +
     '<div id="stg-tabla"></div></div>';
@@ -12693,15 +12693,19 @@ function stGenPintar() {
 }
 function stgTabla() {
   var box = $id('stg-tabla'); if (!box) return;
-  var l = stgFiltrar(), soloIns = STG_.vista === 'INS', n = Math.min(l.length, STG_.lim);
+  // 29/12/2026 (Anibal): por grupo y, dentro del grupo, alfabético. El botón Imprimir de la grilla saca lo que se ve
+  var gSt = function(x) { return (STG_.vista === 'TODO' ? (stgEsIns(x) ? 'Insumos de planta · ' : 'Artículos de venta · ') : '') + (x.RUBRO || 'SIN CLASIFICAR'); }, gAct = null;
+  var l = stgFiltrar().sort(function(a, b) { return gSt(a).localeCompare(gSt(b), 'es') || String(a.NOMBRE || '').localeCompare(String(b.NOMBRE || ''), 'es', { numeric: true }); }), soloIns = STG_.vista === 'INS', n = Math.min(l.length, STG_.lim);
   var tv = l.reduce(function(s, x) { return s + stgVal(x); }, 0), colSuc = !soloIns && !STG_.suc, sucs = colSuc ? stgSucs() : [];
   var tt = $id('stg-tit'); if (tt) tt.textContent = stgDepTxt(STG_.suc);
   var h = '<div class="tdim" style="font-size:12px;padding:4px 2px">' + l.length + ' ítem' + (l.length === 1 ? '' : 's') + ' · valor del stock ' + stgP(tv) + (l.length > n ? ' · se muestran ' + n : '') + '</div>' +
-    '<div class="tw" data-titulo="' + stgE('Stock · ' + stgDepTxt(STG_.suc) + ' · ' + stgFiltroTxt()) + '"><table style="font-size:12px"><thead><tr><th>' + (soloIns ? 'Insumo' : 'Artículo') + '</th><th>Rubro</th><th class="tr">' + (STG_.suc ? 'Stock ' + stgE(stgSucNom(STG_.suc)) : 'Stock total') + '</th>' + sucs.map(function(s) { return '<th class="tr" style="font-size:11px">' + stgE(stgSucNom(s.CODIGO)) + '</th>'; }).join('') + (soloIns ? '' : '<th class="tr">Reservado</th><th class="tr">Disponible</th>') +
+    '<div class="no-print" style="display:flex;justify-content:flex-end;gap:6px;margin-bottom:4px"><button class="btn btn-s btn-sm" onclick="stgReporteExcel()"><i class="fas fa-file-excel"></i> Excel</button><button class="btn btn-s btn-sm" id="stg-imp" onclick="stgReporte()"><i class="fas fa-print"></i> Imprimir / PDF</button></div>' +
+    '<div class="tw" data-noimp="1"><table style="font-size:12px"><thead><tr><th>' + (soloIns ? 'Insumo' : 'Artículo') + '</th><th>Rubro</th><th class="tr">' + (STG_.suc ? 'Stock ' + stgE(stgSucNom(STG_.suc)) : 'Stock total') + '</th>' + sucs.map(function(s) { return '<th class="tr" style="font-size:11px">' + stgE(stgSucNom(s.CODIGO)) + '</th>'; }).join('') + (soloIns ? '' : '<th class="tr">Reservado</th><th class="tr">Disponible</th>') +
     '<th class="tr">Mínimo</th><th class="tr">Por recibir</th><th class="tr">En aprobación</th><th class="tr">Costo u.</th><th class="tr">Valor</th><th>Última entrada</th><th></th></tr></thead><tbody>';
   for (var i = 0; i < n; i++) {
     var x = l[i], ins = stgEsIns(x), e = stgEstado(x), u = ins ? ' ' + stgE(x.UNIDAD) : '';
     var col = e === 'SIN' ? 'tred' : (e === 'MIN' ? 'twarn' : 'tgreen');
+    if (gSt(x) !== gAct) { gAct = gSt(x); h += '<tr><td colspan="' + ((soloIns ? 10 : 12) + sucs.length) + '" style="background:#e5e7eb;color:#111;font-weight:700">' + stgE(gAct) + '</td></tr>'; }
     h += '<tr><td><b>' + stgE(x.NOMBRE) + '</b><div class="tdim mono" style="font-size:10px">' + stgE(ins ? x.ID : (x.CODIGO || ('#' + x.ID))) + (x.MARCA ? ' · ' + stgE(x.MARCA) : '') + '</div></td>' +
       '<td style="font-size:11px">' + stgE(x.RUBRO) + (STG_.vista === 'TODO' ? '<div class="tdim" style="font-size:10px">' + (ins ? 'Insumo de planta' : 'Artículo de venta') + '</div>' : '') + '</td>' +
       '<td class="mono tr ' + col + '" style="font-weight:700;white-space:nowrap">' + stgN(stgSt(x)) + u + (ins ? insPiezasTxt(STG_.pres, x.ID, stgSt(x)) : '') + '</td>' +
@@ -12725,7 +12729,7 @@ function stgTabla() {
 function stgRepFilas() {
   var todo = STG_.vista === 'TODO', l = stgFiltrar(), sucs = (STG_.vista !== 'INS' && !STG_.suc) ? stgSucs() : [];
   var gr = function(x) { return (todo ? (stgEsIns(x) ? 'Insumos de planta · ' : 'Artículos de venta · ') : '') + (x.RUBRO || 'SIN RUBRO'); };
-  l.sort(function(a, b) { return gr(a).localeCompare(gr(b)) || String(a.NOMBRE || '').localeCompare(String(b.NOMBRE || ''), 'es', { numeric: true }); });
+  l.sort(function(a, b) { return gr(a).localeCompare(gr(b), 'es') || String(a.NOMBRE || '').localeCompare(String(b.NOMBRE || ''), 'es', { numeric: true }); });
   var filas = l.map(function(x) {
     var ins = stgEsIns(x), st = stgSt(x), p = ins && STG_.pres ? STG_.pres[String(x.ID)] : 0;
     return { COD: ins ? String(x.ID) : String(x.CODIGO || ('#' + x.ID)), NOM: String(x.NOMBRE || ''), RUBRO: gr(x), UNI: ins ? String(x.UNIDAD || '') : 'u', ST: st,
@@ -12741,27 +12745,27 @@ function stgReporte() {
   var R = stgRepFilas(), ins = R.ins, n2 = function(v) { return v === null || v === undefined ? '' : stgN(v); };
   if (!R.filas.length) { toast('No hay nada con ese filtro', 'r2'); return; }
   var ahora = new Date(), hoy = fmtD(ahora) + ' ' + ahora.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
-  var ncol = 4 + (ins ? 1 : 0) + R.sucs.length + 2;
+  var ncol = 3 + (ins ? 1 : 0) + R.sucs.length + 2;
   var h = pcEncImp(R.tit, hoy, R.filas.length + ' renglones · ' + R.filtro);
   if (R.deps.length > 1) h += '<table class="det" style="margin-bottom:10px"><thead><tr><th>Depósito</th><th class="n">Renglones con stock</th><th class="n">Insumos de planta</th><th class="n">Artículos de venta</th><th class="n">Valor</th></tr></thead><tbody>' + R.deps.map(function(p) { return '<tr><td>' + stgE(p.NOM) + '</td><td class="n">' + p.N + '</td><td class="n">' + stgP(p.VI) + '</td><td class="n">' + stgP(p.VA) + '</td><td class="n"><b>' + stgP(p.VI + p.VA) + '</b></td></tr>'; }).join('') + '</tbody></table>';
-  h += '<table class="det"><thead><tr><th style="width:12%">Código</th><th>' + (STG_.vista === 'INS' ? 'Insumo' : 'Artículo') + '</th><th class="n" style="width:9%">Stock</th>' + (ins ? '<th class="n" style="width:9%">Piezas</th>' : '') +
+  h += '<table class="det"><thead><tr><th style="width:' + (R.sucs.length ? 15 : 17) + '%">Código</th><th>' + (STG_.vista === 'INS' ? 'Insumo' : 'Artículo') + '</th><th class="n" style="width:8%">Stock</th>' + (ins ? '<th class="n" style="width:11%">Piezas</th>' : '') +
     R.sucs.map(function(s) { return '<th class="n" style="width:8%">' + stgE(stgSucNom(s.CODIGO)) + '</th>'; }).join('') +
-    '<th class="n" style="width:10%">Costo u.</th><th class="n" style="width:11%">Valor</th><th class="ck">✓</th></tr></thead><tbody>';
+    '<th class="n" style="width:10%">Costo u.</th><th class="n" style="width:11%">Valor</th></tr></thead><tbody>';
   var rub = null, subV = 0, subN = 0, totV = 0;
-  var cierre = function() { if (rub !== null) h += '<tr class="tot"><td colspan="' + (ncol - 2) + '"><b>Subtotal ' + stgE(rub) + '</b> · ' + subN + ' renglones</td><td class="n"><b>' + stgP(subV) + '</b></td><td></td></tr>'; };
+  var cierre = function() { if (rub !== null) h += '<tr class="tot"><td colspan="' + (ncol - 1) + '"><b>Subtotal ' + stgE(rub) + '</b> · ' + subN + ' renglones</td><td class="n"><b>' + stgP(subV) + '</b></td></tr>'; };
   R.filas.forEach(function(f) {
     if (f.RUBRO !== rub) { cierre(); rub = f.RUBRO; subV = 0; subN = 0; h += '<tr><td colspan="' + ncol + '" style="background:#e5e7eb;font-weight:700">' + stgE(rub) + '</td></tr>'; }
     subV += f.VALOR || 0; subN++; totV += f.VALOR || 0;
-    h += '<tr><td style="font-family:monospace">' + stgE(f.COD) + '</td><td>' + stgE(f.NOM) + '</td><td class="n"' + (f.ST < 0 ? ' style="color:#b91c1c"' : '') + '><b>' + stgN(f.ST) + '</b> ' + stgE(f.UNI) + '</td>' +
-      (ins ? '<td class="n">' + (f.PZ !== null ? '<b>' + n2(f.PZ) + '</b><div style="font-size:8px;color:#555">de ' + n2(f.KGPZ) + ' kg</div>' : '') + '</td>' : '') +
+    h += '<tr><td style="font-family:monospace;font-size:8px;white-space:nowrap;letter-spacing:-.2px">' + stgE(f.COD) + '</td><td>' + stgE(f.NOM) + '</td><td class="n"' + (f.ST < 0 ? ' style="color:#b91c1c"' : '') + '><b>' + stgN(f.ST) + '</b> ' + stgE(f.UNI) + '</td>' +
+      (ins ? '<td class="n">' + (f.PZ !== null ? '<b>' + n2(f.PZ) + '</b> <span style="color:#555">de ' + n2(f.KGPZ) + ' kg</span>' : '') + '</td>' : '') +
       f.SUCS.map(function(v) { return '<td class="n">' + (v ? stgN(v) : '—') + '</td>'; }).join('') +
-      (f.COK ? '<td class="n">' + stgP(f.COSTO) + '</td><td class="n">' + (f.VALOR ? stgP(f.VALOR) : '—') + '</td>' : '<td class="n" colspan="2" style="font-size:9px;color:#777">sin costo controlado</td>') + '<td class="ck"></td></tr>';
+      (f.COK ? '<td class="n">' + stgP(f.COSTO) + '</td><td class="n">' + (f.VALOR ? stgP(f.VALOR) : '—') + '</td>' : '<td class="n" colspan="2" style="font-size:9px;color:#777">sin costo controlado</td>') + '</tr>';
   });
   cierre();
-  h += '<tr class="tot"><td colspan="' + (ncol - 2) + '"><b>TOTAL VALORIZADO</b> · ' + R.filas.length + ' renglones</td><td class="n"><b>' + stgP(totV) + '</b></td><td></td></tr></tbody></table>' +
-    '<div class="nota">Stock del sistema al ' + hoy + '. ' + (ins ? 'Piezas = kilos ÷ kilos por pieza (bandas, tacos, cojín, calandrado). ' : '') + 'La columna ✓ es para tildar a mano al contar. Costo de cada renglón: lista de proveedor vigente, factura de compra o, si no hubo compra, costo inicial de inventario (pasá el mouse sobre el costo en la pantalla para ver de dónde sale)' + (R.filas.filter(function(f) { return !f.COK; }).length ? '; ' + R.filas.filter(function(f) { return !f.COK; }).length + ' renglones sin costo controlado no se valorizan' : '') + '.</div>' +
+  h += '<tr class="tot"><td colspan="' + (ncol - 1) + '"><b>TOTAL VALORIZADO</b> · ' + R.filas.length + ' renglones</td><td class="n"><b>' + stgP(totV) + '</b></td></tr></tbody></table>' +
+    '<div class="nota">Stock del sistema al ' + hoy + '. ' + (ins ? 'Piezas = kilos ÷ kilos por pieza (bandas, tacos, cojín, calandrado). ' : '') + 'Costo de cada renglón: lista de proveedor vigente, factura de compra o, si no hubo compra, costo inicial de inventario (pasá el mouse sobre el costo en la pantalla para ver de dónde sale)' + (R.filas.filter(function(f) { return !f.COK; }).length ? '; ' + R.filas.filter(function(f) { return !f.COK; }).length + ' renglones sin costo controlado no se valorizan' : '') + '.</div>' +
     '<div class="firmas"><div>Contó</div><div>Controló</div></div>';
-  pcImprimir('Stock ' + (STG_.suc ? stgSucNom(STG_.suc) : 'todos los depositos') + ' ' + fechaISO(ahora), h, R.sucs.length > 1);
+  pcImprimir('Stock ' + (STG_.suc ? stgSucNom(STG_.suc) : 'todos los depositos') + ' ' + fechaISO(ahora), h, R.sucs.length > 0);
 }
 // 24/12/2026 (Anibal): stock valorizado. El total es SOLO lo que se puede vender; la materia prima y lo de uso de la fábrica van aparte, con su subtotal, y no suman.
 var STG_GRP = { 'VALVULAS Y CAMARAS': 2, 'BANDAS Y TACOS': 2, 'GOMAS Y COJINES': 2, 'PARCHES': 2, 'QUIMICOS Y PINTURAS': 2, 'TELAS Y FILMS': 2, 'INSUMOS DE REPARACION': 2 };
@@ -22902,7 +22906,10 @@ function cbPintar() {
   if (hayEst) h += '<div class="cb-caja"><b class="cb-est">ESTIMADO</b> = calculado con las recetas y las cubiertas que se hacen por día (' + cbEsc(d.PARAM.CUB_DIA.replace(/\|/g, ', ').replace(/:/g, ' ')) + '). Cuando haya ' + d.PARAM.DIAS_HISTORIA + ' días de consumo real cargado en el sistema, pasa solo a <b>REAL</b>. Si ya saben cuánto gastan por día, cárguenlo en el insumo y queda <b>CARGADO</b>.</div>';
   if (CB_.verPar) h += cbParametros();
   if (!d.filas.length) h += '<div class="al">No hay insumos con consumo para calcular.</div>';
-  d.filas.forEach(function(f) {
+  // 29/12/2026 (Anibal): por grupo y, dentro del grupo, alfabético; el color de la izquierda sigue diciendo qué hay que pedir
+  var gCb = null;
+  d.filas.slice().sort(function(a, b) { return String(a.RUBRO || 'SIN CLASIFICAR').localeCompare(String(b.RUBRO || 'SIN CLASIFICAR'), 'es') || String(a.NOMBRE).localeCompare(String(b.NOMBRE), 'es', { numeric: true }); }).forEach(function(f) {
+    if ((f.RUBRO || 'SIN CLASIFICAR') !== gCb) { gCb = f.RUBRO || 'SIN CLASIFICAR'; h += '<div class="cb-grupo" style="margin:14px 0 6px;padding:6px 10px;background:#e5e7eb;color:#111;font-weight:700;border-radius:6px">' + cbEsc(gCb) + '</div>'; }
     var col = { r: '#dc2626', y: '#eab308', g: '#16a34a', n: '#9ca3af' }[f.NIVEL], ab = CB_.abierto === f.ID_INSUMO, id = cbEsc(f.ID_INSUMO);
     h += '<div class="cb-fila" id="cb-f-' + id + '" style="border-left:6px solid ' + col + '"><div class="cb-cab" onclick="cbAbrir(\'' + id + '\')">' +
       '<div class="cb-nom"><b>' + cbEsc(f.NOMBRE) + '</b><small>' + id + (f.RUBRO ? ' · ' + cbEsc(f.RUBRO) : '') + '</small></div>' +
@@ -25566,8 +25573,10 @@ function cgTabla() {
   var t = $id('cg-tabla'); if (!t) return;
   var L = cgFiltradas(), ver = L.slice(0, CG_.lim);
   var h = '<div class="tw"><table class="tbl"><thead><tr><th>Código</th><th>Nombre</th><th>Rubro</th><th style="text-align:right">En el sistema</th><th style="width:150px">Cantidad del papel</th><th style="text-align:right">Cambio</th></tr></thead><tbody>';
+  var gCg = null;
   ver.forEach(function(f) {
     var c = CG_.cant[f.codigo], id = pcEsc(f.codigo);
+    if (f.rubro !== gCg) { gCg = f.rubro; h += '<tr><td colspan="6" style="background:#e5e7eb;color:#111;font-weight:700">' + pcEsc(gCg || 'SIN CLASIFICAR') + '</td></tr>'; }
     h += '<tr><td style="white-space:nowrap">' + id + '</td><td>' + pcEsc(f.nombre) + '</td><td class="tdim" style="font-size:12px">' + pcEsc(f.rubro) + '</td>' +
       '<td style="text-align:right;white-space:nowrap">' + cgN(f.sistema) + ' ' + pcEsc(f.unidad) + '</td>' +
       '<td><input class="fi" inputmode="decimal" step="any" style="text-align:right;padding:4px 6px" data-cg="' + id + '" value="' + (c === undefined ? '' : pcEsc(c)) + '" oninput="cgEscribir(this)"/></td>' +
@@ -25655,7 +25664,7 @@ async function cgVer(id) {
     var r = await gsRun('gsSTK_CargaHist', id);
     if (!r || !r.ok) { toast((r && r.error) || 'No se pudo abrir la carga', 'r2'); return; }
     CG_.ultima = r;
-    var filas = r.detalle.map(function(d) { var df = Number(d.diferencia) || 0; return '<tr><td>' + pcEsc(d.codigo) + '</td><td>' + pcEsc(d.nombre) + '</td><td style="text-align:right">' + cgN(d.antes) + '</td><td style="text-align:right"><b>' + cgN(d.cargado) + '</b> ' + pcEsc(d.unidad || '') + '</td><td style="text-align:right;color:' + (df > 0 ? '#16a34a' : df < 0 ? '#b91c1c' : 'inherit') + '">' + (df === 0 ? 'Igual' : (df > 0 ? '+' : '') + cgN(df)) + '</td></tr>'; }).join('');
+    var gC = null, filas = r.detalle.map(function(d) { var df = Number(d.diferencia) || 0, cb = ''; if (d.grupo !== gC) { gC = d.grupo; cb = '<tr><td colspan="5" style="background:#e5e7eb;color:#111;font-weight:700">' + pcEsc(gC) + '</td></tr>'; } return cb + '<tr><td>' + pcEsc(d.codigo) + '</td><td>' + pcEsc(d.nombre) + '</td><td style="text-align:right">' + cgN(d.antes) + '</td><td style="text-align:right"><b>' + cgN(d.cargado) + '</b> ' + pcEsc(d.unidad || '') + '</td><td style="text-align:right;color:' + (df > 0 ? '#16a34a' : df < 0 ? '#b91c1c' : 'inherit') + '">' + (df === 0 ? 'Igual' : (df > 0 ? '+' : '') + cgN(df)) + '</td></tr>'; }).join('');
     showModal('<div class="mh"><span class="mt">Carga de stock N° ' + r.id + '</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2">' +
       '<p>' + pcEsc(r.fecha) + ' · ' + pcEsc(CG_TIPOS[r.tipo] || r.tipo) + ' · ' + pcEsc(CG_SUCS[r.sucursal] || r.sucursal) + ' · cargó <b>' + pcEsc(r.usuario) + '</b>' + (r.observacion ? ' · ' + pcEsc(r.observacion) : '') + '</p>' +
       '<p>' + r.renglones + ' renglones, <b>' + r.cambios + '</b> cambiaron.</p>' +
@@ -25664,11 +25673,11 @@ async function cgVer(id) {
   } catch (e) { toast('Error: ' + e.message, 'r2'); }
 }
 function cgImprimir() {
-  var r = CG_.ultima; if (!r) return;
+  var r = CG_.ultima, gC = null; if (!r) return;
   var tit = 'Carga de stock N° ' + r.id + ' — ' + (CG_TIPOS[r.tipo] || r.tipo) + ' · ' + (CG_SUCS[r.sucursal] || r.sucursal);
   var cuerpo = '<p>' + pcEsc(r.fecha) + ' · Cargó: ' + pcEsc(r.usuario) + (r.observacion ? ' · ' + pcEsc(r.observacion) : '') + ' · ' + r.renglones + ' renglones, ' + r.cambios + ' cambiaron</p>' +
     '<table class="res"><thead><tr><th>Código</th><th>Nombre</th><th style="text-align:right">Había</th><th style="text-align:right">Cargado</th><th style="text-align:right">Cambio</th></tr></thead><tbody>' +
-    r.detalle.map(function(d) { var df = Number(d.diferencia) || 0; return '<tr><td>' + pcEsc(d.codigo) + '</td><td>' + pcEsc(d.nombre) + '</td><td style="text-align:right">' + cgN(d.antes) + '</td><td style="text-align:right">' + cgN(d.cargado) + ' ' + pcEsc(d.unidad || '') + '</td><td style="text-align:right">' + (df === 0 ? 'Igual' : (df > 0 ? '+' : '') + cgN(df)) + '</td></tr>'; }).join('') + '</tbody></table>';
+    r.detalle.map(function(d) { var df = Number(d.diferencia) || 0, cb = ''; if (d.grupo !== gC) { gC = d.grupo; cb = '<tr><td colspan="5" style="background:#ddd;font-weight:700">' + pcEsc(gC) + '</td></tr>'; } return cb + '<tr><td>' + pcEsc(d.codigo) + '</td><td>' + pcEsc(d.nombre) + '</td><td style="text-align:right">' + cgN(d.antes) + '</td><td style="text-align:right">' + cgN(d.cargado) + ' ' + pcEsc(d.unidad || '') + '</td><td style="text-align:right">' + (df === 0 ? 'Igual' : (df > 0 ? '+' : '') + cgN(df)) + '</td></tr>'; }).join('') + '</tbody></table>';
   var h = (typeof pcEncImp === 'function' ? pcEncImp(tit, r.fecha, r.renglones + ' renglones') : '<h1>' + pcEsc(tit) + '</h1>') + cuerpo;
   pcImprimir('Carga de stock ' + r.id, h, false);
 }
@@ -25712,6 +25721,11 @@ function ivConteos() { return ivPasos().filter(function(p) { return p.tipo === '
 function ivTit(p) { return p.tipo === 'SISTEMA' ? 'Sistema al abrir' : p.tipo === 'CIERRE' ? 'Quedó' : p.quien; }
 // Último conteo de un renglón: { p, v } o null
 function ivUlt(f) { var u = null; ivConteos().forEach(function(p) { var v = f.pasos[p.id]; if (v && v.c !== null) u = { p: p, v: v }; }); return u; }
+// El conteo que manda (Agustín); los demás son control
+function ivMan(f) { var u = null; ivConteos().forEach(function(p) { var v = f.pasos[p.id]; if (p.idc === IV_.d.manda && v && v.c !== null) u = { p: p, v: v }; }); return u; }
+function ivManNom() { var c = IV_.d.contadores.filter(function(x) { return x.id === IV_.d.manda; })[0]; return c ? c.nombre : ''; }
+// Encabezados de lugar y de grupo
+function ivCorte(o, f, nc) { var x = ''; if (f.lugarNom !== o.l) { o.l = f.lugarNom; o.g = null; x += '<tr><td colspan="' + nc + '" style="background:#1e293b;color:#fff;font-weight:800">' + pcEsc(o.l) + '</td></tr>'; } if (f.grupo !== o.g) { o.g = f.grupo; x += '<tr><td colspan="' + nc + '" style="background:#e5e7eb;color:#111;font-weight:700">' + pcEsc(o.g) + '</td></tr>'; } return x; }
 function ivDif(f) { var u = ivUlt(f); if (!u || u.v.su === null) return null; return Math.round((u.v.c - u.v.su) * 1000) / 1000; }
 function ivDistintos(f) { var a = null, dif = false; ivConteos().forEach(function(p) { var v = f.pasos[p.id]; if (!v || v.c === null) return; if (a !== null && Math.abs(a - v.c) > 0.0005) dif = true; a = v.c; }); return dif; }
 function ivFilas() {
@@ -25732,13 +25746,13 @@ function ivPintar() {
   var b = $id('cg-body'), d = IV_.d; if (!b || !d) return;
   var ab = d.estado === 'ABIERTO', m = IV_.modo, cs = ivConteos();
   var bt = '';
-  if (m === 'ver') bt = (ab ? '<button class="btn btn-p" onclick="ivAbrir(IV_.id,\'contar\')">✏️ Cargar un conteo</button><button class="btn btn-s" onclick="ivAgregar()">➕ Agregar renglón</button><button class="btn btn-s" onclick="ivAbrir(IV_.id,\'cerrar\')"' + (cs.length ? '' : ' disabled') + '>✅ Cerrar y ajustar</button><button class="btn btn-s" onclick="ivAnular()">Anular</button>' : '') +
+  if (m === 'ver') bt = (ab ? '<button class="btn btn-p" onclick="ivAbrir(IV_.id,\'contar\')">✏️ Cargar un conteo</button><button class="btn btn-s" onclick="ivAgregar()">➕ Agregar renglón</button><button class="btn btn-s" onclick="ivAbrir(IV_.id,\'cerrar\')"' + (cs.some(function(p) { return p.idc === d.manda; }) ? '' : ' disabled title="Falta el conteo de ' + pcEsc(ivManNom()) + '"') + '>✅ Cerrar y ajustar</button><button class="btn btn-s" onclick="ivAnular()">Anular</button>' : '') +
     '<button class="btn btn-s" onclick="ivHoja()">🖨 Hoja para contar</button><button class="btn btn-s" onclick="ivImprimir()">🖨 Imprimir</button><button class="btn btn-s" onclick="ivExcel()">Excel</button>';
   else bt = '<button class="btn btn-s" onclick="ivAbrir(IV_.id)">← Volver</button>';
   var fl = [['', 'Todos'], ['dif', 'Distintos al sistema'], ['ent', 'Los conteos no coinciden'], ['sin', 'Sin contar'], ['con', 'Contados']]; if (m !== 'ver') fl.push(['esc', 'Lo que ya escribí']);
   b.innerHTML = '<div class="card" style="padding:12px;margin-bottom:10px"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn btn-sm btn-s" onclick="IV_.id=0;ivLista()">☰ Todos</button><div style="flex:1;min-width:200px"><b style="font-size:16px">Inventario N° ' + d.id + '</b> · ' + pcEsc(d.fecha) + ' · ' + ivEstado(d.estado) + (d.obs ? '<div class="tdim" style="font-size:12px">' + pcEsc(d.obs) + '</div>' : '') + (d.motivo ? '<div class="tdim" style="font-size:12px">Motivo: ' + pcEsc(d.motivo) + '</div>' : '') +
     (d.cargas.length ? '<div class="tdim" style="font-size:12px">Ajustes de stock: ' + d.cargas.map(function(n) { return '<a href="javascript:void(0)" onclick="cgVer(' + n + ')">N° ' + n + '</a>'; }).join(', ') + '</div>' : '') + '</div>' + bt + '</div>' +
-    (m === 'contar' ? '<div class="al" style="margin-top:8px">Escribí lo que dice el papel, en la unidad de la columna «Se cuenta en». Lo que dejes vacío no se carga. 0 si no hay ninguno.</div>' : m === 'cerrar' ? '<div class="al" style="margin-top:8px">«Queda» viene con el último conteo; se puede cambiar. Solo se ajustan los depósitos: puestos de trabajo y herramientas quedan como constancia. Lo que nadie contó no se toca.</div>' : '') +
+    (m === 'contar' ? '<div class="al" style="margin-top:8px">Escribí lo que dice el papel, en la unidad de la columna «Se cuenta en». Lo que dejes vacío no se carga. 0 si no hay ninguno.</div>' : m === 'cerrar' ? '<div class="al" style="margin-top:8px">«Queda» viene con el conteo de ' + pcEsc(ivManNom()) + ', que es el que manda; los demás son control; se puede cambiar. Solo se ajustan los depósitos: puestos de trabajo y herramientas quedan como constancia. Lo que nadie contó no se toca.</div>' : '') +
     (m === 'ver' ? '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">' + d.pasos.map(function(p) { var an = p.estado === 'ANULADO'; return '<div style="border:1px solid var(--border);border-radius:8px;padding:6px 10px;font-size:12px' + (an ? ';opacity:.6' : '') + '"><b>' + p.nro + '. ' + pcEsc(ivTit(p)) + '</b>' + (an ? ' <b style="color:#b91c1c">ANULADO</b>' : '') + '<br>' + pcEsc(p.fecha) + ' · cargó ' + pcEsc(p.usuario) + (p.obs ? '<br><span class="tdim">' + pcEsc(p.obs) + '</span>' : '') + (an ? '<br><span class="tdim">Motivo: ' + pcEsc(p.motivo) + '</span>' : '') + (ab && !an && p.tipo === 'CONTEO' ? '<br><a href="javascript:void(0)" onclick="ivConteoAnular(' + p.id + ')">Anular este conteo</a>' : '') + '</div>'; }).join('') + '</div>' : '') +
     '<div class="fr" style="flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:10px"><div class="fg" style="flex:2;min-width:180px"><label class="fl">Buscar</label><input class="fi" id="iv-q" placeholder="Nombre o código" value="' + pcEsc(IV_.q) + '" oninput="IV_.q=this.value;ivTabla()"/></div>' +
     '<div class="fg"><label class="fl">Dónde</label><select class="fs" id="iv-lug" onchange="IV_.lug=this.value;ivTabla()"><option value="">Todos</option>' + d.lugares.map(function(l) { return '<option value="' + l.id + '"' + (IV_.lug === String(l.id) ? ' selected' : '') + '>' + pcEsc(l.nombre) + '</option>'; }).join('') + '</select></div>' +
@@ -25756,18 +25770,18 @@ function ivCelda(f, p) {
 }
 function ivUn(f) { return f.unidad + (f.factor !== 1 ? ' de ' + cgN(f.factor) + ' ' + f.base : ''); }
 function ivTabla() {
-  var t = $id('iv-tabla'); if (!t) return; var L = ivFilas(), m = IV_.modo, ps = ivPasos(), ab = IV_.d.estado === 'ABIERTO', lug = '';
-  if (m === 'cerrar') L = L.filter(function(f) { return ivUlt(f); });
+  var t = $id('iv-tabla'); if (!t) return; var L = ivFilas(), m = IV_.modo, ps = ivPasos(), ab = IV_.d.estado === 'ABIERTO', cor = {};
+  if (m === 'cerrar') L = L.filter(function(f) { return ivMan(f); });
   var nc = 2 + ps.length + (m === 'cerrar' ? 2 : 1);
   var h = '<div class="tw"><table class="tbl"><thead><tr><th>Artículo</th><th>Se cuenta en</th>' + ps.map(function(p) { return '<th style="text-align:right">' + pcEsc(ivTit(p)) + '<div style="font-weight:400;font-size:10px">' + pcEsc(p.fecha.substring(0, 5) + ' ' + p.fecha.substring(11)) + '</div></th>'; }).join('') +
     (m === 'contar' ? '<th style="width:130px">Conteo nuevo</th>' : m === 'cerrar' ? '<th style="width:120px">Queda</th><th style="width:190px">Motivo</th>' : '<th style="text-align:right">Diferencia</th>') + '</tr></thead><tbody>';
   L.forEach(function(f) {
-    if (f.lugarNom !== lug) { lug = f.lugarNom; h += '<tr><td colspan="' + nc + '" style="background:var(--surface2,#f3f4f6);font-weight:800">' + pcEsc(lug) + '</td></tr>'; }
+    h += ivCorte(cor, f, nc);
     var k = pcEsc(f.k), c = IV_.cant[f.k], df = ivDif(f);
     h += '<tr><td>' + pcEsc(f.nombre) + (f.codigo ? ' <span class="tdim" style="font-size:11px">' + pcEsc(f.codigo) + '</span>' : '') + '</td><td style="white-space:nowrap">' + (ab ? '<a href="javascript:void(0)" onclick="ivUnidad(\'' + k + '\')">' + pcEsc(ivUn(f)) + '</a>' : pcEsc(ivUn(f))) + '</td>' +
       ps.map(function(p) { return '<td style="text-align:right">' + ivCelda(f, p) + '</td>'; }).join('');
     if (m === 'ver') h += '<td style="text-align:right">' + (df === null ? '<span class="tdim">—</span>' : df === 0 ? '<span style="color:#16a34a">Igual</span>' : '<b style="color:' + (df > 0 ? '#16a34a' : '#b91c1c') + '">' + (df > 0 ? '+' : '') + cgN(df) + '</b>') + '</td>';
-    else { if (m === 'cerrar' && c === undefined) c = String(ivUlt(f).v.c).replace('.', ',');
+    else { if (m === 'cerrar' && c === undefined) c = String(ivMan(f).v.c).replace('.', ',');
       h += '<td><input class="fi" inputmode="decimal" step="any" style="text-align:right;padding:4px 6px" data-iv="' + k + '" value="' + (c === undefined ? '' : pcEsc(c)) + '" oninput="ivEscribir(this)" onkeydown="ivTecla(event,this)"/></td>' + (m === 'cerrar' ? '<td><input class="fi" style="padding:4px 6px" data-ivm="' + k + '" maxlength="150" value="' + pcEsc(IV_.mot[f.k] || '') + '" oninput="IV_.mot[this.getAttribute(\'data-ivm\')]=this.value;ivGuardar()"/></td>' : ''); }
     h += '</tr>';
   });
@@ -25778,7 +25792,7 @@ function ivEscribir(inp) { var k = inp.getAttribute('data-iv'); if (String(inp.v
 function ivResumen() {
   var r = { items: [], mal: 0, cambian: [] };
   IV_.d.filas.forEach(function(f) {
-    var u = ivUlt(f), t = IV_.cant[f.k], n; if (IV_.modo === 'cerrar') { if (!u) return; n = t === undefined ? u.v.c : cgNum(t); if (n === null) n = NaN; } else { if (t === undefined) return; n = cgNum(t); if (n === null) return; }
+    var u = IV_.modo === 'cerrar' ? ivMan(f) : ivUlt(f), t = IV_.cant[f.k], n; if (IV_.modo === 'cerrar') { if (!u) return; n = t === undefined ? u.v.c : cgNum(t); if (n === null) n = NaN; } else { if (t === undefined) return; n = cgNum(t); if (n === null) return; }
     if (isNaN(n)) { r.mal++; return; }
     r.items.push({ item: f.item, lugar: f.lugar, cantidad: n, motivo: IV_.mot[f.k] || '' });
     if (IV_.modo === 'cerrar' && (f.clase === 'INS' || f.clase === 'ART') && u.v.su !== null) { var d = Math.round((n - u.v.su) * 1000) / 1000; if (d) r.cambian.push({ f: f, n: n, su: u.v.su, d: d }); }
@@ -25796,8 +25810,8 @@ function ivConfConteo() {
   ivBoton('iv-ok', '💾 Guardar', async function() { if (!$v('iv-quien')) { toast('Elegí quién contó', 'r2'); return false; } var x = await gsRun('gsINV_Conteo', { ID_INV: IV_.id, ID_CONTADOR: $v('iv-quien'), OBS: $v('iv-obs'), ITEMS: r.items }); if (ivMal(x)) return false; closeModal(); ivBorrar(); toast('Conteo guardado: ' + x.contados + ' renglones ✓', 'g'); await ivAbrir(IV_.id); return true; });
 }
 function ivConfCerrar() {
-  var r = ivResumen(), sin = IV_.d.filas.filter(function(f) { return !ivUlt(f) && f.lugarTipo === 'DEPOSITO'; }).length;
-  showModal('<div class="mh"><span class="mt">Cerrar inventario N° ' + IV_.id + '</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2"><p>Se ajustan <b>' + r.cambian.length + '</b> artículos.' + (sin ? ' <b>' + sin + '</b> sin contar: no se tocan.' : '') + ' Después de cerrar no se puede modificar.</p>' + (r.cambian.length ? '<div class="tw" style="max-height:45vh;overflow:auto"><table class="tbl"><thead><tr><th>Artículo</th><th style="text-align:right">Sistema</th><th style="text-align:right">Queda</th><th style="text-align:right">Cambio</th></tr></thead><tbody>' + r.cambian.map(function(x) { return '<tr><td>' + pcEsc(x.f.nombre) + '</td><td style="text-align:right">' + cgN(x.su) + '</td><td style="text-align:right"><b>' + cgN(x.n) + '</b> ' + pcEsc(x.f.unidad) + '</td><td style="text-align:right;color:' + (x.d > 0 ? '#16a34a' : '#b91c1c') + '"><b>' + (x.d > 0 ? '+' : '') + cgN(x.d) + '</b></td></tr>'; }).join('') + '</tbody></table></div>' : '') + '<div class="fg" style="margin-top:8px"><label class="fl">Observación (opcional)</label><input class="fi" id="iv-obs" maxlength="300"/></div></div><div class="mf"><button class="btn btn-s" onclick="closeModal()">Volver</button><button class="btn btn-p" id="iv-ok">✅ Cerrar</button></div>');
+  var r = ivResumen(), sin = IV_.d.filas.filter(function(f) { return !ivMan(f) && f.lugarTipo === 'DEPOSITO'; }).length;
+  showModal('<div class="mh"><span class="mt">Cerrar inventario N° ' + IV_.id + '</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2"><p>Se ajustan <b>' + r.cambian.length + '</b> artículos.' + (sin ? ' <b>' + sin + '</b> que ' + pcEsc(ivManNom()) + ' no contó: no se tocan.' : '') + ' Después de cerrar no se puede modificar.</p>' + (r.cambian.length ? '<div class="tw" style="max-height:45vh;overflow:auto"><table class="tbl"><thead><tr><th>Artículo</th><th style="text-align:right">Sistema</th><th style="text-align:right">Queda</th><th style="text-align:right">Cambio</th></tr></thead><tbody>' + r.cambian.map(function(x) { return '<tr><td>' + pcEsc(x.f.nombre) + '</td><td style="text-align:right">' + cgN(x.su) + '</td><td style="text-align:right"><b>' + cgN(x.n) + '</b> ' + pcEsc(x.f.unidad) + '</td><td style="text-align:right;color:' + (x.d > 0 ? '#16a34a' : '#b91c1c') + '"><b>' + (x.d > 0 ? '+' : '') + cgN(x.d) + '</b></td></tr>'; }).join('') + '</tbody></table></div>' : '') + '<div class="fg" style="margin-top:8px"><label class="fl">Observación (opcional)</label><input class="fi" id="iv-obs" maxlength="300"/></div></div><div class="mf"><button class="btn btn-s" onclick="closeModal()">Volver</button><button class="btn btn-p" id="iv-ok">✅ Cerrar</button></div>');
   ivBoton('iv-ok', '✅ Cerrar', async function() { var x = await gsRun('gsINV_Cerrar', { ID_INV: IV_.id, OBS: $v('iv-obs'), FINAL: r.items }); if (ivMal(x)) return false; closeModal(); ivBorrar(); if (typeof _mcDel === 'function') { _mcDel('insumos_movimientos'); _mcDel('stock_movimientos'); _mcDel('bd_articulos'); } CG_.d = null; toast('Inventario cerrado: ' + x.cambios + ' ajuste' + (x.cambios === 1 ? '' : 's') + ' ✓', 'g'); await ivAbrir(IV_.id); return true; });
 }
 function ivPedirMotivo(tit, fn) {
@@ -25816,21 +25830,30 @@ function ivAgregar() {
   ivBoton('iv-ok', 'Agregar', async function() { var x = await gsRun('gsINV_Agregar', { ID_INV: IV_.id, ID_LUGAR: $v('iv-al'), CODIGO: $v('iv-ac').trim(), NOMBRE: $v('iv-an').trim() }); if (ivMal(x)) return false; closeModal(); toast('Agregado ✓', 'g'); await ivAbrir(IV_.id); return true; });
 }
 function ivTxt(f, p) { var v = f.pasos[p.id]; if (!v) return ''; if (p.tipo === 'CONTEO') return v.c === null ? 'en blanco' : v.c; if (p.tipo === 'CIERRE' && (v.su === null || f.clase === 'BIEN' || f.clase === 'OTRO')) return v.c === null ? '' : v.c; return v.su === null ? '' : v.su; }
+// 29/12/2026 (Anibal): control de inventario. Una columna por persona (si cargó dos veces vale la última), lo que tiene el sistema y la diferencia entre los dos
+function ivDe(f, idc) { var u = null; ivConteos().forEach(function(p) { var v = f.pasos[p.id]; if (p.idc === idc && v && v.c !== null) u = v; }); return u; }
+function ivSisQ(f) { var ps = ivPasos(), p = ps.filter(function(x) { return x.tipo === 'CIERRE'; }).pop() || ps.filter(function(x) { return x.tipo === 'SISTEMA'; })[0], v = p ? ivTxt(f, p) : ''; return typeof v === 'number' ? v : null; }
+function ivControl() {
+  var cn = IV_.d.contadores.filter(function(c) { return ivConteos().some(function(p) { return p.idc === c.id; }); });
+  var L = ivFilas().filter(function(f) { return IV_.lug || f.lugarTipo === 'DEPOSITO'; }).map(function(f) { var k = cn.map(function(c) { return ivDe(f, c.id); }), q = k.map(function(v) { return v ? v.c : null; }), d = q.length > 1 && q[0] !== null && q[1] !== null ? Math.round((q[1] - q[0]) * 1000) / 1000 : null; return { f: f, s: ivSisQ(f), q: q, d: d, nt: k.map(function(v) { return v ? v.nota : ''; }) }; });
+  return { cn: cn, L: L.filter(function(x) { return x.s || x.q.some(function(v) { return v !== null; }); }) };
+}
 function ivImprimir() {
-  var d = IV_.d, ps = ivPasos(), lug = '', L = ivFilas();
-  var c = '<p>' + d.pasos.map(function(p) { return '<b>' + p.nro + '. ' + pcEsc(ivTit(p)) + '</b> ' + pcEsc(p.fecha) + (p.obs ? ' (' + pcEsc(p.obs) + ')' : '') + (p.estado === 'ANULADO' ? ' ANULADO: ' + pcEsc(p.motivo) : ''); }).join('<br>') + (d.cargas.length ? '<br>Ajustes de stock: N° ' + d.cargas.join(', ') : '') + '</p><table class="res"><thead><tr><th>Artículo</th><th>Se cuenta en</th>' + ps.map(function(p) { return '<th style="text-align:right">' + pcEsc(ivTit(p)) + '</th>'; }).join('') + '<th style="text-align:right">Diferencia</th></tr></thead><tbody>' +
-    L.map(function(f) { var x = ''; if (f.lugarNom !== lug) { lug = f.lugarNom; x = '<tr><td colspan="' + (3 + ps.length) + '" style="background:#ddd"><b>' + pcEsc(lug) + '</b></td></tr>'; } var df = ivDif(f); return x + '<tr><td>' + pcEsc(f.nombre) + ' <span style="color:#666">' + pcEsc(f.codigo) + '</span></td><td>' + pcEsc(ivUn(f)) + '</td>' + ps.map(function(p) { var v = ivTxt(f, p); return '<td style="text-align:right">' + (typeof v === 'number' ? cgN(v) : pcEsc(v)) + '</td>'; }).join('') + '<td style="text-align:right">' + (df === null ? '' : df === 0 ? 'Igual' : (df > 0 ? '+' : '') + cgN(df)) + '</td></tr>'; }).join('') + '</tbody></table>';
-  pcImprimir('Inventario ' + d.id, pcEncImp('Inventario semanal N° ' + d.id, d.fecha, L.length + ' renglones') + c, ps.length > 4);
+  var d = IV_.d, R = ivControl(), cn = R.cn, cor = {}, dos = cn.length > 1, nc = 3 + cn.length + (dos ? 1 : 0), n = function(v) { return v === null ? '' : cgN(v); }, td = '<td style="text-align:right">', nd = R.L.filter(function(x) { return x.d; }).length;
+  var c = '<p>' + cn.map(function(k) { var p = ivConteos().filter(function(x) { return x.idc === k.id; }); return '<b>' + pcEsc(k.nombre) + '</b> contó el ' + pcEsc(p[0].fecha); }).join(' · ') + (dos ? ' · <b>' + nd + '</b> renglones con diferencia entre los dos' : '') + '</p><table class="res"><thead><tr><th>Artículo</th><th style="width:16%">Se cuenta en</th><th style="width:10%;text-align:right">Sistema</th>' + cn.map(function(k) { return '<th style="width:10%;text-align:right">' + pcEsc(k.nombre) + '</th>'; }).join('') + (dos ? '<th style="width:11%;text-align:right">Diferencia</th>' : '') + '</tr></thead><tbody>' +
+    R.L.map(function(x) { var f = x.f; return ivCorte(cor, f, nc) + '<tr' + (x.d ? ' style="background:#fef3c7"' : '') + '><td>' + pcEsc(f.nombre) + ' <span style="color:#666">' + pcEsc(f.codigo) + '</span></td><td>' + pcEsc(ivUn(f)) + '</td>' + td + '<b>' + n(x.s) + '</b></td>' + x.q.map(function(v, i) { return td + n(v) + (x.nt[i] ? '<div style="font-size:8px;color:#555">' + pcEsc(x.nt[i]) + '</div>' : '') + '</td>'; }).join('') + (dos ? td + (x.d === null ? '' : x.d === 0 ? 'Igual' : '<b>' + (x.d > 0 ? '+' : '') + cgN(x.d) + '</b>') + '</td>' : '') + '</tr>'; }).join('') + '</tbody></table>' +
+    '<p>Sistema: lo que quedó en stock' + (ivManNom() ? '; vale el conteo de ' + pcEsc(ivManNom()) : '') + '. En blanco: no lo contó.' + (dos ? ' Diferencia: ' + pcEsc(cn[1].nombre) + ' menos ' + pcEsc(cn[0].nombre) + '.' : '') + '</p>';
+  pcImprimir('Control de inventario ' + d.id, pcEncImp('Control de inventario N° ' + d.id, d.fecha, R.L.length + ' renglones') + c, false);
 }
 function ivHoja() {
-  var d = IV_.d, lug = '', L = ivFilas(), ps = d.pasos[0], cn = d.contadores;
-  var c = '<table class="res"><thead><tr><th>Artículo</th><th>Se cuenta en</th><th style="text-align:right">Sistema</th>' + cn.map(function(x) { return '<th style="width:80px">' + pcEsc(x.nombre) + '</th>'; }).join('') + '</tr></thead><tbody>' + L.map(function(f) { var x = ''; if (f.lugarNom !== lug) { lug = f.lugarNom; x = '<tr><td colspan="' + (3 + cn.length) + '" style="background:#ddd"><b>' + pcEsc(lug) + '</b></td></tr>'; } var v = ivTxt(f, ps); return x + '<tr><td>' + pcEsc(f.nombre) + '</td><td>' + pcEsc(ivUn(f)) + '</td><td style="text-align:right">' + (typeof v === 'number' ? cgN(v) : '') + '</td>' + cn.map(function() { return '<td></td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+  var d = IV_.d, cor = {}, L = ivFilas(), ps = d.pasos[0], cn = d.contadores;
+  var c = '<table class="res"><thead><tr><th>Artículo</th><th>Se cuenta en</th><th style="text-align:right">Sistema</th>' + cn.map(function(x) { return '<th style="width:80px">' + pcEsc(x.nombre) + '</th>'; }).join('') + '</tr></thead><tbody>' + L.map(function(f) { var x = ivCorte(cor, f, 3 + cn.length); var v = ivTxt(f, ps); return x + '<tr><td>' + pcEsc(f.nombre) + '</td><td>' + pcEsc(ivUn(f)) + '</td><td style="text-align:right">' + (typeof v === 'number' ? cgN(v) : '') + '</td>' + cn.map(function() { return '<td></td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
   pcImprimir('Hoja inventario ' + d.id, pcEncImp('Hoja para contar · Inventario N° ' + d.id, d.fecha, L.length + ' renglones') + c, false);
 }
 function ivExcel() {
   var ps = ivPasos();
-  xlsxExport([{ name: 'Inventario ' + IV_.id, headers: ['Dónde', 'Código', 'Artículo', 'Se cuenta en'].concat(ps.map(function(p) { return ivTit(p) + ' ' + p.fecha; }), ['Diferencia']),
-    rows: ivFilas().map(function(f) { var df = ivDif(f); return [f.lugarNom, f.codigo, f.nombre, ivUn(f)].concat(ps.map(function(p) { return ivTxt(f, p); }), [df === null ? '' : df]); }) }], 'Inventario_' + IV_.id);
+  xlsxExport([{ name: 'Inventario ' + IV_.id, headers: ['Dónde', 'Grupo', 'Código', 'Artículo', 'Se cuenta en'].concat(ps.map(function(p) { return ivTit(p) + ' ' + p.fecha; }), ['Diferencia']),
+    rows: ivFilas().map(function(f) { var df = ivDif(f); return [f.lugarNom, f.grupo, f.codigo, f.nombre, ivUn(f)].concat(ps.map(function(p) { return ivTxt(f, p); }), [df === null ? '' : df]); }) }], 'Inventario_' + IV_.id);
 }
 // Alta de un insumo sin salir de la pantalla: usa el formulario de Insumos y lo deja en el depósito elegido
 async function cgAltaInsumo() {
@@ -26140,10 +26163,10 @@ async function biImpTras(nro) {
 function biImpLista() {
   var d = BI_.d, sucs = BI_.lugar ? d.SUCURSALES.filter(function(s) { return String(s.ID) === String(BI_.lugar); }) : d.SUCURSALES, h = '';
   sucs.forEach(function(s, k) {
-    var L = d.BIENES.filter(function(x) { return x.ID_SUCURSAL === s.ID && x.ESTADO !== 'BAJA' && (!BI_.tipo || x.TIPO === BI_.tipo); }); if (!L.length) return;
+    var L = d.BIENES.filter(function(x) { return x.ID_SUCURSAL === s.ID && x.ESTADO !== 'BAJA' && (!BI_.tipo || x.TIPO === BI_.tipo); }).sort(function(a, b) { return String(biTipoNom(a.TIPO)).localeCompare(String(biTipoNom(b.TIPO)), 'es') || String(a.NOMBRE).localeCompare(String(b.NOMBRE), 'es', { numeric: true }); }), gB = null; if (!L.length) return;
     h += '<div style="' + (k && h ? 'page-break-before:always;' : '') + '">' + biEnc('Inventario · ' + s.NOMBRE, 'Impreso ' + biFH(Date.now()) + ' · ' + L.length + ' renglones') +
       '<table class="det"><thead><tr><th style="width:11%">Etiqueta</th><th>Qué es</th><th style="width:14%">Tipo</th><th style="width:16%">Marca · modelo</th><th class="n" style="width:7%">Cant.</th><th style="width:14%">A cargo</th><th class="ck">Está</th></tr></thead><tbody>' +
-      L.map(function(x) { return '<tr><td><b>' + pcEsc(x.CODIGO) + '</b></td><td>' + pcEsc(x.NOMBRE) + (x.DETALLE ? '<div style="font-size:9.5px;color:#555">' + pcEsc(x.DETALLE) + '</div>' : '') + (x.ESTADO === 'ROTO' ? ' <b>(roto)</b>' : '') + '</td><td>' + pcEsc(biTipoNom(x.TIPO)) + '</td><td>' + pcEsc([x.MARCA, x.MODELO].filter(Boolean).join(' · ')) + '</td><td class="n">' + x.CANTIDAD + '</td><td>' + pcEsc(x.RESPONSABLE) + '</td><td class="ck">☐</td></tr>'; }).join('') +
+      L.map(function(x) { var cb = '', tn = biTipoNom(x.TIPO); if (tn !== gB) { gB = tn; cb = '<tr><td colspan="7" style="background:#ddd;font-weight:700">' + pcEsc(tn) + '</td></tr>'; } return cb + '<tr><td><b>' + pcEsc(x.CODIGO) + '</b></td><td>' + pcEsc(x.NOMBRE) + (x.DETALLE ? '<div style="font-size:9.5px;color:#555">' + pcEsc(x.DETALLE) + '</div>' : '') + (x.ESTADO === 'ROTO' ? ' <b>(roto)</b>' : '') + '</td><td>' + pcEsc(biTipoNom(x.TIPO)) + '</td><td>' + pcEsc([x.MARCA, x.MODELO].filter(Boolean).join(' · ')) + '</td><td class="n">' + x.CANTIDAD + '</td><td>' + pcEsc(x.RESPONSABLE) + '</td><td class="ck">☐</td></tr>'; }).join('') +
       '</tbody></table><div class="firmas"><div>Controló (firma y aclaración)</div><div>Fecha del control</div></div></div>';
   });
   if (!h) { toast('No hay nada para imprimir con ese filtro', 'r2'); return; }
