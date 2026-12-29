@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "okf281221825"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "mas281221905"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4126,7 +4126,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD='202612281825';
+var EMA_BUILD='202612281905';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -6827,7 +6827,10 @@ function vbDetalleHtml() {
     '<span id="vb-l-info" class="tdim" style="font-size:12px"></span>' +
     '<button class="btn btn-p" id="vb-l-ok" style="margin-left:auto" onclick="vbGrabarLinea()"><i class="fas fa-check"></i> <span id="vb-l-oktxt">Grabar renglón</span></button>' +
     '<button class="btn btn-s" id="vb-l-cancel" style="display:none" onclick="vbLLimpiar()">Cancelar cambio</button></div>' +
-    '<div class="tw mt2" data-noimp="1"><table style="font-size:13px"><thead><tr><th>Código</th><th>Detalle</th><th class="tr" title="Stock actual (solo se ve en pantalla, no sale en lo impreso)">Stock</th><th class="tr">Cant.</th><th class="tr">Neto u.</th><th class="tr">Desc.</th><th class="tr">IVA</th><th class="tr">Subtotal</th><th></th></tr></thead><tbody id="vb-lineas"></tbody></table></div>' +
+    (vbMasOk() ? '<div id="vb-mas" style="margin:14px 0 10px;display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;border:1px solid var(--border);border-radius:10px;padding:10px 12px"><div style="align-self:center;font-size:13px"><b>Cambiar varios juntos</b><br><span id="vb-mas-n" class="tdim"></span></div>' +
+      '<div class="fg" style="max-width:190px;margin:0"><label class="fl">Precio final ' + (vbEsX() ? '(10,5 % incluido)' : 'c/IVA') + ' por unidad</label><input id="vb-mas-fin" type="number" step="0.01" min="0" class="fi" onkeydown="if(event.key===\'Enter\')vbMasivo(0)"/></div>' +
+      '<button class="btn btn-p" id="vb-mas-ok" onclick="vbMasivo(0)"><i class="fas fa-check-double"></i> Cambiar precio a los tildados</button><button class="btn btn-s" id="vb-mas-sc" onclick="vbMasivo(1)">Poner sin cargo los tildados</button></div>' : '') +
+    '<div class="tw mt2" data-noimp="1"><table style="font-size:13px"><thead><tr>' + (vbMasOk() ? '<th style="width:34px"><input type="checkbox" id="vb-mas-all" title="Tildar todos" style="width:18px;height:18px" onchange="vbMasTodos(this.checked)"/></th>' : '') + '<th>Código</th><th>Detalle</th><th class="tr" title="Stock actual (solo se ve en pantalla, no sale en lo impreso)">Stock</th><th class="tr">Cant.</th><th class="tr">Neto u.</th><th class="tr">Desc.</th><th class="tr">IVA</th><th class="tr">Subtotal</th><th></th></tr></thead><tbody id="vb-lineas"></tbody></table></div>' +
     '</div>' + vbPieHtml() + '</div>';
 }
 function vbPieHtml() { return '<div class="card-hd" style="border-top:1px solid var(--border);gap:22px;justify-content:flex-end;flex-wrap:wrap"><span>Neto <b class="mono" id="vb-neto"></b></span><span>IVA <b class="mono" id="vb-iva"></b></span><span id="vb-perc-w" style="display:none">Percepciones <b class="mono" id="vb-perc"></b></span><span style="font-size:18px">TOTAL <b class="mono" style="color:var(--success)" id="vb-total"></b></span></div>'; }
@@ -6843,14 +6846,41 @@ function vbPintarLineas() {
   if ($id('vb-perc')) { $id('vb-perc').textContent = fmt(b.PERCEPCIONES || 0); $id('vb-perc-w').style.display = b.PERCEPCIONES ? '' : 'none'; }
   if (!tb) return;
   $id('vb-nl').textContent = b.LINEAS.length + (b.LINEAS.length === 1 ? ' renglón' : ' renglones');
-  tb.innerHTML = !b.LINEAS.length ? '<tr><td colspan="9" class="tc tdim" style="padding:14px">Todavía no hay renglones: cargá el primero arriba.</td></tr>' : b.LINEAS.map(function(l) {
+  tb.innerHTML = !b.LINEAS.length ? '<tr><td colspan="10" class="tc tdim" style="padding:14px">Todavía no hay renglones: cargá el primero arriba.</td></tr>' : b.LINEAS.map(function(l) {
     var a = l.ID_ARTICULO ? vtaArt(l.ID_ARTICULO) : null;
     var falta = !Number(l.SIN_CARGO) && !(Number(l.NETO) > 0);
-    return '<tr' + (String(VB_.editBd) === String(l.ID_BD) || falta ? ' style="background:var(--warn-light)"' : '') + '><td class="mono" style="font-size:11px">' + vEsc(a ? (a.CODIGO || a.ID) : (l.TIPO === 'SERVICIO' ? 'Servicio' : '')) + '</td>' +
+    return '<tr' + (String(VB_.editBd) === String(l.ID_BD) || falta ? ' style="background:var(--warn-light)"' : '') + '>' + (vbMasOk() ? '<td><input type="checkbox" class="vb-mas-c" data-id="' + l.ID_BD + '" style="width:18px;height:18px"' + (vbMasSel()[l.ID_BD] ? ' checked' : '') + ' onchange="vbMasTilde(this)"/></td>' : '') + '<td class="mono" style="font-size:11px">' + vEsc(a ? (a.CODIGO || a.ID) : (l.TIPO === 'SERVICIO' ? 'Servicio' : '')) + '</td>' +
       '<td>' + vEsc(l.NOMBRE) + (l.DIBUJO ? ' <span class="badge" style="background:#7c3aed;color:#fff">DIBUJO' + (l.SIN_CARGO ? ' · no se cobra' : ' · se cobra') + '</span>' : '') + (l.SIN_CARGO ? ' <span class="badge b-green">SIN CARGO · ' + vEsc(l.MOTIVO_SC) + '</span>' : '') + (falta ? ' <span class="badge" style="background:#b45309;color:#fff">FALTA PRECIO · tocá ✏ y escribilo</span>' : '') + '</td>' + vbStockTd(a, l) + '<td class="mono tr">' + l.CANT + '</td><td class="mono tr">' + fmt(l.NETO) + '</td>' +
       '<td class="mono tr">' + (l.DTO ? l.DTO + '%' : '') + '</td><td class="tr">' + l.IVA + '%</td><td class="mono tr" style="font-weight:700">' + fmt(l.SUBTOTAL) + '</td>' +
       '<td style="white-space:nowrap"><button class="btn btn-xs btn-s" onclick="vbLEditar(' + l.ID_BD + ')" title="Modificar"><i class="fas fa-pen"></i></button> <button class="btn btn-xs btn-s" onclick="vbLQuitar(' + l.ID_BD + ')" title="Quitar"><i class="fas fa-times"></i></button></td></tr>';
   }).join('');
+  vbMasPie();
+}
+// 28/12/2026 (Anibal): tildar varios renglones y cambiarles el precio juntos, con un solo PIN y una sola grabación
+function vbMasOk() { return !!(VB_.bor && VB_.bor.ID_BOR && ['FACTURA', 'PRESUPUESTO'].indexOf(VB_.bor.TIPO_COMP) !== -1); }
+function vbMasSel() { var k = String((VB_.bor || {}).ID_BOR || ''); if (!VB_.mas || VB_.mas.bor !== k) VB_.mas = { bor: k, s: {} }; return VB_.mas.s; }
+function vbMasIds() { var s = vbMasSel(); return VB_.bor.LINEAS.filter(function(l) { return s[l.ID_BD]; }).map(function(l) { return l.ID_BD; }); }
+function vbMasPie() {
+  if (!$id('vb-mas')) return;
+  var n = vbMasIds().length, t = VB_.bor.LINEAS.length;
+  $id('vb-mas').style.display = t > 1 ? 'flex' : 'none';
+  $id('vb-mas-n').textContent = n ? n + (n === 1 ? ' tildado' : ' tildados') : 'Tildá los renglones';
+  $id('vb-mas-ok').disabled = !n; $id('vb-mas-sc').disabled = !n;
+  $id('vb-mas-all').checked = !!t && n === t;
+}
+function vbMasTilde(c) { var s = vbMasSel(), id = c.getAttribute('data-id'); if (c.checked) s[id] = 1; else delete s[id]; vbMasPie(); }
+function vbMasTodos(on) { var s = vbMasSel(); VB_.bor.LINEAS.forEach(function(l) { if (on) s[l.ID_BD] = 1; else delete s[l.ID_BD]; }); document.querySelectorAll('.vb-mas-c').forEach(function(c) { c.checked = on; }); vbMasPie(); }
+async function vbMasivo(sc) {
+  var ids = vbMasIds(), fin = vNum($v('vb-mas-fin'));
+  if (!ids.length) { toast('Tildá los renglones que querés cambiar', 'r2'); return; }
+  if (!sc && !(fin > 0)) { toast('Escribí el precio final con IVA', 'r2'); $id('vb-mas-fin').focus(); return; }
+  $id('vb-mas-ok').disabled = true; $id('vb-mas-sc').disabled = true;
+  try {
+    var r = await gsRun('gsVTB_LineasMasivo', VB_.bor.ID_BOR, { IDS: ids, SIN_CARGO: sc ? 1 : 0, FINAL: sc ? '' : fin, PIN: VB_.pin || '' });
+    if (r && !r.ok && r.PIDE_PIN) { VB_.pin = ''; var pin = await vbPedirPin(r); if (pin) { VB_.pin = pin; return vbMasivo(sc); } vbMasPie(); return; }
+    if (!r || !r.ok) { toast((r && r.error) || 'No se pudo cambiar', 'r2'); vbMasPie(); return; }
+    VB_.bor = r.BOR; VB_.mas = null; $id('vb-mas-fin').value = ''; vbLLimpiar(); vtaTotales(); toast(r.CAMBIADOS + (r.CAMBIADOS === 1 ? ' renglón cambiado' : ' renglones cambiados'), 'g');
+  } catch (e) { toast(e.message || e, 'r2'); vbMasPie(); }
 }
 function vbEsX() { return !!(VB_.bor && VB_.bor.TIPO_COMP === 'PRESUPUESTO'); }
 // Precio final por unidad → neto por unidad, de modo que neto + IVA (redondeados como el motor) den exactamente el final
@@ -6889,7 +6919,7 @@ function vbPedirPin(r) {
     var cerrar = function(v) { mo.remove(); res(v); };
     mo.innerHTML = '<div class="md"><div class="mh"><span class="mt"><i class="fas fa-lock"></i> Cambiar el precio</span><button class="mc" data-x="1">×</button></div><div class="mb2">' +
       (/incorrecto/i.test(r.error || '') ? '<div class="al al-r mb2">PIN incorrecto</div>' : '') +
-      '<div style="font-size:15px;margin-bottom:10px">Precio que trae: <b>' + fmt(r.REF) + '</b> neto<br>Precio nuevo: <b>' + fmt(r.NUEVO) + '</b> neto</div>' +
+      (r.MASIVO ? '<div style="font-size:15px;margin-bottom:10px">Se cambian <b>' + r.MASIVO + (r.MASIVO === 1 ? ' renglón' : ' renglones') + '</b><br>' + (r.FINAL ? 'Precio nuevo: <b>' + fmt(r.FINAL) + '</b> final con IVA cada uno' : 'Quedan <b>sin cargo</b>') + '</div>' : '<div style="font-size:15px;margin-bottom:10px">Precio que trae: <b>' + fmt(r.REF) + '</b> neto<br>Precio nuevo: <b>' + fmt(r.NUEVO) + '</b> neto</div>') +
       '<div class="fg"><label class="fl">PIN *</label><input id="vb-pin-i" class="fi" type="password" inputmode="numeric" autocomplete="off" style="max-width:180px"/></div>' +
       '<div class="tdim" style="font-size:12px">El cambio queda registrado con tu usuario, la fecha y los dos precios.</div></div>' +
       '<div class="mf"><button class="btn btn-s" data-x="1">Cancelar</button><button class="btn btn-p" id="vb-pin-ok"><i class="fas fa-unlock"></i> Cambiar el precio</button></div></div>';
@@ -7926,6 +7956,8 @@ function feBarras(cuit, cod, pv, cae, vto) {
     return '<img alt="barras" src="' + cv.toDataURL('image/png') + '" style="height:34px;width:300px;display:block;margin:3px auto 0"/><div style="font-size:8px;letter-spacing:1px">' + t + '</div>';
   } catch (e) { return ''; }
 }
+// 28/12/2026 (Anibal): el renglón que viene del remito se imprime como en el remito: la cubierta y el trabajo arriba, la marca grabada y el DOT abajo en chico
+function feNomRem(n) { var k = String(n).indexOf(' · Marca grabada '); return k === -1 ? vEsc(n) : '<div style="font-size:11px">' + vEsc(n.slice(0, k)) + '</div><div style="font-size:9.5px;line-height:1.1;color:#333">' + vEsc(n.slice(k + 3)) + '</div>'; }
 async function feImprimir(r) {
   var v = r.VENTA, fe = v.FE, an = v.ESTADO === 'ANULADA', esA = fe.LETRA === 'A', nc = /^NC/.test(v.TIPO_COMP);
   var tit = (nc ? 'NOTA DE CREDITO' : (/^ND/.test(v.TIPO_COMP) ? 'NOTA DE DEBITO' : 'FACTURA')), qr = '', fce = fe.FCE || null;
@@ -7945,14 +7977,14 @@ async function feImprimir(r) {
     var pu = i.PRECIO_U !== undefined ? i.PRECIO_U : (i.CANT ? i.NETO / i.CANT : 0), imp = i.NETO;
     if (!esA) { pu = vR2(pu * (1 + i.IVA_AL / 100)); imp = i.SUB; }
     var cdI = i.CODIGO || '', nmI = String(i.NOMBRE || ''); if (!cdI && !fe.AMBIENTE) { var mI = /^([A-Z]{2,}[A-Z0-9.\-]*\d[A-Z0-9.\-]*)\s+(.+)$/.exec(nmI); if (mI) { cdI = mI[1]; nmI = mI[2]; } } // 19/12/2026: código en su columna, como la factura
-    return '<tr><td>' + vEsc(cdI) + '</td><td>' + (fe.AMBIENTE ? vEsc(nmI) : vEsc(nmI).split(' · ').join('<br>')) + (i.DTO ? ' (desc. ' + i.DTO + '%)' : '') + vMarcaImp(i) + '</td><td class="n">' + f3(i.CANT) + ' c/u</td><td class="n">' + f2(pu) + '</td><td class="n">' + f2(imp) + '</td></tr>';
+    return '<tr><td>' + vEsc(cdI) + '</td><td>' + (fe.AMBIENTE ? feNomRem(nmI) : vEsc(nmI).split(' · ').join('<br>')) + (i.DTO ? ' (desc. ' + i.DTO + '%)' : '') + vMarcaImp(i) + '</td><td class="n">' + f3(i.CANT) + ' c/u</td><td class="n">' + f2(pu) + '</td><td class="n">' + f2(imp) + '</td></tr>';
   }).join('');
   var css = '<style>.vh{position:relative;font-family:Arial,Helvetica,sans-serif;color:#111;page-break-after:always;break-after:page}.vh:last-child{page-break-after:auto;break-after:auto}' +
     '.vb{border:1.5px solid #111;border-radius:14px;padding:8px 10px;margin-bottom:8px}.vc{display:grid;grid-template-columns:1fr 110px 1fr;gap:6px}.vm{font-family:"Courier New",monospace;font-size:9.5px;font-weight:700}' +
     '.vl{text-align:center}.vl .le{display:inline-block;border:1.5px solid #111;font-size:34px;font-weight:800;padding:0 16px;line-height:40px}.vl small{display:block;font-size:9px;border:1px solid #111;margin:0 auto;width:56px}' +
     '.vt{font-size:19px;font-weight:800}.vn{font-size:19px;font-weight:800}.vk{font-family:"Courier New",monospace;font-size:10px;color:#333}.vr{display:grid;grid-template-columns:1fr 210px;gap:8px;align-items:stretch}.vr>.vb{margin-bottom:8px}' +
     '.vr .c{font-size:13px}.vr .c span{font-family:"Courier New",monospace;font-size:10px;color:#333;display:inline-block;width:118px;text-align:right}.vi{min-height:420px;position:relative}' +
-    '.vi table{width:100%;border-collapse:collapse}.vi th{font-family:"Courier New",monospace;font-size:10px;border:0;border-bottom:1.5px solid #111;background:none;text-align:left}.vi td{border:0;font-size:12px;padding:2px 4px}.vi .n{text-align:right}' +
+    '.vi table{width:100%;border-collapse:collapse}.vi th{font-family:"Courier New",monospace;font-size:10px;border:0;border-bottom:1.5px solid #111;background:none;text-align:left}.vi td{border:0;font-size:12px;padding:2px 4px}.vi .n{text-align:right}.vich td{padding:1px 4px;line-height:1.05;font-size:11px}.vich td>div:first-child{font-size:10.5px!important}' +
     '.vw{position:absolute;left:0;right:0;top:215px;text-align:center;opacity:.13}.vw img{width:400px}.vtot{display:grid;grid-template-columns:1fr 430px;gap:10px;margin-top:6px}' +
     '.vtot table{width:100%;border-collapse:collapse}.vtot td,.vtot th{border:0;font-size:12px;padding:2px 6px}.vtot th{border-bottom:1px solid #111;background:none;text-align:right}.vtot .n{text-align:right}' +
     '.vpie{display:flex;justify-content:space-between;align-items:flex-end;margin-top:12px}.vpie svg,.vpie img{width:100px;height:100px}.vag{border:3px solid #b91c1c;color:#b91c1c;font-weight:800;text-align:center;padding:4px;margin-bottom:6px;font-size:13px}</style>';
@@ -7969,7 +8001,7 @@ async function feImprimir(r) {
       '<div><span>C.U.I.T. Nr.:</span> <b>' + vEsc(v.CUIT || '') + '</b> &nbsp; <span style="width:auto">Sit.IVA:</span> <b>' + vEsc(fe.RECEPTOR_COND || '') + '</b><span class="vk" style="float:right;width:auto;font-weight:700;text-decoration:underline">Cpbte.Asoc.: ' + vEsc(v.ORIGEN || '') + '</span></div>' +
       '<div><span>Condicion Venta:</span> ' + (v.SALDO > 0 ? 'Cuenta Corriente' : 'Contado') + ' &nbsp; <span style="width:auto">Vendedor:</span> ' + vEsc(v.CLI_VEND || 'GERENCIA') + '</div></div>' +
       '<div class="vb" style="padding:0"><div class="vk" style="text-align:center;border-bottom:1px solid #111;padding:2px">Sub-Cuenta</div></div></div>' +
-      '<div class="vb vi"><div class="vw"><img src="' + logo + '" crossorigin="anonymous"/></div><table><thead><tr><th style="width:110px">Código</th><th>Nombre del Articulo</th><th class="n" style="width:90px">Cantidad U.M</th><th class="n" style="width:90px">Prc.Unit</th><th class="n" style="width:100px">Importe</th></tr></thead><tbody>' + filas + '</tbody></table></div>' +
+      '<div class="vb vi' + (r.ITEMS.length > 13 ? ' vich' : '') + '"><div class="vw"><img src="' + logo + '" crossorigin="anonymous"/></div><table><thead><tr><th style="width:75px">Código</th><th>Nombre del Articulo</th><th class="n" style="width:80px">Cantidad U.M</th><th class="n" style="width:78px">Prc.Unit</th><th class="n" style="width:82px">Importe</th></tr></thead><tbody>' + filas + '</tbody></table></div>' +
       '<div class="vtot"><div class="vk" style="font-size:11px"><div style="text-decoration:underline">Observaciones:</div><div style="font-family:Arial;font-size:11px;color:#111">' + vEsc(v.OBS || '') + (fe.LEYENDAS || []).map(function(l) { return '<div>' + vEsc(l) + '</div>'; }).join('') + '</div><div style="text-decoration:underline;margin-top:14px">Valores Recibidos:</div></div>' +
       '<div class="vb" style="padding:4px 6px"><table><thead><tr><th></th><th>21.00%</th><th>10.50%</th><th>Total</th></tr></thead><tbody>' +
       (esA ? '<tr><td><b>Subtotal</b></td><td class="n">' + f2(n21) + '</td><td class="n">' + (n105 ? f2(n105) : '') + '</td><td class="n"><b>' + f2(n21 + n105) + '</b></td></tr><tr><td><b>I.V.A.</b></td><td class="n">' + f2(i21) + '</td><td class="n">' + (i105 ? f2(i105) : '') + '</td><td class="n"><b>' + f2(i21 + i105) + '</b></td></tr>' : '') +
