@@ -46,7 +46,7 @@ img.pv { width: 100%; border-radius: 10px; margin-top: 12px; border: 1px solid #
 // Página pública del QR del remito: solo sirve para cargar la foto del remito firmado de ESE remito, una sola vez.
 var SB = { url: 'https://igxdgivroxmbuolsdagk.supabase.co', key: 'sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G' };
 var TOK = (new URLSearchParams(location.search)).get('t') || '';
-var FOTO = '', CONPIN = false;
+var FOTO = '', CONPIN = false, INT = false;
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function rpc(fn, args) {
@@ -75,7 +75,7 @@ function armarPdf(r, foto, cuando, listo) {
   doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.text('VULCAN TREAD NEUMÁTICOS', L, y); y += 9;
   doc.setFontSize(13); doc.text('Remito ' + r.nro, L, y); y += 7;
   doc.setFont('helvetica', 'normal'); doc.setFontSize(11);
-  doc.text('Cliente: ' + r.cliente, L, y); y += 6;
+  doc.text((INT ? '' : 'Cliente: ') + r.cliente, L, y); y += 6;
   doc.text(foto ? 'Entregado y cargado con la foto firmada: ' + cuando : 'Figura como entregado con la foto firmada (consultado ' + cuando + ')', L, y); y += 8;
   doc.setDrawColor(200); doc.line(L, y, L + W, y); y += 6;
   (r.items || []).forEach(function(x) {
@@ -135,9 +135,9 @@ function pintar(r) {
   var cab = '<h1>Remito ' + esc(r.nro) + '</h1><div class="dat"><b>' + esc(r.cliente) + '</b><br>' + esc(r.n) + (r.cubs ? (r.n == 1 ? ' cubierta' : ' cubiertas') : (r.n == 1 ? ' artículo' : ' artículos')) + '</div>' + (lis ? '<div class="lst">' + lis + '</div>' : '');
   if (r.entregado) { $('caja').innerHTML = cab + '<div class="ok">✓ Este remito ya tiene la foto cargada</div><div class="dim" style="text-align:center">' + (r.foto_fecha ? 'Se cargó el ' + esc(r.foto_fecha) + '. ' : '') + 'No hace falta sacarla de nuevo.</div>' +
     (/^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(r.foto || '') ? '<div class="lb" style="margin-top:14px">Foto cargada</div><img class="pv" src="' + r.foto + '" alt="Foto cargada del remito">' : '') +
-    '<div class="aviso"><b>¿Esa foto no es la de este remito firmado?</b><br>Desde el QR no se puede cambiar. Mandale la foto buena a la oficina: la cambian en el sistema, en Ventas → Remitos → «Reemplazar foto» (con PIN).</div>' + botonCompartir(r, ''); return; }
+    '<div class="aviso"><b>¿Esa foto no es la de este remito firmado?</b><br>Desde el QR no se puede cambiar. ' + (INT ? 'Avisá a la oficina.' : 'Mandale la foto buena a la oficina: la cambian en el sistema, en Ventas → Remitos → «Reemplazar foto» (con PIN).') + '</div>' + botonCompartir(r, ''); return; }
   $('caja').innerHTML = cab +
-    '<div class="dim">Sacale una foto al remito <b>firmado por el cliente</b>, que se lea bien la firma.</div>' +
+    (INT ? '<div class="dim">Contá la mercadería. Si está bien, firmá la hoja y sacale una foto. Quedás como responsable de haberla recibido.</div><label for="quien" style="display:block;font-size:16px;font-weight:700;margin-top:12px">Tu nombre y apellido</label><input id="quien" autocomplete="name" maxlength="60" style="display:block;width:100%;font-size:20px;padding:12px;margin-top:6px;border:2px solid #9ca3af;border-radius:12px">' : '<div class="dim">Sacale una foto al remito <b>firmado por el cliente</b>, que se lea bien la firma.</div>') +
     '<input type="file" id="f" accept="image/*" capture="environment" style="display:none">' +
     '<button class="big" id="b-foto">📷 Sacar la foto</button><button class="big s" id="b-arch">Usar la cámara del celular</button><img class="pv" id="pv" style="display:none">' +
     (CONPIN ? '<div id="pin-w" style="display:none;margin-top:12px"><label for="pin" style="font-size:16px;font-weight:700">PIN para cargar la foto</label><input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" style="display:block;width:100%;font-size:26px;text-align:center;letter-spacing:8px;padding:12px;margin-top:6px;border:2px solid #9ca3af;border-radius:12px"></div>' : '') +
@@ -168,15 +168,17 @@ function pintar(r) {
     if (!FOTO) return;
     var pin = CONPIN ? $('pin').value.trim() : '';
     if (CONPIN && !pin) { $('msg').innerHTML = '<div class="err">Poné el PIN para cargar la foto.</div>'; $('pin').focus(); return; }
+    var quien = INT ? $('quien').value.trim() : '';
+    if (INT && quien.length < 3) { $('msg').innerHTML = '<div class="err">Poné tu nombre y apellido.</div>'; $('quien').focus(); return; }
     var b = this; b.disabled = true; b.textContent = 'Enviando…';
-    rpc('vt_rem_firma', { tokr: TOK, data: FOTO, pin: pin }).then(function(x) {
-      if (x && x.ok) { var ft = FOTO; $('caja').innerHTML = cab + '<div class="ok">✓ Listo, quedó cargado</div><div class="dim" style="text-align:center">El remito ' + esc(r.nro) + ' figura como entregado.</div>' + botonCompartir(r, ft); document.querySelector('.w').classList.remove('ancho'); return; }
+    (INT ? rpc('vt_rin_recibe', { tokr: TOK, data: FOTO, pin: pin, quien: quien }) : rpc('vt_rem_firma', { tokr: TOK, data: FOTO, pin: pin })).then(function(x) {
+      if (x && x.ok) { var ft = FOTO; $('caja').innerHTML = cab + '<div class="ok">✓ Listo, quedó cargado</div><div class="dim" style="text-align:center">El remito ' + esc(r.nro) + ' figura como ' + (INT ? 'recibido por ' + esc(quien) : 'entregado') + '.</div>' + botonCompartir(r, ft); document.querySelector('.w').classList.remove('ancho'); return; }
       b.disabled = false; b.textContent = '✓ Enviar'; if (x && x.pide_pin && $('pin')) { $('pin').value = ''; $('pin').focus(); } $('msg').innerHTML = '<div class="err">' + esc((x && (x.error || x.message)) || 'No se pudo enviar') + '</div>';
     }, function() { b.disabled = false; b.textContent = '✓ Enviar'; $('msg').innerHTML = '<div class="err">Sin conexión. Probá de nuevo.</div>'; });
   };
 }
 if (!TOK) pintar({ ok: false, error: 'Falta el código del remito. Escaneá el QR del remito impreso.' });
-else Promise.all([rpc('vt_rem_info', { tokr: TOK }), rpc('vt_rem_pin', { tokr: TOK })]).then(function(z) { CONPIN = z[1] !== false; pintar(z[0]); }, function() { pintar({ ok: false, error: 'Sin conexión. Probá de nuevo.' }); });
+else Promise.all([rpc('vt_rem_info', { tokr: TOK }), rpc('vt_rem_pin', { tokr: TOK })]).then(function(z) { CONPIN = z[1] !== false; if (z[0] && z[0].ok) { pintar(z[0]); return; } return rpc('vt_rin_info', { tokr: TOK }).then(function(i) { INT = !!(i && i.interno); pintar(INT ? i : z[0]); }); }, function() { pintar({ ok: false, error: 'Sin conexión. Probá de nuevo.' }); });
 </script>
 </body>
 </html>

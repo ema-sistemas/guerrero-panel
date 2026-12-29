@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "ord291221745"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "rin291221828"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -2686,7 +2686,7 @@ tfoot td{border-top:2px solid var(--border);background:#eef6ff;font-weight:700;f
         <div class="nav-item" data-page="carga-stock"><span class="nav-icon"><i class="fas fa-clipboard-list"></i></span> Cargar stock (inventario)</div>
         <div class="nav-item" data-page="stock-insumos"><span class="nav-icon"><i class="fas fa-box-open"></i></span> Stock de insumos (planta)</div>
         <div class="nav-item" data-page="stock"><span class="nav-icon"><i class="fas fa-boxes"></i></span> Control de stock</div>
-        <div class="nav-item" data-page="stock" data-acc="rem-int"><span class="nav-icon"><i class="fas fa-exchange-alt"></i></span> Remito interno (ajuste de stock)</div>
+        <div class="nav-item" data-page="stock" data-acc="rem-int"><span class="nav-icon"><i class="fas fa-exchange-alt"></i></span> Remitos internos</div>
         <div class="nav-item" data-page="bienes"><span class="nav-icon"><i class="fas fa-toolbox"></i></span> Herramientas y muebles (por lugar)</div>
       </div></div>
       <div class="sb-grp" data-g="tes"><div class="sb-gh" onclick="menuGrupo('tes')"><span class="sb-gi-ic">💰</span><span class="sb-gt">Cobranzas y tesorería</span><span class="sb-car">›</span></div><div class="sb-gl">
@@ -4126,7 +4126,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD='202612291742';
+var EMA_BUILD='202612291835';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -8189,8 +8189,9 @@ async function renderCargaCompras() {
     '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-s" onclick="lppAbrir()"><i class="fas fa-list"></i> Listas de precios de proveedores</button>' +
     '<button class="btn btn-s" onclick="ivacAbrir()"><i class="fas fa-book"></i> Libro IVA Compras</button>' +
     '<button class="btn btn-w" onclick="sivaAbrir()" title="Tickets, viáticos, cocheras: solo para el crédito fiscal, no son gasto ni deuda"><i class="fas fa-receipt"></i> Solo para IVA</button>' +
+    '<button class="btn btn-g" onclick="stRemSFNuevo()">🚚 Remito de proveedor sin factura</button>' +
     '<button class="btn btn-p" onclick="compNueva()"><i class="fas fa-plus"></i> Nueva compra</button></div></div>' +
-    '<div class="content"><div id="cmp-arca-esp"></div><div class="card"><div class="fbar" style="gap:10px;flex-wrap:wrap;align-items:flex-end">' +
+    '<div class="content"><div id="cmp-arca-esp"></div><div id="st-rem-sf"></div><div class="card"><div class="fbar" style="gap:10px;flex-wrap:wrap;align-items:flex-end">' +
     '<div><div class="tdim" style="font-size:11px;margin-bottom:3px">Desde</div><input id="cmpl-desde" type="date" class="fi" style="width:150px" value="' + F.desde + '" onchange="cmplSet(\'desde\',this.value)"></div>' +
     '<div><div class="tdim" style="font-size:11px;margin-bottom:3px">Hasta</div><input id="cmpl-hasta" type="date" class="fi" style="width:150px" value="' + F.hasta + '" onchange="cmplSet(\'hasta\',this.value)"></div>' +
     '<div style="flex:1;min-width:220px"><div class="tdim" style="font-size:11px;margin-bottom:3px">Buscar</div><input id="cmpl-q" class="fi" style="width:100%" placeholder="Proveedor o N° de comprobante" value="' + vEsc(F.q) + '" oninput="cmplSet(\'q\',this.value)"></div>' +
@@ -8203,7 +8204,7 @@ async function renderCargaCompras() {
     '<tbody id="cmpl-body"><tr><td colspan="8" class="tc tdim" style="padding:16px">Cargando…</td></tr></tbody></table></div>' +
     '<div class="fbar" id="cmpl-nav2" style="padding:6px 12px"></div></div></div>';
   await cmplCargar();
-  cmpArcaEspera();
+  cmpArcaEspera(); stRemSFCard();
 }
 async function cmplCargar() {
   try {
@@ -8558,7 +8559,7 @@ async function compNueva() {
   // Tipo recepción y botón confirmar
   '<div class="card mb4"><div class="card-body">'+
   '<input type="hidden" id="comp-tipo-recepcion" value="REMITO">'+
-  '<div class="al al-b mb3" style="font-size:12px"><b>📦 La factura no suma stock.</b> La mercadería entra con el <b>remito del proveedor</b> (botón 🚚 en el historial o en Stock). Si el proveedor no mandó remito, se genera un <b>remito interno</b> desde la factura y lo aprueba un administrador.</div>'+
+  '<div class="al al-b mb3" style="font-size:12px"><b>📦 La factura no suma stock.</b> La mercadería entra con el <b>remito del proveedor</b> (botón 🚚 en Compras). Si el proveedor no mandó remito, se genera un <b>remito interno</b> desde la factura y lo aprueba un administrador.</div>'+
   '<button id="comp-btn-ok" class="btn btn-p btn-xl" style="width:100%;justify-content:center" onclick="confirmarCompra()">'+
   '<i class="fas fa-check-circle"></i> Confirmar Compra</button>'+
   '</div></div>'+
@@ -12502,8 +12503,8 @@ async function renderStock() {
   window._stArticulos = articulos;
   window._stRemitos   = remitos;
   window._stMovs      = movs;
-  // Menú › Stock › Remito interno: abre la ventana apenas está cargada la lista de artículos
-  if (window._stAccion === 'rem-int') { window._stAccion = ''; setTimeout(stNuevoRemito, 0); }
+  // Menú › Stock › Remitos internos: la pantalla muestra solo eso (29/12/2026, Anibal)
+  var soloRI = window._stAccion === 'rem-int'; window._stAccion = '';
   var mm = {}; marcas.forEach(function(m){ mm[m.ID_MARCA]=m.MARCA; });
   var med = {}; medidas.forEach(function(m){ med[m.ID_MEDIDA]=m.MEDIDA; });
 
@@ -12514,41 +12515,27 @@ async function renderStock() {
   var sinStock = articulos.filter(function(a){ return !(a.STOCK||0); }).length;
 
   el.innerHTML =
-  '<div class="page-hdr"><div><div class="page-title"><i class="fas fa-boxes" style="color:var(--accent)"></i> Control de Stock</div>'+
-  '<div class="page-sub">INVENTARIO · REMITOS · MOVIMIENTOS</div></div></div>'+
+  '<div class="page-hdr"><div><div class="page-title"><i class="fas fa-boxes" style="color:var(--accent)"></i> '+(soloRI?'Remitos internos':'Control de Stock')+'</div>'+
+  '<div class="page-sub">'+(soloRI?'PASAR MERCADERÍA DE UN DEPÓSITO A OTRO':'STOCK · REMITOS INTERNOS · MOVIMIENTOS')+'</div></div></div>'+
   '<div class="content">'+
-  '<div id="st-rem-aprob"></div><div id="st-rem-sf"></div>'+
+  '<div id="st-rem-aprob"></div>'+
 
   // Tabs
-  '<div class="tabs mb4">'+
+  '<div class="tabs mb4"'+(soloRI?' style="display:none"':'')+'>'+
   '<div class="tab active" onclick="stTab(this,\'inventario\')">📦 Stock</div>'+
-  '<div class="tab" onclick="stTab(this,\'remitos\')">Remitos</div>'+
+  '<div class="tab" onclick="stTab(this,\'remitos\')">Remitos internos</div>'+
   '<div class="tab" onclick="stTab(this,\'movimientos\')">Movimientos</div>'+
   '</div>'+
 
   // Panel stock general (insumos de planta y cubiertas/artículos)
-  '<div id="st-panel-inventario"><div id="st-gen"><div class="card"><div class="card-body tdim"><i class="fas fa-sync-alt fa-spin"></i> Calculando el stock…</div></div></div></div>'+
+  '<div id="st-panel-inventario"'+(soloRI?' class="hidden"':'')+'><div id="st-gen"><div class="card"><div class="card-body tdim"><i class="fas fa-sync-alt fa-spin"></i> Calculando el stock…</div></div></div></div>'+
 
   // Panel remitos
-  '<div id="st-panel-remitos" class="hidden">'+
-
-  // Ventas pendientes de entrega
-  '<div class="card mb4"><div class="card-hd"><span class="card-title"><i class="fas fa-shopping-cart" style="color:var(--warn)"></i> Ventas Pendientes de Entrega</span>'+
-  '<span class="badge b-warn" id="st-vta-pend-cnt">...</span></div>'+
-  '<div class="tw"><table><thead><tr>'+
-  '<th>Fecha</th><th>N° Comp.</th><th>Cliente</th><th class="tr">Total</th><th>Estado</th><th></th>'+
-  '</tr></thead><tbody id="st-vta-pend-body"><tr><td colspan="6" class="tc tdim" style="padding:12px"><i class="fas fa-sync-alt fa-spin"></i> Cargando...</td></tr></tbody></table></div></div>'+
-
-  // Compras pendientes de recepción
-  '<div class="card mb4"><div class="card-hd"><span class="card-title"><i class="fas fa-cart-plus" style="color:var(--accent)"></i> Compras Pendientes de Recepción</span>'+
-  '<span class="badge b-red" id="st-comp-pend-cnt">...</span></div>'+
-  '<div class="tw"><table><thead><tr>'+
-  '<th>Fecha</th><th>N° Factura</th><th>Proveedor</th><th class="tr">Total</th><th>Estado</th><th></th>'+
-  '</tr></thead><tbody id="st-comp-pend-body"><tr><td colspan="6" class="tc tdim" style="padding:12px"><i class="fas fa-sync-alt fa-spin"></i> Cargando...</td></tr></tbody></table></div></div>'+
+  '<div id="st-panel-remitos"'+(soloRI?'':' class="hidden"')+'>'+
 
   // Remitos generados
-  '<div class="card"><div class="card-hd"><span class="card-title">Remitos Generados</span>'+
-  '<button class="btn btn-sm btn-g" onclick="stRemSFNuevo()">🚚 Remito de proveedor sin factura</button> <button class="btn btn-sm btn-p" onclick="stNuevoRemito()"><i class="fas fa-plus"></i> Remito interno (a aprobar)</button></div>'+
+  '<div class="card"><div class="card-hd"><span class="card-title">Remitos internos</span>'+
+  '<button class="btn btn-p" onclick="stNuevoRemito()"><i class="fas fa-plus"></i> Nuevo remito interno</button></div>'+
   buildFiltroFechas('strem','stRefreshRemitos()')+
   '<div class="fbar" style="gap:8px">'+
   '<select id="strem-filtro-tipo" class="fs" style="max-width:180px" onchange="stRefreshRemitos()">'+
@@ -12556,11 +12543,11 @@ async function renderStock() {
   '<option value="ENTRADA">Solo Entradas</option>'+
   '<option value="SALIDA">Solo Salidas</option>'+
   '</select>'+
-  '<select id="strem-filtro-ori" class="fs" style="max-width:190px" onchange="stRefreshRemitos()"><option value="">Todos los orígenes</option><option value="INTERNO">Remito interno</option><option value="TRASPASO">Traspaso entre sucursales</option><option value="COMPRA">Compra</option><option value="VENTA">Venta</option></select>'+
+  '<select id="strem-filtro-ori" class="fs" style="max-width:190px" onchange="stRefreshRemitos()"><option value="INT">Remitos internos</option><option value="COMPRA">Compra</option><option value="VENTA">Venta</option><option value="">Todos los remitos</option></select>'+
   '<select id="strem-filtro-est" class="fs" style="max-width:190px" onchange="stRefreshRemitos()"><option value="">Todos los estados</option><option value="PENDIENTE_APROBACION">Esperando aprobación</option><option value="CONFIRMADO">Confirmados</option><option value="ANULADO">Anulados</option><option value="RECHAZADO">Rechazados</option></select>'+
   '</div>'+
   '<div class="tw"><table><thead><tr>'+
-  '<th>Fecha</th><th>N° Remito</th><th>Tipo</th><th>Origen</th><th>Comprobante / motivo</th><th>Estado</th><th>Acciones</th>'+
+  '<th>Fecha</th><th>N° Remito</th><th>Tipo</th><th>De → a</th><th>Motivo</th><th>Estado</th><th>Hoja firmada</th><th>Acciones</th>'+
   '</tr></thead><tbody id="st-rem-body"></tbody></table></div></div>'+
   '</div>'+
 
@@ -12580,7 +12567,7 @@ async function renderStock() {
 
   '</div>';
 
-  setTimeout(function(){ stRefreshRemitos(); stRefreshMovs(); stRefreshPendientes(); stRemAprobarCard(); stRemSFCard(); stGenCargar(); }, 50);
+  setTimeout(function(){ stRefreshRemitos(); stRefreshMovs(); stRemAprobarCard(); stGenCargar(); }, 50);
 }
 
 // ── Stock general ──
@@ -12643,10 +12630,19 @@ function stgEstado(x) {
   if (x.MINIMO > 0 && st <= x.MINIMO) return 'MIN';
   return 'OK';
 }
+// Cubiertas nuevas, recapadas y usadas por separado (29/12/2026, Anibal)
+function stgGrupo(x) {
+  var r = String(x.RUBRO || '').toUpperCase(), n = String(x.NOMBRE || '').toUpperCase(); if (stgEsIns(x)) return x.RUBRO;
+  if (/^(AUTO|CAMIONETA|CAMION|AGRICOLA|INDUSTRIAL|MOTO|VIAL|OTR)$/.test(r) || r === 'RECAPADOS') {
+    var t = r === 'RECAPADOS' || /RECAPADA|RETACADA/.test(n) ? 'RECAPADAS' : (/USADA|RECAPAR|SACAR BANDA|VULCANIZAR/.test(n) ? 'USADAS' : 'NUEVAS');
+    return 'CUBIERTAS ' + t + (r === 'RECAPADOS' ? '' : ' · ' + r);
+  }
+  return x.RUBRO;
+}
 function stgFiltrar() {
   var q = STG_.q.toUpperCase().trim(), ws = q.split(/\s+/).filter(function(w) { return w; });
   return stgLista().filter(function(x) {
-    if (STG_.rubro && x.RUBRO !== STG_.rubro) return false;
+    if (STG_.rubro && stgGrupo(x) !== STG_.rubro) return false;
     var e = stgEstado(x);
     if (STG_.est === 'MOV' && stgEsIns(x) && !x.MOVIO && !x.POR_RECIBIR && !x.EN_APROBACION && !(x.MINIMO > 0)) return false;
     if (STG_.est === 'CON' && !(stgSt(x) > 0)) return false;
@@ -12672,7 +12668,7 @@ function stGenPintar() {
     k('Compras sin recibir', d.COMPRAS_PENDIENTES, d.REMITOS_A_APROBAR ? d.REMITOS_A_APROBAR + ' remito' + (d.REMITOS_A_APROBAR === 1 ? '' : 's') + ' interno' + (d.REMITOS_A_APROBAR === 1 ? '' : 's') + ' a aprobar' : 'sin remitos internos a aprobar', 'var(--warn)', "STG_.est='REC';stgVistaElegir('TODO')") +
     '</div>';
   h += '<div class="al mb3" style="font-size:12px">El stock sube <b>solo con remito</b>: del proveedor, o interno aprobado por un administrador. <b>Por recibir</b> = está en una factura de compra pero todavía no llegó el remito. <b>En aprobación</b> = hay un remito interno esperando que lo apruebe un administrador. Hay <b>tres depósitos</b>: Planta Vulcan, Güemes y Salta. Los insumos de recapado están solo en la planta; las cubiertas y artículos de venta, en cualquiera. Cada venta descuenta del depósito donde se hace, y para pasar mercadería de uno a otro se hace un <b>traspaso</b> (remito interno que aprueba un administrador).</div>';
-  var lista = stgLista(), rubros = []; lista.forEach(function(x) { if (x.RUBRO && rubros.indexOf(x.RUBRO) === -1) rubros.push(x.RUBRO); }); rubros.sort();
+  var lista = stgLista(), rubros = []; lista.forEach(function(x) { var gX = stgGrupo(x); if (gX && rubros.indexOf(gX) === -1) rubros.push(gX); }); rubros.sort();
   var chip = function(v, t) { return '<button class="btn btn-sm ' + (STG_.est === v ? 'btn-p' : 'btn-s') + '" onclick="STG_.est=\'' + v + '\';STG_.lim=600;stGenPintar()">' + t + '</button>'; };
   var bt = function(on, f, t) { return '<button class="btn btn-sm ' + (on ? 'btn-p' : 'btn-s') + '" onclick="' + f + '">' + t + '</button>'; }, fijo = d.MI_SUC && d.MI_SUC !== 'TODAS';
   var fila = function(t, b) { return '<div class="fbar" style="gap:6px;flex-wrap:wrap;align-items:center"><b style="font-size:12px;min-width:74px">' + t + '</b>' + b + '</div>'; };
@@ -12694,7 +12690,7 @@ function stGenPintar() {
 function stgTabla() {
   var box = $id('stg-tabla'); if (!box) return;
   // 29/12/2026 (Anibal): por grupo y, dentro del grupo, alfabético. El botón Imprimir de la grilla saca lo que se ve
-  var gSt = function(x) { return (STG_.vista === 'TODO' ? (stgEsIns(x) ? 'Insumos de planta · ' : 'Artículos de venta · ') : '') + (x.RUBRO || 'SIN CLASIFICAR'); }, gAct = null;
+  var gSt = function(x) { return (STG_.vista === 'TODO' ? (stgEsIns(x) ? 'Insumos de planta · ' : 'Artículos de venta · ') : '') + (stgGrupo(x) || 'SIN CLASIFICAR'); }, gAct = null;
   var l = stgFiltrar().sort(function(a, b) { return gSt(a).localeCompare(gSt(b), 'es') || String(a.NOMBRE || '').localeCompare(String(b.NOMBRE || ''), 'es', { numeric: true }); }), soloIns = STG_.vista === 'INS', n = Math.min(l.length, STG_.lim);
   var tv = l.reduce(function(s, x) { return s + stgVal(x); }, 0), colSuc = !soloIns && !STG_.suc, sucs = colSuc ? stgSucs() : [];
   var tt = $id('stg-tit'); if (tt) tt.textContent = stgDepTxt(STG_.suc);
@@ -12707,7 +12703,7 @@ function stgTabla() {
     var col = e === 'SIN' ? 'tred' : (e === 'MIN' ? 'twarn' : 'tgreen');
     if (gSt(x) !== gAct) { gAct = gSt(x); h += '<tr><td colspan="' + ((soloIns ? 10 : 12) + sucs.length) + '" style="background:#e5e7eb;color:#111;font-weight:700">' + stgE(gAct) + '</td></tr>'; }
     h += '<tr><td><b>' + stgE(x.NOMBRE) + '</b><div class="tdim mono" style="font-size:10px">' + stgE(ins ? x.ID : (x.CODIGO || ('#' + x.ID))) + (x.MARCA ? ' · ' + stgE(x.MARCA) : '') + '</div></td>' +
-      '<td style="font-size:11px">' + stgE(x.RUBRO) + (STG_.vista === 'TODO' ? '<div class="tdim" style="font-size:10px">' + (ins ? 'Insumo de planta' : 'Artículo de venta') + '</div>' : '') + '</td>' +
+      '<td style="font-size:11px">' + stgE(stgGrupo(x)) + (STG_.vista === 'TODO' ? '<div class="tdim" style="font-size:10px">' + (ins ? 'Insumo de planta' : 'Artículo de venta') + '</div>' : '') + '</td>' +
       '<td class="mono tr ' + col + '" style="font-weight:700;white-space:nowrap">' + stgN(stgSt(x)) + u + (ins ? insPiezasTxt(STG_.pres, x.ID, stgSt(x)) : '') + '</td>' +
       sucs.map(function(s) { var v = stgStD(x, s.CODIGO); return '<td class="mono tr' + (v < 0 ? ' tred' : v ? '' : ' tdim') + '">' + (v ? stgN(v) : '—') + '</td>'; }).join('') +
       (soloIns ? '' : ins ? '<td class="mono tr tdim">—</td><td class="mono tr" style="font-weight:700">' + stgN(Math.max(0, stgSt(x))) + '</td>' : '<td class="mono tr"' + (x.RES_OT ? ' style="color:#b45309;font-weight:700" title="Reservado para órdenes de taller: ' + stgE(x.RES_OT) + '"' : '') + '>' + (x.RESERVADO ? stgN(x.RESERVADO) : '—') + (x.RES_OT ? '<div style="font-size:10px;font-weight:400">' + stgE(x.RES_OT) + '</div>' : '') + '</td><td class="mono tr" style="font-weight:700">' + stgN(Math.max(0, stgSt(x) - x.RESERVADO)) + '</td>') +
@@ -12728,7 +12724,7 @@ function stgTabla() {
 // (bandas, tacos, cojín: kilos ÷ kilos por pieza), igual que la planilla que cuenta la planta.
 function stgRepFilas() {
   var todo = STG_.vista === 'TODO', l = stgFiltrar(), sucs = (STG_.vista !== 'INS' && !STG_.suc) ? stgSucs() : [];
-  var gr = function(x) { return (todo ? (stgEsIns(x) ? 'Insumos de planta · ' : 'Artículos de venta · ') : '') + (x.RUBRO || 'SIN RUBRO'); };
+  var gr = function(x) { return (todo ? (stgEsIns(x) ? 'Insumos de planta · ' : 'Artículos de venta · ') : '') + (stgGrupo(x) || 'SIN RUBRO'); };
   l.sort(function(a, b) { return gr(a).localeCompare(gr(b), 'es') || String(a.NOMBRE || '').localeCompare(String(b.NOMBRE || ''), 'es', { numeric: true }); });
   var filas = l.map(function(x) {
     var ins = stgEsIns(x), st = stgSt(x), p = ins && STG_.pres ? STG_.pres[String(x.ID)] : 0;
@@ -12745,25 +12741,25 @@ function stgReporte() {
   var R = stgRepFilas(), ins = R.ins, n2 = function(v) { return v === null || v === undefined ? '' : stgN(v); };
   if (!R.filas.length) { toast('No hay nada con ese filtro', 'r2'); return; }
   var ahora = new Date(), hoy = fmtD(ahora) + ' ' + ahora.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
-  var ncol = 3 + (ins ? 1 : 0) + R.sucs.length + 2;
+  var ncol = 3 + (ins ? 1 : 0) + R.sucs.length;
   var h = pcEncImp(R.tit, hoy, R.filas.length + ' renglones · ' + R.filtro);
-  if (R.deps.length > 1) h += '<table class="det" style="margin-bottom:10px"><thead><tr><th>Depósito</th><th class="n">Renglones con stock</th><th class="n">Insumos de planta</th><th class="n">Artículos de venta</th><th class="n">Valor</th></tr></thead><tbody>' + R.deps.map(function(p) { return '<tr><td>' + stgE(p.NOM) + '</td><td class="n">' + p.N + '</td><td class="n">' + stgP(p.VI) + '</td><td class="n">' + stgP(p.VA) + '</td><td class="n"><b>' + stgP(p.VI + p.VA) + '</b></td></tr>'; }).join('') + '</tbody></table>';
+  if (R.deps.length > 1) h += '<table class="det" style="margin-bottom:10px"><thead><tr><th>Depósito</th><th class="n">Renglones con stock</th></tr></thead><tbody>' + R.deps.map(function(p) { return '<tr><td>' + stgE(p.NOM) + '</td><td class="n">' + p.N + '</td></tr>'; }).join('') + '</tbody></table>';
   h += '<table class="det"><thead><tr><th style="width:' + (R.sucs.length ? 15 : 17) + '%">Código</th><th>' + (STG_.vista === 'INS' ? 'Insumo' : 'Artículo') + '</th><th class="n" style="width:8%">Stock</th>' + (ins ? '<th class="n" style="width:11%">Piezas</th>' : '') +
     R.sucs.map(function(s) { return '<th class="n" style="width:8%">' + stgE(stgSucNom(s.CODIGO)) + '</th>'; }).join('') +
-    '<th class="n" style="width:10%">Costo u.</th><th class="n" style="width:11%">Valor</th></tr></thead><tbody>';
-  var rub = null, subV = 0, subN = 0, totV = 0;
-  var cierre = function() { if (rub !== null) h += '<tr class="tot"><td colspan="' + (ncol - 1) + '"><b>Subtotal ' + stgE(rub) + '</b> · ' + subN + ' renglones</td><td class="n"><b>' + stgP(subV) + '</b></td></tr>'; };
+    '</tr></thead><tbody>';
+  var rub = null, subN = 0;
+  var cierre = function() { if (rub !== null) h += '<tr class="tot"><td colspan="' + ncol + '"><b>' + stgE(rub) + '</b> · ' + subN + (subN === 1 ? ' renglón' : ' renglones') + '</td></tr>'; };
   R.filas.forEach(function(f) {
-    if (f.RUBRO !== rub) { cierre(); rub = f.RUBRO; subV = 0; subN = 0; h += '<tr><td colspan="' + ncol + '" style="background:#e5e7eb;font-weight:700">' + stgE(rub) + '</td></tr>'; }
-    subV += f.VALOR || 0; subN++; totV += f.VALOR || 0;
+    if (f.RUBRO !== rub) { cierre(); rub = f.RUBRO; subN = 0; h += '<tr><td colspan="' + ncol + '" style="background:#e5e7eb;font-weight:700">' + stgE(rub) + '</td></tr>'; }
+    subN++;
     h += '<tr><td style="font-family:monospace;font-size:8px;white-space:nowrap;letter-spacing:-.2px">' + stgE(f.COD) + '</td><td>' + stgE(f.NOM) + '</td><td class="n"' + (f.ST < 0 ? ' style="color:#b91c1c"' : '') + '><b>' + stgN(f.ST) + '</b> ' + stgE(f.UNI) + '</td>' +
       (ins ? '<td class="n">' + (f.PZ !== null ? '<b>' + n2(f.PZ) + '</b> <span style="color:#555">de ' + n2(f.KGPZ) + ' kg</span>' : '') + '</td>' : '') +
       f.SUCS.map(function(v) { return '<td class="n">' + (v ? stgN(v) : '—') + '</td>'; }).join('') +
-      (f.COK ? '<td class="n">' + stgP(f.COSTO) + '</td><td class="n">' + (f.VALOR ? stgP(f.VALOR) : '—') + '</td>' : '<td class="n" colspan="2" style="font-size:9px;color:#777">sin costo controlado</td>') + '</tr>';
+      '</tr>';
   });
   cierre();
-  h += '<tr class="tot"><td colspan="' + (ncol - 1) + '"><b>TOTAL VALORIZADO</b> · ' + R.filas.length + ' renglones</td><td class="n"><b>' + stgP(totV) + '</b></td></tr></tbody></table>' +
-    '<div class="nota">Stock del sistema al ' + hoy + '. ' + (ins ? 'Piezas = kilos ÷ kilos por pieza (bandas, tacos, cojín, calandrado). ' : '') + 'Costo de cada renglón: lista de proveedor vigente, factura de compra o, si no hubo compra, costo inicial de inventario (pasá el mouse sobre el costo en la pantalla para ver de dónde sale)' + (R.filas.filter(function(f) { return !f.COK; }).length ? '; ' + R.filas.filter(function(f) { return !f.COK; }).length + ' renglones sin costo controlado no se valorizan' : '') + '.</div>' +
+  h += '<tr class="tot"><td colspan="' + ncol + '"><b>TOTAL</b> · ' + R.filas.length + (R.filas.length === 1 ? ' renglón' : ' renglones') + '</td></tr></tbody></table>' +
+    '<div class="nota">Stock del sistema al ' + hoy + '. ' + (ins ? 'Piezas = kilos ÷ kilos por pieza (bandas, tacos, cojín, calandrado). ' : '') + '</div>' +
     '<div class="firmas"><div>Contó</div><div>Controló</div></div>';
   pcImprimir('Stock ' + (STG_.suc ? stgSucNom(STG_.suc) : 'todos los depositos') + ' ' + fechaISO(ahora), h, R.sucs.length > 0);
 }
@@ -12772,7 +12768,7 @@ var STG_GRP = { 'VALVULAS Y CAMARAS': 2, 'BANDAS Y TACOS': 2, 'GOMAS Y COJINES':
 var STG_GRPN = { 1: 'Para vender', 2: 'Materia prima para recapar', 3: 'Uso de la fábrica' };
 var STG_QUEVA = 'va solo lo que se vende y en su ficha dice «Va a stock valorizado: SÍ» (cubiertas, cámaras, parches, repuestos y demás artículos de venta). No van la materia prima para recapar, lo que usa la fábrica ni los artículos marcados NO. Se valoriza stock × costo sin IVA.';
 function stgCtFilas(suc) {
-  var L = [], pon = function(x, g) { var st = stgStD(x, suc), va = stgValD(x, suc); if (!(st > 0)) return; L.push({ G: g, RUBRO: String(x.RUBRO || 'SIN RUBRO'), COD: String(x.CODIGO || x.ID), NOM: String(x.NOMBRE || ''), ST: st, UNI: String(x.UNIDAD || 'u'), COK: stgCok(x), COSTO: stgCok(x) ? x.COSTO : 0, VALOR: va, FTE: String(x.COSTO_FUENTE || ''), EST: String(x.COSTO_EST || ''), RES: stgCok(x) && !x.COSTO_EST }); };
+  var L = [], pon = function(x, g) { var st = stgStD(x, suc), va = stgValD(x, suc); if (!(st > 0)) return; L.push({ G: g, RUBRO: String(stgGrupo(x) || 'SIN RUBRO'), COD: String(x.CODIGO || x.ID), NOM: String(x.NOMBRE || ''), ST: st, UNI: String(x.UNIDAD || 'u'), COK: stgCok(x), COSTO: stgCok(x) ? x.COSTO : 0, VALOR: va, FTE: String(x.COSTO_FUENTE || ''), EST: String(x.COSTO_EST || ''), RES: stgCok(x) && !x.COSTO_EST }); };
   stgLista(); // Manda el dato de la ficha: «Va a stock valorizado: SÍ / NO»
   STG_.d.ARTICULOS.forEach(function(x) { pon(x, x.VALORIZA === 'NO' ? 3 : 1); });
   STG_.d.INSUMOS.forEach(function(x) { pon(x, x.VALORIZA === 'SI' ? 1 : (STG_GRP[String(x.RUBRO || '').toUpperCase()] || 3)); });
@@ -12877,7 +12873,6 @@ function stTab(el, panel) {
     var d=$id('st-panel-'+p);
     if(d) d.className=(p===panel?'':'hidden');
   });
-  if(panel==='remitos') stRefreshPendientes();
 }
 
 function stFiltrarInv() {
@@ -12897,7 +12892,7 @@ function stFiltrarInv() {
 
 // 11/12/2026: remitos con el formato estándar — filtros arriba y acciones en cada renglón (Ver y Anular, que vuelve atrás el stock)
 var ST_REM_EST_ = { CONFIRMADO: ['b-green', 'Confirmado'], PENDIENTE_APROBACION: ['b-yellow', 'Esperando aprobación'], ANULADO: ['b-red', 'Anulado'], RECHAZADO: ['b-red', 'Rechazado'], EMITIDO: ['b-blue', 'Emitido'], ENTREGADO: ['b-green', 'Entregado'] };
-var ST_REM_ORI_ = { INTERNO: 'Remito interno', TRASPASO: 'Traspaso', COMPRA: 'Compra', VENTA: 'Venta' };
+var ST_REM_ORI_ = { INTERNO: 'Ajuste', TRASPASO: 'Traslado', COMPRA: 'Compra', VENTA: 'Venta' };
 async function stRefreshRemitos() {
   var tbody = $id('st-rem-body');
   if (!tbody) return;
@@ -12908,23 +12903,26 @@ async function stRefreshRemitos() {
   var q = (($id('flt-buscar-strem')||{}).value||'').toLowerCase().trim();
   var fil = fechaFiltrar(remitos,'FECHA',desde,hasta);
   if (tipo) fil = fil.filter(function(r){ return r.TIPO===tipo; });
-  if (ori) fil = fil.filter(function(r){ return String(r.TIPO_COMP||'')===ori; });
+  if (ori) fil = fil.filter(function(r){ var tO = String(r.TIPO_COMP||''); return ori === 'INT' ? tO === 'INTERNO' || tO === 'TRASPASO' : tO === ori; });
   if (est) fil = fil.filter(function(r){ return String(r.ESTADO||'')===est; });
   if (q) fil = fil.filter(function(r){ return [r.NRO_REMITO, r.ID_REMITO, r.ID_COMPROBANTE, r.OBSERVACION, r.CLIENTE, r.SUCURSAL, r.SUC_DESTINO].join(' ').toLowerCase().indexOf(q) !== -1; });
   fil = fil.sort(function(a,b){ return (b.FECHA||0)-(a.FECHA||0); });
-  if (!fil.length) { tbody.innerHTML='<tr><td colspan="7" class="tc tdim" style="padding:16px">No hay remitos con esos filtros.</td></tr>'; return; }
+  if (!fil.length) { tbody.innerHTML='<tr><td colspan="8" class="tc tdim" style="padding:16px">No hay remitos con esos filtros.</td></tr>'; return; }
   tbody.innerHTML = fil.map(function(r){
     var e = ST_REM_EST_[r.ESTADO] || ['b-gray', r.ESTADO || 'OK'], tc = String(r.TIPO_COMP||''), an = r.ESTADO === 'ANULADO' || r.ESTADO === 'RECHAZADO';
     var anulable = (tc === 'INTERNO' || tc === 'TRASPASO') && (r.ESTADO === 'CONFIRMADO' || r.ESTADO === 'PENDIENTE_APROBACION');
-    var oriTxt = (ST_REM_ORI_[tc] || tc || '—') + (tc === 'TRASPASO' && r.SUC_DESTINO ? '<div class="tdim" style="font-size:10px">' + vEsc((r.SUCURSAL||'') + ' → ' + r.SUC_DESTINO) + '</div>' : (r.SUCURSAL ? '<div class="tdim" style="font-size:10px">' + vEsc(r.SUCURSAL) + '</div>' : ''));
+    var esInt = tc === 'INTERNO' || tc === 'TRASPASO', oriTxt = vEsc(stgSucNom(r.SUCURSAL || 'PLANTA')) + (r.SUC_DESTINO ? ' → ' + vEsc(stgSucNom(r.SUC_DESTINO)) : '');
+    var tipTxt = tc === 'TRASPASO' || (tc === 'INTERNO' && r.SUC_DESTINO) ? 'Traslado' : (tc === 'INTERNO' ? (r.TIPO === 'ENTRADA' ? 'Ajuste: entra' : 'Ajuste: sale') : (ST_REM_ORI_[tc] || r.TIPO));
     return '<tr'+(an?' style="opacity:.55"':'')+'>'+
       '<td class="mono" style="font-size:12px">'+fmtD(r.FECHA)+'</td>'+
       '<td class="mono" style="font-size:11px"><b>'+vEsc(r.NRO_REMITO||r.ID_REMITO)+'</b></td>'+
-      '<td><span class="badge '+(r.TIPO==='ENTRADA'?'b-green':'b-red')+'" style="font-size:9px">'+vEsc(r.TIPO)+'</span></td>'+
+      '<td><span class="badge '+(r.TIPO==='ENTRADA'?'b-green':'b-red')+'" style="font-size:9px">'+vEsc(tipTxt)+'</span></td>'+
       '<td style="font-size:12px">'+oriTxt+'</td>'+
       '<td style="font-size:11px">'+vEsc(r.ID_COMPROBANTE || String(r.OBSERVACION||'').slice(0,80) || '—')+(r.MOTIVO_RECHAZO&&an?'<div class="tdim" style="font-size:10px">'+vEsc(String(r.MOTIVO_RECHAZO).slice(0,80))+'</div>':'')+'</td>'+
       '<td><span class="badge '+e[0]+'" style="font-size:9px">'+vEsc(e[1])+'</span></td>'+
+      '<td style="font-size:12px">'+(!esInt||an?'—':(r.FOTO_FIRMA?'<a href="#" onclick="riFotoVer('+Number(r.ID_REMITO)+');return false">✅ '+vEsc(String(r.RECIBE||'').split(' (')[0]||'Cargada')+'</a>':(r.ESTADO==='CONFIRMADO'?'<span class="badge b-yellow" style="font-size:9px">Falta</span>':'—')))+'</td>'+
       '<td style="white-space:nowrap"><button class="btn btn-xs btn-info" title="Ver el remito" onclick="stVerRemito(\''+r.ID_REMITO+'\')"><i class="fas fa-eye"></i></button>'+
+      (esInt && r.ESTADO === 'CONFIRMADO' ? ' <button class="btn btn-xs btn-s" title="Imprimir con QR" onclick="riImprimir('+Number(r.ID_REMITO)+')"><i class="fas fa-print"></i> Imprimir</button>' + (r.FOTO_FIRMA ? '' : ' <button class="btn btn-xs btn-s" title="Cargar la hoja firmada" onclick="riFoto('+Number(r.ID_REMITO)+')"><i class="fas fa-camera"></i></button>') : '')+
       (anulable ? ' <button class="btn btn-xs btn-d" title="Anular (vuelve atrás el stock)" onclick="stRemAnular(\''+r.ID_REMITO+'\',\''+vEsc(r.NRO_REMITO||r.ID_REMITO)+'\')"><i class="fas fa-ban"></i></button>' : '')+
       '</td></tr>';
   }).join('');
@@ -13008,87 +13006,72 @@ async function stGuardarMinimo(idArt) {
 // 07/12/2026: stock de un artículo en una sucursal (lo calcula el motor en Control de stock)
 function remStSuc(id, suc) {
   var x = (STG_.d && STG_.d.ARTICULOS || []).filter(function(y){ return String(y.ID)===String(id); })[0];
+  if (x && x.INS_PL && suc === 'PLANTA') return x.INS_PL_ST || 0;
   if (x && x.STOCK_SUC) return x.STOCK_SUC[suc] || 0;
   var a = (window._stArticulos||[]).filter(function(y){ return String(y.ID_ARTICULO)===String(id); })[0];
   return suc==='PLANTA' && a ? (a.STOCK||0) : 0;
 }
-function remArtOpts(suc) {
-  return '<option value="">— Seleccionar —</option>'+(window._stArticulos||[]).filter(function(a){ return a.TIPO_ARTICULO!=='SERVICIO'; })
-    .map(function(a){ var st=remStSuc(a.ID_ARTICULO, suc); return '<option value="'+a.ID_ARTICULO+'" data-nom="'+encodeURIComponent(a.NOMBRE_ARTICULO||'')+'" data-stock="'+st+'">'+a.NOMBRE_ARTICULO+' [stock en '+stgSucNom(suc).replace('SUCURSAL ','')+': '+st+']</option>'; }).join('');
+function remArtOpts(suc, conStock) {
+  var l = (window._stArticulos||[]).filter(function(a){ return a.TIPO_ARTICULO!=='SERVICIO'; }).map(function(a){ return { a: a, st: remStSuc(a.ID_ARTICULO, suc) }; });
+  if (conStock) l = l.filter(function(x){ return x.st > 0; });
+  l.sort(function(p, q){ return String(p.a.NOMBRE_ARTICULO).localeCompare(String(q.a.NOMBRE_ARTICULO), 'es', { numeric: true }); });
+  return '<option value="">— '+(l.length ? 'Elegí el artículo' : 'No hay nada con stock en '+stgSucNom(suc))+' —</option>'+l.map(function(x){ return '<option value="'+x.a.ID_ARTICULO+'" data-nom="'+encodeURIComponent(x.a.NOMBRE_ARTICULO||'')+'" data-stock="'+x.st+'">'+vEsc(x.a.NOMBRE_ARTICULO)+' · hay '+stgN(x.st)+'</option>'; }).join('');
 }
+// 29/12/2026 (Anibal): una sola ventana, sencilla. Lo común es pasar mercadería de un depósito a otro; el ajuste queda como segunda opción
 async function stNuevoRemito() {
-  if (!STG_.d || !STG_.d.ARTICULOS) { try { var g = await gsRun('gsST_General'); if (g && g.ok) STG_.d = g; } catch (eG) {} }
-  var mia = SES.suc && SES.suc!=='TODAS' ? SES.suc : '', suc0 = mia || 'PLANTA';
-  var sucOpts = stgSucs().filter(function(s){ return !mia || s.CODIGO===mia; }).map(function(s){ return '<option value="'+s.CODIGO+'"'+(s.CODIGO===suc0?' selected':'')+'>'+stgE(s.NOMBRE)+'</option>'; }).join('');
-  var artOpts = remArtOpts(suc0);
-
+  if (!STG_.d || !STG_.d.ARTICULOS) {
+    toast('Leyendo el stock de los depósitos…','b');
+    try { var g = await gsRun('gsST_General'); if (g && g.ok) STG_.d = g; } catch (eG) {}
+    if (!STG_.d || !STG_.d.ARTICULOS) { toast('No se pudo leer el stock. Volvé a tocar «Nuevo remito interno».','r2'); return; }
+  }
+  var mia = SES.suc && SES.suc!=='TODAS' ? SES.suc : '', suc0 = mia || 'SALTA';
+  var sucOpts = stgSucs().filter(function(s){ return !mia || s.CODIGO===mia; }).map(function(s){ return '<option value="'+s.CODIGO+'"'+(s.CODIGO===suc0?' selected':'')+'>'+stgE(stgSucNom(s.CODIGO))+'</option>'; }).join('');
+  window._remItems = [];
   showModal(
-    '<div class="mh"><span class="mt">Remito interno (lo aprueba un administrador)</span><button class="mc" onclick="closeModal()">×</button></div>'+
+    '<div class="mh"><span class="mt">Nuevo remito interno</span><button class="mc" onclick="closeModal()">×</button></div>'+
     '<div class="mb2">'+
     '<div class="fr mb3">'+
-    '<div class="fg"><label class="fl">Fecha *</label><input id="rem-fecha" class="fi" type="date" value="'+fechaISO(new Date())+'"/></div>'+
-    '<div class="fg"><label class="fl">Tipo *</label>'+
-    '<select id="rem-tipo" class="fs" onchange="remOnTipoChange()">'+
-    '<option value="ENTRADA">ENTRADA (recepción mercadería)</option>'+
-    '<option value="SALIDA">SALIDA (entrega mercadería)</option>'+
-    '<option value="TRASPASO">TRASPASO a otra sucursal</option>'+
-    '</select></div></div>'+
+    '<div class="fg"><label class="fl">Qué es</label><select id="rem-tipo" class="fs" onchange="remOnTipoChange(true)"><option value="TRASPASO">Pasar mercadería a otro depósito</option><option value="ENTRADA">Ajuste: entra mercadería</option><option value="SALIDA">Ajuste: sale mercadería</option></select></div>'+
+    '<div class="fg"><label class="fl">Fecha</label><input id="rem-fecha" class="fi" type="date" value="'+fechaISO(new Date())+'"/></div></div>'+
     '<div class="fr mb3">'+
-    '<div class="fg"><label class="fl" id="rem-suc-l">Sucursal *</label><select id="rem-suc" class="fs" onchange="remOnTipoChange(true)"'+(mia?' disabled':'')+'>'+sucOpts+'</select></div>'+
-    '<div class="fg" id="rem-dest-wrap" style="display:none"><label class="fl">Va a la sucursal *</label><select id="rem-dest" class="fs"></select></div>'+
+    '<div class="fg"><label class="fl" id="rem-suc-l">Sale de</label><select id="rem-suc" class="fs" onchange="remOnTipoChange(true)"'+(mia?' disabled':'')+'>'+sucOpts+'</select></div>'+
+    '<div class="fg" id="rem-dest-wrap"><label class="fl">Va a</label><select id="rem-dest" class="fs"></select></div></div>'+
+    '<div class="fr mb3" style="align-items:flex-end">'+
+    '<div class="fg" style="flex:3"><label class="fl">Artículo</label><select id="rem-art" class="fs" data-filtro="1"></select></div>'+
+    '<div class="fg" style="flex:0 0 110px"><label class="fl">Cantidad</label><input id="rem-cant" class="fi" type="number" min="1" value="1"/></div>'+
+    '<div class="fg" style="flex:0 0 auto"><button class="btn btn-p" onclick="remAgregarItem()"><i class="fas fa-plus"></i> Agregar</button></div></div>'+
+    '<div id="rem-items-list"></div>'+
+    '<div class="fg" style="margin-top:10px"><label class="fl" id="rem-obs-l">Observación (opcional)</label><input id="rem-obs" class="fi" placeholder="Ej.: para la línea de camiones"/></div>'+
     '</div>'+
-    '<div class="fr mb3">'+
-    '<div class="fg"><label class="fl">Comprobante asociado</label><input id="rem-comp" class="fi" placeholder="Ej: Factura #00001-00000001 (opcional)"/></div>'+
-    '<div class="fg"><label class="fl">Motivo *</label><input id="rem-obs" class="fi" placeholder="Ej: ajuste por conteo, devolución de cliente…"/></div>'+
-    '</div>'+
-    '<div class="sec-div">ÍTEMS DEL REMITO</div>'+
-    '<div class="fr mb3">'+
-    '<div class="fg"><label class="fl">Artículo</label>'+
-    '<select id="rem-art" class="fs">'+
-    artOpts+'</select></div>'+
-    '<div class="fg"><label class="fl">Cantidad *</label><input id="rem-cant" class="fi" type="number" min="1" value="1" style="max-width:100px"/></div>'+
-    '<div class="fg" style="display:flex;align-items:flex-end"><button class="btn btn-p" onclick="remAgregarItem()"><i class="fas fa-plus"></i> Agregar</button></div>'+
-    '</div>'+
-    '<div id="rem-items-list"><div class="tdim tc" style="padding:8px">Sin ítems.</div></div>'+
-    '</div>'+
-    '<div class="mf">'+
-    '<button class="btn btn-s" onclick="closeModal()">Cancelar</button>'+
-    '<button class="btn btn-g btn-xl" onclick="remGuardar()"><i class="fas fa-save"></i> Confirmar Remito</button>'+
-    '</div>',
-    'md-lg'
-  );
-  window._remItems = [];
+    '<div class="mf"><button class="btn btn-s" onclick="closeModal()">Cancelar</button><button class="btn btn-g btn-xl" onclick="remGuardar()"><i class="fas fa-save"></i> Guardar remito</button></div>', 'md-lg');
+  remOnTipoChange(true); remRenderItems();
 }
 
-function remOnTipoChange(cambioSuc) {
-  var tipo=$v('rem-tipo'), suc=$v('rem-suc')||'PLANTA', w=$id('rem-dest-wrap'), d=$id('rem-dest'), l=$id('rem-suc-l');
-  if (l) l.textContent = tipo==='TRASPASO' ? 'Sale de la sucursal *' : 'Sucursal *';
+function remOnTipoChange(cambia) {
+  var tipo=$v('rem-tipo'), suc=$v('rem-suc')||'PLANTA', w=$id('rem-dest-wrap'), d=$id('rem-dest'), l=$id('rem-suc-l'), o=$id('rem-obs-l');
+  if (l) l.textContent = tipo==='ENTRADA' ? 'Entra a' : 'Sale de';
+  if (o) o.textContent = tipo==='TRASPASO' ? 'Observación (opcional)' : 'Motivo del ajuste *';
   if (w) w.style.display = tipo==='TRASPASO' ? '' : 'none';
-  if (d) { var dv=d.value; d.innerHTML = stgSucs().filter(function(s){ return s.CODIGO!==suc; }).map(function(s){ return '<option value="'+s.CODIGO+'"'+(s.CODIGO===dv?' selected':'')+'>'+stgE(s.NOMBRE)+'</option>'; }).join(''); }
-  if (cambioSuc) { var a=$id('rem-art'); if (a) a.innerHTML = remArtOpts(suc); if (window._remItems && window._remItems.length) { window._remItems=[]; remRenderItems(); toast('Cambiaste la sucursal: volvé a cargar los artículos','b'); } }
+  if (d) { var dv=d.value||'PLANTA'; d.innerHTML = stgSucs().filter(function(s){ return s.CODIGO!==suc; }).map(function(s){ return '<option value="'+s.CODIGO+'"'+(s.CODIGO===dv?' selected':'')+'>'+stgE(stgSucNom(s.CODIGO))+'</option>'; }).join(''); }
+  if (cambia) { var a=$id('rem-art'); if (a) a.innerHTML = remArtOpts(suc, tipo!=='ENTRADA'); if (window._remItems && window._remItems.length) { window._remItems=[]; remRenderItems(); toast('Cambiaste el depósito o el tipo: volvé a cargar los artículos','b'); } }
 }
 
 function remAgregarItem() {
-  var sel  = $id('rem-art');
-  var cant = parseFloat(($id('rem-cant')||{}).value)||1;
-  if (!sel||!sel.value) { toast('Seleccioná un artículo','r2'); return; }
-  var opt  = sel.options[sel.selectedIndex];
-  var nom  = opt.dataset.nom ? decodeURIComponent(opt.dataset.nom) : sel.value;
-  var stock= parseFloat(opt.dataset.stock)||0;
-  var tipo = $v('rem-tipo');
-  if ((tipo==='SALIDA'||tipo==='TRASPASO') && cant>stock) {
-    toast('Stock insuficiente en '+stgSucNom($v('rem-suc')||'PLANTA')+' — disponible: '+stock,'r2'); return;
-  }
+  var sel = $id('rem-art'), cant = parseFloat(String(($id('rem-cant')||{}).value).replace(',','.'));
+  if (!sel||!sel.value) { toast('Elegí el artículo','r2'); return false; }
+  if (!(cant>0)) { toast('Poné la cantidad','r2'); return false; }
+  var opt = sel.options[sel.selectedIndex], nom = opt.dataset.nom ? decodeURIComponent(opt.dataset.nom) : sel.value, stock = parseFloat(opt.dataset.stock)||0, tipo = $v('rem-tipo');
   if (!window._remItems) window._remItems=[];
-  var ex = window._remItems.find(function(i){ return String(i.ID_ARTICULO)===String(sel.value); });
-  if (ex) { ex.CANTIDAD+=cant; }
-  else { window._remItems.push({ ID_ARTICULO:sel.value, NOMBRE_ARTICULO:nom, CANTIDAD:cant, STOCK:stock }); }
-  remRenderItems();
+  var ex = window._remItems.find(function(i){ return String(i.ID_ARTICULO)===String(sel.value); }), tot = cant + (ex ? ex.CANTIDAD : 0);
+  if (tipo!=='ENTRADA' && tot>stock) { toast('En '+stgSucNom($v('rem-suc')||'PLANTA')+' hay '+stgN(stock)+' de '+nom,'r2'); return false; }
+  if (ex) ex.CANTIDAD = tot; else window._remItems.push({ ID_ARTICULO:sel.value, NOMBRE_ARTICULO:nom, CANTIDAD:cant, STOCK:stock });
+  sel.value=''; sel.dispatchEvent(new Event('change',{bubbles:true})); if ($id('rem-cant')) $id('rem-cant').value='1';
+  remRenderItems(); return true;
 }
 
 function remRenderItems() {
   var el = $id('rem-items-list'); if(!el) return;
-  if(!window._remItems||!window._remItems.length){ el.innerHTML='<div class="tdim tc" style="padding:8px">Sin ítems.</div>'; return; }
+  if(!window._remItems||!window._remItems.length){ el.innerHTML='<div class="tdim tc" style="padding:8px">Elegí el artículo, poné la cantidad y tocá «Agregar».</div>'; return; }
   el.innerHTML='<div class="tw"><table style="font-size:12px"><thead><tr><th>Artículo</th><th class="tr">Cantidad</th><th></th></tr></thead><tbody>'+
     window._remItems.map(function(it,idx){
       return '<tr><td>'+it.NOMBRE_ARTICULO+'</td>'+
@@ -13102,20 +13085,68 @@ var _remGrabando=false;
 async function remGuardar() {
   if (_remGrabando) return;
   var tipo=$v('rem-tipo'), obs=$v('rem-obs');
+  // Si eligió un artículo y no tocó «Agregar», se agrega solo
+  if ($v('rem-art') && !remAgregarItem()) return;
   if (!window._remItems||!window._remItems.length) { toast('Agregá al menos un artículo','r2'); return; }
-  if (String(obs).trim().length<5) { toast('Escribí el motivo del remito interno','r2'); $id('rem-obs').focus(); return; }
+  if (tipo!=='TRASPASO' && String(obs).trim().length<5) { toast('Escribí el motivo del remito interno','r2'); $id('rem-obs').focus(); return; }
   _remGrabando=true;
   try {
     if (tipo==='TRASPASO' && !$v('rem-dest')) { toast('Elegí a qué sucursal va la mercadería','r2'); return; }
-    var r = await gsRun('gsREM_Interno', { FECHA:$v('rem-fecha'), TIPO:tipo, SUCURSAL:$v('rem-suc')||'', SUC_DESTINO: tipo==='TRASPASO'?$v('rem-dest'):'', MOTIVO:obs, COMP:$v('rem-comp'), ITEMS: window._remItems.map(function(i){ return { ID_ARTICULO:i.ID_ARTICULO, CANT:i.CANTIDAD }; }) });
+    var r = await gsRun('gsREM_Interno', { FECHA:$v('rem-fecha'), TIPO:tipo, SUCURSAL:$v('rem-suc')||'', SUC_DESTINO: tipo==='TRASPASO'?$v('rem-dest'):'', MOTIVO:obs, ITEMS: window._remItems.map(function(i){ return { ID_ARTICULO:i.ID_ARTICULO, CANT:i.CANTIDAD }; }) });
     if (!r||!r.ok) { toast((r&&r.error)||'No se pudo','r2'); return; }
     _mcDel('remitos_enc'); _mcDel('remitos_det');
-    toast(r.NRO_REMITO+' cargado: falta que lo apruebe un administrador (todavía no movió el stock)','b');
-    closeModal(); renderStock();
+    closeModal(); await riRefrescar();
+    if (r.PUEDE_APROBAR) riListo(r.ID_REMITO, r.NRO_REMITO);
+    else toast(r.NRO_REMITO+' cargado: falta que lo apruebe un administrador (todavía no movió el stock)','b');
   } catch(e) { toast('Error: '+e.message,'r2'); }
   finally { _remGrabando=false; }
 }
 
+// ── Remitos internos: aprobar en el momento, imprimir con QR y cargar la hoja firmada (29/12/2026, Anibal) ──
+async function riRefrescar() {
+  ['remitos_enc','remitos_det','stock_movimientos','bd_articulos','insumos_movimientos'].forEach(function(k){ _mcDel(k); });
+  var b = await gsRun('gsBatchLoad', ['bd_articulos','remitos_enc']); window._stRemitos = (b && b.remitos_enc) || []; window._stArticulos = (b && b.bd_articulos) || window._stArticulos;
+  STG_.d = null; stRefreshRemitos(); stRemAprobarCard(); stGenCargar();
+}
+function riListo(id, nro) {
+  showModal('<div class="mh"><span class="mt">'+vEsc(nro)+' guardado</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2"><div style="font-size:15px">Todavía no movió el stock. Al aprobarlo, sale de un depósito, entra en el otro y se imprime con el QR.</div></div>'+
+    '<div class="mf"><button class="btn btn-s" onclick="closeModal()">Aprobar después</button><button class="btn btn-g btn-xl" id="ri-ap" onclick="riAprobar('+Number(id)+')"><i class="fas fa-check"></i> Aprobar e imprimir</button></div>');
+}
+async function riAprobar(id) {
+  var b = $id('ri-ap'); if (b) b.disabled = true;
+  try { var r = await gsRun('gsREM_Aprobar', id, true, ''); if (!r || !r.ok) { toast((r && r.error) || 'No se pudo aprobar', 'r2'); if (b) b.disabled = false; return; }
+    closeModal(); toast('Aprobado: ya se movió el stock ✓', 'g'); riRefrescar(); await riImprimir(id);
+  } catch (e) { toast(e.message || e, 'r2'); if (b) b.disabled = false; }
+}
+async function riLeer(id) { var r = await gsRun('gsREM_InternoVer', id); if (!r || !r.ok) throw new Error((r && r.error) || 'No se pudo leer el remito'); return r.REM; }
+function riDeA(x) { var a = stgSucNom(x.SUCURSAL), b = x.SUC_DESTINO ? stgSucNom(x.SUC_DESTINO) : ''; return b ? ['Sale de', a, 'Va a', b] : (x.TIPO === 'ENTRADA' ? ['Entra a', a, '', ''] : ['Sale de', a, '', '']); }
+async function riImprimir(id) {
+  try {
+    var x = await riLeer(id); if (x.ESTADO !== 'CONFIRMADO') { toast('Se imprime cuando está aprobado', 'r2'); return; }
+    var qrOk = null; try { qrOk = await asImg('vt_rin_info', { tokr: x.TOKEN_FIRMA }); } catch (eQ) { qrOk = null; } // el QR se imprime solo si la página que lo recibe lo reconoce
+    if (qrOk && qrOk.ok) { await feLibQR(); x._QR = feQRsvg(pcRemUrl(x), 90); } x.INTERNO = riDeA(x); x.OBSERVACIONES = x.OBS; x.CLIENTE = x.INTERNO[3] || x.INTERNO[1];
+    remVulcanImp(x, x.ITEMS.map(function(i) { return '<tr><td class="rk">' + vEsc(i.CODIGO) + '</td><td>' + vEsc(i.NOMBRE) + '</td><td class="rn">' + stgN(i.CANT) + ' c/u</td></tr>'; }).join(''), x.ITEMS.length);
+  } catch (e) { toast(e.message || e, 'r2'); }
+}
+function riFoto(id) {
+  var x = (window._stRemitos || []).filter(function(r) { return String(r.ID_REMITO) === String(id); })[0]; if (!x) return;
+  var data = '', o = showModal('<div class="mh"><span class="mt">Hoja firmada · ' + vEsc(x.NRO_REMITO) + '</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2">' +
+    '<div class="fg"><label class="fl">Quién recibió la mercadería *</label><input id="rif-q" class="fi" placeholder="Nombre y apellido"/></div><div class="fg"><label class="fl">Foto de la hoja firmada *</label><input id="rif-f" class="fi" type="file" accept="image/*"/></div><div id="rif-p"></div></div>' +
+    '<div class="mf"><button class="btn btn-s" onclick="closeModal()">Cancelar</button><button class="btn btn-g" id="rif-ok"><i class="fas fa-check"></i> Cargar</button></div>');
+  $id('rif-f').onchange = function() { data = ''; var f = this.files && this.files[0]; if (!f) return; var rd = new FileReader(); rd.onload = function() { var im = new Image(); im.onload = function() { data = asComprimir(im, 1600, 0.72); $id('rif-p').innerHTML = '<img src="' + data + '" style="max-width:100%;max-height:40vh;border-radius:8px">'; }; im.src = rd.result; }; rd.readAsDataURL(f); };
+  $id('rif-ok').onclick = async function() {
+    var q = $v('rif-q').trim(), b = this; if (q.length < 3) { toast('Poné quién recibió', 'r2'); return; } if (!data) { toast('Elegí la foto', 'r2'); return; } b.disabled = true;
+    try { var up = await asImg('vt_as_img_put', { tok: SES.token, tipo: 'REMITO', ref: x.NRO_REMITO, data: data }); if (!up || !up.ok) throw new Error((up && up.error) || 'No se pudo subir la foto');
+      var r = await gsRun('gsREM_InternoFoto', id, up.id, q); if (!r || !r.ok) throw new Error((r && r.error) || 'No se pudo');
+      closeModal(); toast(x.NRO_REMITO + ': recibido por ' + q + ' ✓', 'g'); riRefrescar();
+    } catch (e) { toast(e.message || e, 'r2'); b.disabled = false; }
+  };
+}
+async function riFotoVer(id) {
+  try { var x = await riLeer(id), r = await asImg('vt_as_img_get', { tok: SES.token, nid: Number(x.FOTO_FIRMA) }); if (!r || !r.ok) throw new Error((r && r.error) || 'No se pudo ver la foto');
+    showModal('<div class="mh"><span class="mt">' + vEsc(x.NRO) + ' · recibió ' + vEsc(x.RECIBE) + '</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2 tc"><img src="' + r.data + '" style="max-width:100%"></div>', 'md-lg');
+  } catch (e) { toast(e.message || e, 'r2'); }
+}
 async function stVerRemito(idRemito) {
   try {
     var rem = await ADB.get('remitos_enc', idRemito);
@@ -13387,7 +13418,7 @@ async function stRemAprobar(id, ok) {
   else if (!(await uiConfirmar('¿Aprobar el remito? La mercadería entra (o sale) del stock ahora.'))) return;
   try { var r = await gsRun('gsREM_Aprobar', id, ok, motivo); if (!r||!r.ok) return toast((r&&r.error)||'No se pudo','r2');
     ['compras_enc','compras_det','remitos_enc','remitos_det','stock_movimientos','bd_articulos','m_insumos'].forEach(function(k){_mcDel(k);});
-    toast(ok?'Remito aprobado: entró al stock ✓':'Remito rechazado','g'); stRemAprobarCard(); if (typeof stRefreshCompPendientes==='function') stRefreshCompPendientes(); if (typeof stRefreshRemitos==='function') stRefreshRemitos();
+    toast(ok?'Remito aprobado: entró al stock ✓':'Remito rechazado','g'); stRemAprobarCard(); if ($id('st-rem-body')) riRefrescar();
   } catch(e) { toast(e.message,'r2'); }
 }
 var _stRecibiendo=false;
@@ -18414,20 +18445,21 @@ function remVulcanImp(x, filas, nItems) {
   var copia = function(cual, fil, nh) {
     return '<div class="rv">' +
       '<div class="rb" style="display:flex;justify-content:space-between;gap:6px;overflow:hidden"><div style="flex:1 1 auto;min-width:0"><img src="' + logo + '" crossorigin="anonymous" style="height:46px"/><div class="rm" style="margin-top:2px">' + pcEsc(em.DOMICILIO || '') + '<br>E-Mail: ventas@vulcantreadsrl.com.ar<br><u>I.V.A. Responsable Inscripto</u></div></div>' +
-      '<div style="text-align:right;font-size:11px;line-height:1.25;flex:0 0 46%;min-width:0"><div style="font-size:9.5px">(' + cual + ')' + (hojas.length > 1 ? ' · Hoja ' + nh + ' de ' + hojas.length : '') + '</div><div style="font-size:11px;font-weight:800;margin-top:1px">REMITO</div><div style="font-size:14.5px;font-weight:800;white-space:nowrap;margin-bottom:1px">' + pcEsc(x.NRO) + '</div>' +
+      '<div style="text-align:right;font-size:11px;line-height:1.25;flex:0 0 46%;min-width:0"><div style="font-size:9.5px">(' + cual + ')' + (hojas.length > 1 ? ' · Hoja ' + nh + ' de ' + hojas.length : '') + '</div><div style="font-size:11px;font-weight:800;margin-top:1px">' + (x.INTERNO ? 'REMITO INTERNO' : 'REMITO') + '</div><div style="font-size:14.5px;font-weight:800;white-space:nowrap;margin-bottom:1px">' + pcEsc(x.NRO) + '</div>' +
       '<div>Fecha: <b>' + fmtD(x.FECHA) + '</b></div><div>Hora: <b>' + hora + '</b></div><div style="font-size:9.5px;margin-top:2px;line-height:1.25">C.U.I.T.: ' + pcEsc(cuitF(em.CUIT)) + '<br>Ing.Brutos: ' + pcEsc(em.IIBB || '') + '<br>Inicio de Actividades: ' + pcEsc(ini) + '</div>' +
       '<div style="font-size:6.5px;border:1px solid #111;display:inline-block;padding:0 4px;margin-top:2px">X · Documento no válido como factura</div></div></div>' +
+      (x.INTERNO ? '<div class="rb rd"><div><span>' + x.INTERNO[0] + ':</span> <b style="font-size:15px">' + pcEsc(x.INTERNO[1]) + '</b></div>' + (x.INTERNO[3] ? '<div><span>' + x.INTERNO[2] + ':</span> <b style="font-size:15px">' + pcEsc(x.INTERNO[3]) + '</b></div>' : '') + '<div><span>Lo hizo:</span> ' + pcEsc(x.USUARIO || '') + ' &nbsp; <span>Aprobó:</span> ' + pcEsc(x.APROBADO_POR || '') + '</div></div>' :
       '<div class="rb rd"><div><span>CUIT o Doc.Ident:</span> <b>' + pcEsc(cuitF(x.CUIT)) + '</b> &nbsp; <span style="font-family:Arial;font-size:9px">' + pcEsc(x.COND_IVA || '') + '</span></div>' +
       '<div><span>Apellido y Nombres:</span> <b style="font-size:14px">' + pcEsc(x.CLIENTE) + '</b></div>' +
       '<div><span>Domicilio:</span> ' + pcEsc(x.DIRECCION || '') + '</div>' +
       '<div><span>Localidad:</span> ' + pcEsc(x.LOCALIDAD || '') + ' ' + pcEsc(x.CP || '') + ' &nbsp; <span>Provincia:</span> ' + pcEsc(x.PROVINCIA || '') + '</div>' +
       '<div><span>Condic. de Venta:</span> ' + pcEsc(x.COND_PAGO || 'Cta.Ctes.') + ' &nbsp; <span>Vendedor:</span> ' + pcEsc(x.VENDEDOR || 'GERENCIA') + '</div>' +
-      '<div><span>' + pcEsc(x.REF_TIT || 'Orden de servicio:') + '</span> ' + pcEsc(x.NRO_OT || x.REF || '') + '</div></div>' +
+      '<div><span>' + pcEsc(x.REF_TIT || 'Orden de servicio:') + '</span> ' + pcEsc(x.NRO_OT || x.REF || '') + '</div></div>') +
       '<div class="rb ri"><div class="rw"><img src="' + logo + '" crossorigin="anonymous"/></div><table><thead><tr><th style="width:44px">Nº Art.</th><th>Descripción</th><th class="rn" style="width:34px">Cant.</th></tr></thead><tbody>' + fil + '</tbody></table></div>' +
       '<div class="rp"><div class="rr1"><div><u>Observaciones:</u> ' + pcEsc(x.OBSERVACIONES || '') + '</div>' +
       '<div class="rqr">' + (qr ? '<span>Escaneá para cargar<br>el remito firmado</span>' + qr : '') + '</div></div>' +
-      '<div class="rnt">Nota: se recomienda para su GARANTÍA, el uso en los neumáticos radiales y convencionales con arreglo, refuerzo interior o exterior, el uso de CÁMARAS NUEVAS para evitar filtraciones y un mejor rendimiento del neumático.</div>' +
-      '<div class="rfs"><div>Firma</div><div>Aclaración</div><div>DNI</div></div></div></div>';
+      (x.INTERNO ? '<div class="rnt">El que recibe cuenta la mercadería, firma esta hoja y ' + (qr ? 'escanea el QR para subir la foto' : 'se carga la foto en Stock › Remitos internos') + '. Queda registrado como responsable de lo recibido.</div>' : '<div class="rnt">Nota: se recomienda para su GARANTÍA, el uso en los neumáticos radiales y convencionales con arreglo, refuerzo interior o exterior, el uso de CÁMARAS NUEVAS para evitar filtraciones y un mejor rendimiento del neumático.</div>') +
+      '<div class="rfs"><div>' + (x.INTERNO ? 'Firma del que recibe' : 'Firma') + '</div><div>Aclaración</div><div>DNI</div></div></div></div>';
   };
   // Lugar libre del detalle MEDIDO con una copia real (encabezado, cliente y pie) en el tamaño del PDF; y el alto real de cada renglón
   var lugar = remLugarDetalle(css, copia('Original', '', 1)), med = remMedirFilas(filasArr, css), act = [], usado = 0;
