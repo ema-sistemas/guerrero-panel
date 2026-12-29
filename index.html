@@ -4126,7 +4126,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD='202612291734';
+var EMA_BUILD='202612291742';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -25773,7 +25773,8 @@ function ivTabla() {
   var t = $id('iv-tabla'); if (!t) return; var L = ivFilas(), m = IV_.modo, ps = ivPasos(), ab = IV_.d.estado === 'ABIERTO', cor = {};
   if (m === 'cerrar') L = L.filter(function(f) { return ivMan(f); });
   var nc = 2 + ps.length + (m === 'cerrar' ? 2 : 1);
-  var h = '<div class="tw"><table class="tbl"><thead><tr><th>Artículo</th><th>Se cuenta en</th>' + ps.map(function(p) { return '<th style="text-align:right">' + pcEsc(ivTit(p)) + '<div style="font-weight:400;font-size:10px">' + pcEsc(p.fecha.substring(0, 5) + ' ' + p.fecha.substring(11)) + '</div></th>'; }).join('') +
+  if (m === 'ver') { t.innerHTML = ivVerTabla(); ivPie(); return; }
+  var h = '<div class="tw" data-noimp="1"><table class="tbl"><thead><tr><th>Artículo</th><th>Se cuenta en</th>' + ps.map(function(p) { return '<th style="text-align:right">' + pcEsc(ivTit(p)) + '<div style="font-weight:400;font-size:10px">' + pcEsc(p.fecha.substring(0, 5) + ' ' + p.fecha.substring(11)) + '</div></th>'; }).join('') +
     (m === 'contar' ? '<th style="width:130px">Conteo nuevo</th>' : m === 'cerrar' ? '<th style="width:120px">Queda</th><th style="width:190px">Motivo</th>' : '<th style="text-align:right">Diferencia</th>') + '</tr></thead><tbody>';
   L.forEach(function(f) {
     h += ivCorte(cor, f, nc);
@@ -25786,6 +25787,14 @@ function ivTabla() {
     h += '</tr>';
   });
   t.innerHTML = L.length ? h + '</tbody></table></div>' : '<div class="al">No hay nada con ese filtro.</div>'; ivPie();
+}
+// Ver: Sistema, una columna por persona y la diferencia entre los dos (igual que la hoja impresa)
+function ivVerTabla() {
+  var R = ivControl(), cn = R.cn, dos = cn.length > 1, nc = 3 + cn.length + (dos ? 1 : 0), cor = {}, ab = IV_.d.estado === 'ABIERTO', n = function(v) { return v === null ? '<span class="tdim">—</span>' : cgN(v); }, td = '<td style="text-align:right">';
+  if (!R.L.length) return '<div class="al">No hay nada con ese filtro.</div>';
+  return '<div class="tw" data-noimp="1"><table class="tbl"><thead><tr><th>Artículo</th><th>Se cuenta en</th><th style="text-align:right">Sistema</th>' + cn.map(function(k) { return '<th style="text-align:right">' + pcEsc(k.nombre) + '</th>'; }).join('') + (dos ? '<th style="text-align:right">Diferencia</th>' : '') + '</tr></thead><tbody>' +
+    R.L.map(function(x) { var f = x.f, k = pcEsc(f.k); return ivCorte(cor, f, nc) + '<tr' + (x.d ? ' style="background:#fef3c7;color:#111"' : '') + '><td>' + pcEsc(f.nombre) + (f.codigo ? ' <span class="tdim" style="font-size:11px">' + pcEsc(f.codigo) + '</span>' : '') + '</td><td style="white-space:nowrap">' + (ab ? '<a href="javascript:void(0)" onclick="ivUnidad(\'' + k + '\')">' + pcEsc(ivUn(f)) + '</a>' : pcEsc(ivUn(f))) + '</td>' + td + '<b>' + n(x.s) + '</b></td>' +
+      x.q.map(function(v, i) { return td + n(v) + (x.nt[i] ? '<div class="tdim" style="font-size:11px">' + pcEsc(x.nt[i]) + '</div>' : '') + '</td>'; }).join('') + (dos ? td + (x.d === null ? '<span class="tdim">—</span>' : x.d === 0 ? '<span style="color:#16a34a">Igual</span>' : '<b style="color:' + (x.d > 0 ? '#16a34a' : '#b91c1c') + '">' + (x.d > 0 ? '+' : '') + cgN(x.d) + '</b>') + '</td>' : '') + '</tr>'; }).join('') + '</tbody></table></div>';
 }
 function ivTecla(e, inp) { if (e.key !== 'Enter') return; e.preventDefault(); var a = [].slice.call(document.querySelectorAll('[data-iv]')), n = a[a.indexOf(inp) + 1]; if (n) { n.focus(); n.select(); } }
 function ivEscribir(inp) { var k = inp.getAttribute('data-iv'); if (String(inp.value).trim() === '' && IV_.modo === 'contar') delete IV_.cant[k]; else IV_.cant[k] = inp.value; ivGuardar(); ivPie(); }
