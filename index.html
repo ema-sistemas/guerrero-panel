@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "tre291221515"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "tal291221700"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4126,7 +4126,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD='202612291545';
+var EMA_BUILD='202612291700';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -24064,6 +24064,7 @@ function mtOrdGrilla() {
       return '<tr' + (an ? ' style="opacity:.6"' : '') + '><td><div class="mt-acc6">' + mtBtn('btn-s', '👁 Ver', 'mtAbrir(' + o.ID_ORDEN + ')', 'Ver la orden, el check list y el presupuesto') + mtBtn('btn-s', '🖨 PDF', 'mtImpOrden(' + o.ID_ORDEN + ')', 'PDF de la orden con el check list (imprimir o guardar)') + mtBtn('btn-s', '☑ Solo tildado', 'mtImpOrden(' + o.ID_ORDEN + ',1)', 'PDF del check list solo con lo que se tildó') + mtBtn('btn-s', '🔧 Trabajo', 'mtImpTrabajo(' + o.ID_ORDEN + ')', 'PDF corto: solo el trabajo que se le hace, sin el check list') +
           (o.PRESUP && !rolMec() ? mtBtn('btn-s', '🧾 Presupuesto', 'mtImpPresupDe(' + o.ID_ORDEN + ')', 'PDF del presupuesto') : '<span></span>') +
           (o.PRESUP && !rolMec() && !an && o.ESTADO !== 'FACTURADA' && o.PRESUP.ESTADO !== 'ANULADO' ? mtBtn('btn-p', '☑ Editar presupuesto', 'mtPresEditarDe(' + o.ID_ORDEN + ')', 'Modificar el presupuesto sobre el check list original (aunque esté aprobado), mientras no esté facturado') : '') +
+          (o.PRESUP && !rolMec() && !an && o.ESTADO !== 'FACTURADA' && o.PRESUP.ESTADO !== 'ANULADO' && o.PRESUP.ESTADO !== 'RECHAZADO' ? mtBtn('btn-g', '💲 Facturar', 'mtFacDirecto(' + o.ID_ORDEN + ')', 'Hacer la Factura o la Venta X de esta orden') : '') +
           (rolMec() ? '' : mtBtn('btn-s', '📲 WhatsApp', 'mtWhats(' + o.ID_ORDEN + ')', 'Mandar un WhatsApp a quien pidió la orden')) +
           (an ? '' : mtBtn('btn-s', '✏ Modificar', 'mtOrdEditar(' + o.ID_ORDEN + ')', 'Cambiar quién la pidió, teléfono u observaciones') + (mtPuede('ANULAR') && o.ESTADO !== 'FACTURADA' ? mtBtn('btn-d', '✖ Anular', 'mtOrdAnular(' + o.ID_ORDEN + ')', 'Anular la orden') : '')) + '</div></td>' +
         '<td class="mono"><b>' + pcEsc(o.NRO) + '</b><div class="tdim" style="font-family:inherit">' + fmtD(o.FECHA) + '</div><div style="font-family:inherit;margin-top:3px">' + mtBadge(o.ESTADO) + '</div>' + (an && o.MOTIVO_ANULACION ? '<div class="pc-nota" style="font-family:inherit">' + pcEsc(o.MOTIVO_ANULACION.slice(0, 80)) + '</div>' : '') + '</td>' +
@@ -24210,7 +24211,7 @@ function mtOrdenVer() {
     // 25/11/2026 (Anibal): el presupuesto grabado se edita (precio, agregar, sacar) hasta que se factura; si estaba aprobado sigue aprobado
     var pEdit = !an && O.ORDEN.ESTADO !== 'FACTURADA' && !P.FACTURA && (P.ESTADO === 'APROBADO' || ['EN_TRABAJO', 'TERMINADA'].indexOf(O.ORDEN.ESTADO) === -1);
     if (P.FACTURA) h += '<div class="al mt2">Este presupuesto está <b>' + pcEsc(P.FACTURA.TXT) + '</b>: ya no se edita.</div>';
-    if (pEdit) h += '<div class="flex gap2 mt2" style="flex-wrap:wrap"><button class="btn btn-p" style="min-height:46px" onclick="mtPresTildesEditar()">☑ Modificar presupuesto (sobre el check list original)</button><button class="btn btn-s" style="min-height:46px" onclick="mtPresCorregir()">✏ Editar el presupuesto directo (precios, agregar, sacar)</button></div>';
+    if (pEdit) h += '<div class="flex gap2 mt2" style="flex-wrap:wrap">' + (P.ESTADO === 'RECHAZADO' ? '' : '<button class="btn btn-g" style="min-height:46px" onclick="mtFacDirecto(' + O.ORDEN.ID_ORDEN + ')">💲 Facturar (Factura o Venta X)</button>') + '<button class="btn btn-p" style="min-height:46px" onclick="mtPresTildesEditar()">☑ Modificar presupuesto (sobre el check list original)</button><button class="btn btn-s" style="min-height:46px" onclick="mtPresCorregir()">✏ Editar el presupuesto directo (precios, agregar, sacar)</button></div>';
     if (!an && !cerr) h += '<div class="flex gap2 mt2" style="flex-wrap:wrap">' +
       (P.ESTADO === 'BORRADOR' ? '<button class="btn btn-s" onclick="mtPresEstado(\'ENVIADO\')">📤 Marcar como enviado al cliente</button>' : '') +
       ((P.ESTADO === 'BORRADOR' || P.ESTADO === 'ENVIADO') ? '<button class="btn btn-p" onclick="mtPresEstado(\'APROBADO\')">✅ El cliente lo aprobó</button><button class="btn btn-d" onclick="mtPresEstado(\'RECHAZADO\')">✖ El cliente no lo aprobó</button>' : '') +
@@ -24493,6 +24494,37 @@ function mtPresTildes(agregar) {
 // 25/11/2026 (Anibal): modificar el presupuesto grabado sobre el check list original: cada punto que dio NO u observación,
 // tildado si estaba en el presupuesto (con la cantidad y el precio grabados) y destildado si no estaba; lo que no sale del check list también aparece.
 // 25/11/2026 (Anibal): desde la grilla, directo a modificar el presupuesto
+// 29/12/2026 (Anibal): facturar la orden en un solo paso (Factura o Venta X)
+var MFD_ = {};
+async function mtFacDirecto(id) {
+  var r; try { r = await gsRun('gsMT_FacturarDirectoVer', id); } catch (e) { toast(e.message, 'r2'); return; }
+  if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r2'); return; }
+  if (r.ID_BOR) { toast('Ya estaba armada: revisala y confirmala', 'g'); await fprAbrirFactura(r.ID_BOR); return; }
+  MFD_ = { id: id, r: r };
+  var op = function(n, v, t, s, chk) { return '<label style="display:flex;gap:10px;align-items:flex-start;padding:12px;border:1.5px solid var(--border);border-radius:10px;cursor:pointer;margin-bottom:8px"><input type="radio" name="' + n + '" value="' + v + '"' + (chk ? ' checked' : '') + ' onchange="mfdVer()" style="margin-top:4px"><span><b>' + t + '</b>' + (s ? '<br><span class="tdim" style="font-size:13px">' + s + '</span>' : '') + '</span></label>'; };
+  showModal('<div class="mh"><span class="mt">💲 Facturar ' + pcEsc(r.NRO) + '</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2">' +
+    '<div class="mb3" style="font-size:16px"><b>' + pcEsc(r.CLIENTE) + '</b> · presupuesto ' + mtPlata(r.NETO) + ' + IVA</div>' +
+    '<div class="sec-div">¿QUÉ SE HACE?</div>' + op('mfd-t', 'PRESUPUESTO', 'Venta X (sin factura)', 'No va a ARCA') + op('mfd-t', 'FACTURA', 'Factura', 'Total ' + mtPlata(r.CON_IVA) + (r.FALTA_FACTURA ? ' · <b style="color:#b91c1c">al cliente le falta ' + pcEsc(r.FALTA_FACTURA) + '</b>' : '')) +
+    '<div id="mfd-x" style="display:none"><div class="sec-div">¿CUÁNTO PAGA EL CLIENTE?</div>' + op('mfd-p', 'IGUAL', mtPlata(r.CON_IVA), 'Lo mismo que el presupuesto con IVA') + op('mfd-p', 'NETO', mtPlata(r.X_NETO), 'El presupuesto sin IVA más el 10,5 % de la Venta X') + '</div>' +
+    (r.APROBAR ? '<div class="fr"><div class="fg"><label class="fl" for="mfd-q">¿Quién aprobó el presupuesto? *</label><input id="mfd-q" class="fi" maxlength="80"/></div><div class="fg"><label class="fl" for="mfd-m">¿Por dónde?</label><select id="mfd-m" class="fs"><option value="PERSONA">En persona</option><option value="WHATSAPP">WhatsApp</option><option value="TELEFONO">Teléfono</option><option value="MAIL">Mail</option><option value="FIRMA">Firmado</option></select></div></div>' : '') +
+    (r.SIN_TRABAJO ? '<div class="tdim" style="font-size:13px">Esta orden no tiene cargados los trabajos de los mecánicos: se cierra igual y queda anotado.</div>' : '') +
+    '<div id="mfd-err" style="color:#b91c1c;font-weight:700;margin-top:8px"></div></div>' +
+    '<div class="mf"><button class="btn btn-s" onclick="closeModal()">Cancelar</button><button class="btn btn-g" id="mfd-ok" onclick="mfdHacer()">Armar</button></div>');
+}
+function mfdVal(n) { var x = document.querySelector('input[name="' + n + '"]:checked'); return x ? x.value : ''; }
+function mfdVer() { $id('mfd-x').style.display = mfdVal('mfd-t') === 'PRESUPUESTO' ? '' : 'none'; $id('mfd-ok').textContent = mfdVal('mfd-t') === 'PRESUPUESTO' ? 'Armar la Venta X' : 'Armar la factura'; $id('mfd-err').textContent = ''; }
+async function mfdHacer() {
+  var t = mfdVal('mfd-t'), p = mfdVal('mfd-p'), q = $id('mfd-q') ? $id('mfd-q').value.trim() : '', er = '', b = $id('mfd-ok');
+  if (!t) er = 'Elegí Venta X o Factura'; else if (t === 'PRESUPUESTO' && !p) er = 'Elegí cuánto paga el cliente'; else if ($id('mfd-q') && q.length < 3) er = 'Escribí quién aprobó el presupuesto';
+  if (er) { $id('mfd-err').textContent = er; return; }
+  b.disabled = true; b.textContent = 'Armando…';
+  try {
+    var r = await gsRun('gsMT_FacturarDirecto', { ID_ORDEN: MFD_.id, TIPO: t, PAGA: p, APROBADO_POR: q, MEDIO: $id('mfd-m') ? $id('mfd-m').value : '' });
+    if (!r || !r.ok) throw new Error((r && r.error) || 'No se pudo');
+    closeModal(); toast((t === 'FACTURA' ? 'Factura' : 'Venta X') + ' armada: revisala y confirmala ✓', 'g'); await fprAbrirFactura(r.ID_BOR);
+  } catch (e) { if ($id('mfd-err')) { $id('mfd-err').textContent = e.message || e; b.disabled = false; mfdOk(b); } else toast(e.message, 'r2'); }
+}
+function mfdOk(b) { b.textContent = mfdVal('mfd-t') === 'PRESUPUESTO' ? 'Armar la Venta X' : 'Armar la factura'; }
 async function mtPresEditarDe(id) { await mtAbrir(id); var O = MT_.ord, P = O && O.PRESUP; if (!P) { toast('La orden no tiene presupuesto', 'r2'); return; }
   if (P.FACTURA) { toast('El presupuesto está ' + P.FACTURA.TXT + ': ya no se edita', 'r2'); return; }
   if (P.ESTADO !== 'APROBADO' && ['EN_TRABAJO', 'TERMINADA'].indexOf(O.ORDEN.ESTADO) !== -1) { toast('La orden está ' + O.ORDEN.ESTADO.toLowerCase().replace('_', ' ') + ' y el presupuesto no está aprobado: no se edita', 'r2'); return; }
@@ -27538,7 +27570,9 @@ function fprBloque(o, ps, vuelta, opt) {
   if (!opt.soloAdic && !orig && ['PLANIFICADA', 'CHECK_LIST', 'PRESUPUESTADA'].indexOf(o.ESTADO) !== -1) acc += flBtn('btn-p', '📝 Armar el presupuesto', 'fprNuevo(\'\')');
   if (orig && orig.ESTADO === 'APROBADO' && ['APROBADA', 'EN_TRABAJO'].indexOf(o.ESTADO) !== -1) acc += flBtn('btn-s', '＋ Presupuesto adicional (algo más que hay que hacer)', 'fprNuevo(\'NUEVO\')');
   var aFact = ps.filter(function(p) { return p.ESTADO === 'APROBADO' && !p.FACTURA; });
-  if (['TERMINADA', 'FACTURADA'].indexOf(o.ESTADO) !== -1 && aFact.length) acc += flBtn('btn-p', '🧾 Facturar (' + aFact.length + ' presupuesto' + (aFact.length > 1 ? 's' : '') + ')', 'fprFacturar()');
+  var pFac = ps.filter(function(p) { return ['BORRADOR', 'ENVIADO', 'APROBADO'].indexOf(p.ESTADO) !== -1 && !p.FACTURA; });
+  if (!opt.soloAdic && ['ANULADA', 'FACTURADA'].indexOf(o.ESTADO) === -1 && pFac.length) acc += flBtn('btn-g', '💲 Facturar (Factura o Venta X)', 'mtFacDirecto(' + o.ID + ')');
+  if (['TERMINADA', 'FACTURADA'].indexOf(o.ESTADO) !== -1 && aFact.length > (o.ESTADO === 'FACTURADA' ? 0 : 1)) acc += flBtn('btn-s', '🧾 Facturar los presupuestos por separado', 'fprFacturar()');
   if (acc) h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + acc + '</div>';
   return h;
 }
