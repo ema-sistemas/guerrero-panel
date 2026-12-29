@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "edi291221857"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "enc291221926"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4126,7 +4126,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD='202612291857';
+var EMA_BUILD='202612291926';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -11843,86 +11843,96 @@ function ctpVerProv(id) { ccVerMov('ctp', id); }
 </script>
 
 <script>
-// ── ENCARGADOS DE COMPRAS DE LOS PROVEEDORES (24/12/2026, Anibal): ABM, cuenta corriente y pagos que salen de la caja. Todo en el servidor (gsPENC_*). ──
+// ── ENCARGADOS DE COMPRAS DE LOS CLIENTES (29/12/2026, Anibal y Gustavo): ficha, pagos que salen de caja o banco e historial. Todo en el servidor (gsPENC_*). ──
 var ENC_ = { d: null, sel: 0 };
-function encPer(p) { return p ? p.slice(5) + '/' + p.slice(0, 4) : ''; }
-function encCuando(e) { return e.FRECUENCIA === 'MENSUAL' ? 'Por mes, día ' + e.DIA_PAGO : 'El ' + fmtD(e.FECHA_PAGO); }
+function encPorQue(m) { return m.CONCEPTO === 'MENSUAL' ? 'Mensual ' + m.PERIODO.slice(5) + '/' + m.PERIODO.slice(0, 4) : 'Factura ' + m.FACTURA; }
+function encForma(f) { return f === 'TRANSFERENCIA' ? 'Transferencia' : 'Efectivo'; }
 function renderEncargados() {
   var el = $id('page-encargados'); if (!el) return; ENC_.sel = 0;
-  el.innerHTML = '<div class="page-hdr"><div><div class="page-title"><i class="fas fa-user-tag" style="color:var(--accent)"></i> Encargados de compras de proveedores</div><div class="page-sub">FICHA · CUENTA CORRIENTE · PAGOS</div></div>' +
-    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-s btn-sm" onclick="encModalMes()"><i class="fas fa-calendar-plus"></i> Cargar el mes</button><button class="btn btn-p btn-sm" onclick="encModal(0)"><i class="fas fa-plus"></i> Nuevo encargado</button></div></div>' +
-    '<div class="content"><div class="card mb4"><div class="fbar" style="flex-wrap:wrap;gap:8px"><input id="enc-q" class="fi" style="width:240px" placeholder="Buscar encargado o proveedor" oninput="encPintar()">' +
+  el.innerHTML = '<div class="page-hdr"><div><div class="page-title"><i class="fas fa-user-tag" style="color:var(--accent)"></i> Encargados de compras de clientes</div><div class="page-sub">PAGOS E HISTORIAL</div></div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-s btn-sm" onclick="encModal(0)"><i class="fas fa-plus"></i> Nuevo encargado</button><button class="btn btn-p btn-sm" onclick="encModalPago(ENC_.sel)"><i class="fas fa-money-bill"></i> Registrar pago</button></div></div>' +
+    '<div class="content"><div class="card mb4"><div class="fbar" style="flex-wrap:wrap;gap:8px"><input id="enc-q" class="fi" style="width:220px" placeholder="Buscar encargado" oninput="encPintar()">' +
+    '<select id="enc-cli" class="fs" style="width:240px" onchange="ENC_.sel=0;encPintar()"><option value="">Todos los clientes</option></select>' +
     '<select id="enc-est" class="fs" style="width:150px" onchange="encPintar()"><option value="ACTIVO">Activos</option><option value="INACTIVO">Dados de baja</option><option value="">Todos</option></select>' +
-    '<select id="enc-sal" class="fs" style="width:170px" onchange="encPintar()"><option value="">Con o sin saldo</option><option value="1">Con saldo a pagar</option></select></div><div id="enc-res"><div class="tc tdim" style="padding:16px">Cargando…</div></div></div><div id="enc-det"></div></div>';
+    '<span class="tdim" style="font-size:12px">Desde</span><input id="enc-d" type="date" class="fi" style="width:140px" onchange="encPintar()"><span class="tdim" style="font-size:12px">Hasta</span><input id="enc-h" type="date" class="fi" style="width:140px" onchange="encPintar()"></div>' +
+    '<div id="enc-res"><div class="tc tdim" style="padding:16px">Cargando…</div></div></div><div id="enc-det"></div></div>';
   encCargar();
 }
 async function encCargar() {
   try { var r = await gsRun('gsPENC_Datos'); if (!r || !r.ok) throw new Error((r && r.error) || 'sin datos'); ENC_.d = r; }
   catch (e) { var b = $id('enc-res'); if (b) b.innerHTML = '<div class="al al-r">No se pudo leer: ' + cjEsc(e.message || e) + '</div>'; return; }
+  var s = $id('enc-cli'), v = s ? s.value : '', ya = {};
+  if (s) s.innerHTML = '<option value="">Todos los clientes</option>' + ENC_.d.ENCARGADOS.filter(function(x) { if (ya[x.ID_CLIENTE]) return false; ya[x.ID_CLIENTE] = 1; return true; }).sort(function(a, b) { return a.CLIENTE < b.CLIENTE ? -1 : 1; }).map(function(x) { return '<option value="' + x.ID_CLIENTE + '"' + (String(x.ID_CLIENTE) === v ? ' selected' : '') + '>' + cjEsc(x.CLIENTE) + '</option>'; }).join('');
   encPintar();
 }
 function encDe(id) { return ENC_.d.ENCARGADOS.filter(function(x) { return x.ID_ENCARGADO === +id; })[0]; }
-function encVer(id) { ENC_.sel = +id; encPintar(); }
+function encVer(id) { ENC_.sel = ENC_.sel === +id ? 0 : +id; encPintar(); }
+function encLista() { var q = ($v('enc-q') || '').trim().toUpperCase(), es = $v('enc-est'), cl = $v('enc-cli'); return ENC_.d.ENCARGADOS.filter(function(x) { return (!q || (x.NOMBRE + ' ' + x.CLIENTE).toUpperCase().indexOf(q) !== -1) && (!es || x.ESTADO === es) && (!cl || String(x.ID_CLIENTE) === cl); }); }
+function encPagos(ids) {
+  var d = $v('enc-d'), h = $v('enc-h'), s = 0;
+  return ENC_.d.PAGOS.filter(function(m) { var f = fechaISO(new Date(m.FECHA)); return ids[m.ID_ENCARGADO] && (!d || f >= d) && (!h || f <= h); }).map(function(m) { if (!m.ANULADO) s = Math.round((s + m.IMPORTE) * 100) / 100; m.ACUM = s; return m; });
+}
+function encVisibles() { var ids = {}; if (ENC_.sel) ids[ENC_.sel] = 1; else encLista().forEach(function(x) { ids[x.ID_ENCARGADO] = 1; }); return encPagos(ids); }
 function encPintar() {
-  var el = $id('enc-res'), d = ENC_.d; if (!el || !d) return;
-  var q = ($v('enc-q') || '').trim().toUpperCase(), es = $v('enc-est'), sa = $v('enc-sal');
-  var L = d.ENCARGADOS.filter(function(x) { return (!q || (x.NOMBRE + ' ' + x.PROVEEDOR).toUpperCase().indexOf(q) !== -1) && (!es || x.ESTADO === es) && (!sa || x.SALDO > 0.005); });
-  if (!L.length) { el.innerHTML = '<div class="tc tdim" style="padding:20px">' + (d.ENCARGADOS.length ? 'Ninguno con ese filtro.' : 'Todavía no hay encargados. Cargá el primero con <b>Nuevo encargado</b>.') + '</div>'; $id('enc-det').innerHTML = ''; return; }
-  if (!L.some(function(x) { return x.ID_ENCARGADO === ENC_.sel; })) ENC_.sel = L[0].ID_ENCARGADO;
-  var S = function(k) { return Math.round(L.reduce(function(s, x) { return s + x[k]; }, 0) * 100) / 100; };
-  el.innerHTML = '<div class="tw"><table style="font-size:12px"><thead><tr><th>Encargado</th><th>Proveedor</th><th>Cuándo se le paga</th><th class="tr">Importe</th><th class="tr">Le corresponde</th><th class="tr">Pagado</th><th class="tr">Saldo a pagar</th><th>Último pago</th><th></th></tr></thead><tbody>' +
-    L.map(function(x) { var act = x.ESTADO === 'ACTIVO', id = x.ID_ENCARGADO;
-      return '<tr style="cursor:pointer' + (id === ENC_.sel ? ';background:var(--accent-light,#eff6ff)' : '') + '" onclick="encVer(' + id + ')"><td style="font-weight:700">' + cjEsc(x.NOMBRE) + (act ? '' : ' <span class="badge b-red" style="font-size:9px">baja</span>') + '</td><td>' + cjEsc(x.PROVEEDOR) + '</td><td>' + encCuando(x) + (x.FALTA_MES ? '<div class="tred" style="font-size:10px">falta cargar ' + encPer(d.PERIODO) + '</div>' : '') + '</td><td class="mono tr">' + fmt(x.IMPORTE) + '</td><td class="mono tr">' + fmt(x.CARGOS) + '</td><td class="mono tr tgreen">' + fmt(x.PAGADO) + '</td><td class="mono tr" style="font-weight:700">' + fmt(x.SALDO) + '</td><td class="mono">' + (x.ULTIMO_PAGO ? fmtD(x.ULTIMO_PAGO) : '—') + '</td>' +
+  var el = $id('enc-res'), d = ENC_.d; if (!el || !d) return; var L = encLista();
+  if (!L.length) { ENC_.sel = 0; el.innerHTML = '<div class="tc tdim" style="padding:20px">' + (d.ENCARGADOS.length ? 'Ninguno con ese filtro.' : 'Todavía no hay encargados. Cargá el primero con <b>Nuevo encargado</b>.') + '</div>'; $id('enc-det').innerHTML = ''; return; }
+  if (ENC_.sel && !L.some(function(x) { return x.ID_ENCARGADO === ENC_.sel; })) ENC_.sel = 0;
+  var T = 0;
+  el.innerHTML = '<div class="tw"><table style="font-size:12px"><thead><tr><th>Encargado</th><th>Cliente</th><th>Lo autorizó</th><th class="tr">Pagos</th><th class="tr">Pagado</th><th>Último pago</th><th></th></tr></thead><tbody>' +
+    L.map(function(x) { var act = x.ESTADO === 'ACTIVO', id = x.ID_ENCARGADO, I = {}; I[id] = 1; var P = encPagos(I).filter(function(m) { return !m.ANULADO; }), tot = P.length ? P[P.length - 1].ACUM : 0; T = Math.round((T + tot) * 100) / 100;
+      return '<tr style="cursor:pointer' + (id === ENC_.sel ? ';background:var(--accent-light,#eff6ff)' : '') + '" onclick="encVer(' + id + ')"><td style="font-weight:700">' + cjEsc(x.NOMBRE) + (act ? '' : ' <span class="badge b-red" style="font-size:9px">baja</span>') + '</td><td>' + cjEsc(x.CLIENTE) + '</td><td>' + cjEsc(x.AUTORIZO) + '</td><td class="mono tr">' + P.length + '</td><td class="mono tr" style="font-weight:700">' + fmt(tot) + '</td><td class="mono">' + (P.length ? fmtD(P[P.length - 1].FECHA) : '—') + '</td>' +
         '<td style="white-space:nowrap" onclick="event.stopPropagation()">' + (act ? '<button class="btn btn-xs btn-p" onclick="encModalPago(' + id + ')"><i class="fas fa-money-bill"></i> Pagar</button> ' : '') + '<button class="btn btn-xs btn-s" title="Modificar" onclick="encModal(' + id + ')"><i class="fas fa-pen"></i></button> ' + (act ? '<button class="btn btn-xs btn-s" title="Dar de baja" onclick="encEstado(' + id + ',\'INACTIVO\')"><i class="fas fa-ban"></i></button>' : '<button class="btn btn-xs btn-s" onclick="encEstado(' + id + ',\'ACTIVO\')">Reactivar</button>') + '</td></tr>'; }).join('') +
-    '</tbody><tfoot><tr><td colspan="4" style="font-weight:700">TOTAL</td>' + ['CARGOS', 'PAGADO', 'SALDO'].map(function(k) { return '<td class="mono tr" style="font-weight:700">' + fmt(S(k)) + '</td>'; }).join('') + '<td colspan="2"></td></tr></tfoot></table></div>';
-  var e = encDe(ENC_.sel), M = encMovs(e.ID_ENCARGADO);
-  $id('enc-det').innerHTML = '<div class="card"><div class="card-hd"><span class="card-title">Cuenta corriente de ' + cjEsc(e.NOMBRE) + ' · ' + cjEsc(e.PROVEEDOR) + '</span><span style="display:flex;gap:8px">' + (e.ESTADO === 'ACTIVO' ? '<button class="btn btn-xs btn-s" onclick="encModalCargo(' + e.ID_ENCARGADO + ')"><i class="fas fa-plus"></i> Otro importe</button>' : '') + '<button class="btn btn-xs btn-p" onclick="encImprimir(' + e.ID_ENCARGADO + ')"><i class="fas fa-print"></i> Imprimir cuenta</button></span></div>' +
-    '<div class="tw"><table style="font-size:12px"><thead><tr><th>Fecha</th><th>Qué es</th><th>Detalle</th><th>Caja</th><th class="tr">Le corresponde</th><th class="tr">Pagado</th><th class="tr">Saldo</th><th>Usuario</th><th></th></tr></thead><tbody>' +
-    (M.map(function(m) { return '<tr' + (m.ANULADO ? ' style="opacity:.55"' : '') + '><td class="mono">' + fmtD(m.FECHA) + '</td><td>' + (m.TIPO === 'PAGO' ? 'Pago' : 'Le corresponde') + (m.ANULADO ? ' <span class="badge b-red" style="font-size:9px" title="' + cjEsc(m.MOTIVO) + '">anulado</span>' : '') + '</td><td>' + cjEsc(m.DETALLE) + '</td><td>' + cjEsc(m.CAJA) + '</td><td class="mono tr">' + (m.TIPO === 'CARGO' ? fmt(m.IMPORTE) : '') + '</td><td class="mono tr tgreen">' + (m.TIPO === 'PAGO' ? fmt(m.IMPORTE) : '') + '</td><td class="mono tr" style="font-weight:600">' + fmt(m.SALDO) + '</td><td class="tdim">' + cjEsc(m.USUARIO) + '</td><td style="white-space:nowrap">' + (m.ANULADO ? '' : (m.TIPO === 'PAGO' ? '<button class="btn btn-xs btn-s" title="Recibo" onclick="encRecibo(' + m.ID + ')"><i class="fas fa-print"></i></button> ' : '') + '<button class="btn btn-xs btn-s" title="Anular" onclick="encModalAnular(\'' + m.TIPO + '\',' + m.ID + ')"><i class="fas fa-ban"></i></button>') + '</td></tr>'; }).join('') || '<tr><td colspan="9" class="tc tdim" style="padding:16px">Sin movimientos.</td></tr>') + '</tbody></table></div></div>';
+    '</tbody><tfoot><tr><td colspan="4" style="font-weight:700">TOTAL PAGADO</td><td class="mono tr" style="font-weight:700">' + fmt(T) + '</td><td colspan="2"></td></tr></tfoot></table></div>';
+  var e = ENC_.sel ? encDe(ENC_.sel) : null, M = encVisibles();
+  $id('enc-det').innerHTML = '<div class="card"><div class="card-hd"><span class="card-title">' + (e ? 'Cuenta de ' + cjEsc(e.NOMBRE) + ' · ' + cjEsc(e.CLIENTE) : 'Historial de pagos') + '</span><span style="display:flex;gap:8px">' + (e ? '<button class="btn btn-xs btn-s" onclick="encVer(' + e.ID_ENCARGADO + ')">Ver todos</button>' : '') + '<button class="btn btn-xs btn-p" onclick="encImprimir()"><i class="fas fa-print"></i> Imprimir</button></span></div>' +
+    '<div class="tw"><table style="font-size:12px"><thead><tr><th>Fecha</th>' + (e ? '' : '<th>Encargado</th><th>Cliente</th>') + '<th>Por qué</th><th>Cómo</th><th>Salió de</th><th>Detalle</th><th class="tr">Importe</th><th class="tr">Acumulado</th><th>Usuario</th><th></th></tr></thead><tbody>' +
+    (M.map(function(m) { var x = encDe(m.ID_ENCARGADO); return '<tr' + (m.ANULADO ? ' style="opacity:.55"' : '') + '><td class="mono">' + fmtD(m.FECHA) + '</td>' + (e ? '' : '<td style="font-weight:600">' + cjEsc(x.NOMBRE) + '</td><td>' + cjEsc(x.CLIENTE) + '</td>') + '<td>' + cjEsc(encPorQue(m)) + (m.ANULADO ? ' <span class="badge b-red" style="font-size:9px">anulado</span><div class="tdim" style="font-size:10px">' + cjEsc(m.MOTIVO) + '</div>' : '') + '</td><td>' + encForma(m.FORMA) + '</td><td>' + cjEsc(m.CAJA) + '</td><td>' + cjEsc(m.DETALLE) + '</td><td class="mono tr"' + (m.ANULADO ? ' style="text-decoration:line-through"' : '') + '>' + fmt(m.IMPORTE) + '</td><td class="mono tr" style="font-weight:600">' + fmt(m.ACUM) + '</td><td class="tdim">' + cjEsc(m.USUARIO) + '</td><td style="white-space:nowrap">' + (m.ANULADO ? '' : '<button class="btn btn-xs btn-s" title="Recibo" onclick="encRecibo(' + m.ID + ')"><i class="fas fa-print"></i></button> <button class="btn btn-xs btn-s" title="Anular" onclick="encModalAnular(' + m.ID + ')"><i class="fas fa-ban"></i></button>') + '</td></tr>'; }).join('') || '<tr><td colspan="11" class="tc tdim" style="padding:16px">Sin pagos.</td></tr>') + '</tbody></table></div></div>';
 }
-function encMovs(id) { var s = 0; return ENC_.d.MOVS.filter(function(m) { return m.ID_ENCARGADO === +id; }).map(function(m) { if (!m.ANULADO) s = Math.round((s + (m.TIPO === 'CARGO' ? 1 : -1) * m.IMPORTE) * 100) / 100; m.SALDO = s; return m; }); }
 function encModal(id) {
-  var d = ENC_.d; if (!d) return; var e = id ? encDe(id) : { FRECUENCIA: 'MENSUAL', DESDE: d.PERIODO }, v = function(x) { return cjEsc(x || ''); };
-  cjModal(id ? 'Modificar encargado' : 'Nuevo encargado de compras', '<div class="fg mb3"><label class="fl">Proveedor *</label><select id="ence-prov" class="fs"><option value="">— Elegí el proveedor —</option>' + d.PROVEEDORES.map(function(p) { return '<option value="' + p.ID + '"' + (p.ID === e.ID_PROVEEDOR ? ' selected' : '') + '>' + cjEsc(p.NOMBRE) + '</option>'; }).join('') + '</select></div>' +
+  var d = ENC_.d; if (!d) return; var e = id ? encDe(id) : {}, v = function(x) { return cjEsc(x || ''); };
+  cjModal(id ? 'Modificar encargado' : 'Nuevo encargado de compras', '<div class="fg mb3"><label class="fl">Cliente *</label><select id="ence-cli" class="fs"><option value="">— Elegí el cliente —</option>' + d.CLIENTES.map(function(p) { return '<option value="' + p.ID + '"' + (p.ID === e.ID_CLIENTE ? ' selected' : '') + '>' + cjEsc(p.NOMBRE) + '</option>'; }).join('') + '</select></div>' +
     '<div class="fg mb3"><label class="fl">Nombre del encargado de compras *</label><input id="ence-nom" class="fi" autocomplete="off" value="' + v(e.NOMBRE) + '"></div>' +
+    '<div class="fg mb3"><label class="fl">Quién lo autorizó en la empresa del cliente *</label><input id="ence-aut" class="fi" autocomplete="off" value="' + v(e.AUTORIZO) + '"></div>' +
     '<div class="fr mb3"><div class="fg"><label class="fl">Teléfono</label><input id="ence-tel" class="fi" autocomplete="off" value="' + v(e.TELEFONO) + '"></div><div class="fg"><label class="fl">Mail</label><input id="ence-mail" class="fi" autocomplete="off" value="' + v(e.MAIL) + '"></div></div>' +
-    '<div class="fr mb3"><div class="fg"><label class="fl">Se le paga *</label><select id="ence-fre" class="fs" onchange="encFre()"><option value="MENSUAL">Por mes</option><option value="FECHA"' + (e.FRECUENCIA === 'FECHA' ? ' selected' : '') + '>En una fecha</option></select></div><div class="fg"><label class="fl">Importe *</label><input id="ence-imp" class="fi" type="number" min="0" step="0.01" value="' + v(e.IMPORTE) + '"></div></div>' +
-    '<div class="fr mb3" id="ence-m"><div class="fg"><label class="fl">Día del mes *</label><input id="ence-dia" class="fi" type="number" min="1" max="31" value="' + v(e.DIA_PAGO) + '"></div><div class="fg"><label class="fl">Desde el mes *</label><input id="ence-des" class="fi" type="month" value="' + v(e.DESDE) + '"></div></div>' +
-    '<div class="fg mb3" id="ence-f"><label class="fl">Fecha de pago *</label><input id="ence-fec" class="fi" type="date" value="' + (e.FECHA_PAGO ? fechaISO(new Date(e.FECHA_PAGO)) : '') + '"></div>' +
     '<div class="fg"><label class="fl">Observaciones</label><input id="ence-obs" class="fi" value="' + v(e.OBSERVACIONES) + '"></div>', 'encGuardar(' + (id || 0) + ')', '<i class="fas fa-save"></i> Guardar');
-  encFre();
 }
-function encFre() { var m = $v('ence-fre') === 'MENSUAL'; $id('ence-m').style.display = m ? '' : 'none'; $id('ence-f').style.display = m ? 'none' : ''; }
 async function encGuardar(id) {
-  var r = await cjEnviar('gsPENC_Guardar', { ID_ENCARGADO: id || '', ID_PROVEEDOR: $v('ence-prov'), NOMBRE: $v('ence-nom'), TELEFONO: $v('ence-tel'), MAIL: $v('ence-mail'), FRECUENCIA: $v('ence-fre'), DIA_PAGO: $v('ence-dia'), FECHA_PAGO: $v('ence-fec'), IMPORTE: cjNum($v('ence-imp')), DESDE: $v('ence-des'), OBSERVACIONES: $v('ence-obs') }, function(x) { return x.NOMBRE + (x.NUEVO ? ' cargado' : ' modificado'); });
-  if (r) ENC_.sel = r.ID_ENCARGADO;
+  await cjEnviar('gsPENC_Guardar', { ID_ENCARGADO: id || '', ID_CLIENTE: $v('ence-cli'), NOMBRE: $v('ence-nom'), AUTORIZO: $v('ence-aut'), TELEFONO: $v('ence-tel'), MAIL: $v('ence-mail'), OBSERVACIONES: $v('ence-obs') }, function(x) { return x.NOMBRE + (x.NUEVO ? ' cargado' : ' modificado'); });
 }
 async function encEstado(id, est) {
-  var e = encDe(id); if (est === 'INACTIVO' && !(await uiConfirmar('¿Dar de baja a ' + e.NOMBRE + '? Sus movimientos quedan guardados.'))) return;
+  var e = encDe(id); if (est === 'INACTIVO' && !(await uiConfirmar('¿Dar de baja a ' + e.NOMBRE + '? Sus pagos quedan guardados.'))) return;
   try { var r = await gsRun('gsPENC_Estado', id, est); if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r2'); return; } toast(est === 'ACTIVO' ? 'Reactivado ✓' : 'Dado de baja ✓', 'g'); encCargar(); } catch (x) { toast('Error: ' + (x.message || x), 'r2'); }
 }
-function encModalMes() { if (!ENC_.d) return; cjModal('Cargar el mes', '<div class="al al-b mb3" style="font-size:12px">Le carga a cada encargado activo lo que le corresponde ese mes. Al que ya lo tiene no se le carga dos veces.</div><div class="fg"><label class="fl">Mes *</label><input id="encn-mes" class="fi" type="month" value="' + ENC_.d.PERIODO + '"></div>', 'cjEnviar(\'gsPENC_CargarMes\',$v(\'encn-mes\'),function(r){return r.CARGADOS+\' cargados por \'+fmt(r.TOTAL)})', '<i class="fas fa-calendar-plus"></i> Cargar'); }
-function encModalCargo(id) { cjModal('Otro importe para ' + cjEsc(encDe(id).NOMBRE), '<div class="fr mb3"><div class="fg"><label class="fl">Fecha *</label><input id="encc-fec" class="fi" type="date" value="' + cjHoy() + '"></div><div class="fg"><label class="fl">Importe *</label><input id="encc-imp" class="fi" type="number" min="0" step="0.01"></div></div><div class="fg"><label class="fl">Por qué es *</label><input id="encc-det" class="fi"></div>', 'encCargo(' + id + ')', '<i class="fas fa-save"></i> Guardar'); }
-function encCargo(id) { cjEnviar('gsPENC_Cargo', { ID_ENCARGADO: id, FECHA: $v('encc-fec'), IMPORTE: cjNum($v('encc-imp')), DETALLE: $v('encc-det') }, function(r) { return 'Cargado · saldo ' + fmt(r.SALDO); }); }
 function encModalPago(id) {
-  var e = encDe(id); ENC_.sel = id;
-  cjModal('Pagar a ' + cjEsc(e.NOMBRE), '<div class="al al-b mb3" style="font-size:13px">' + cjEsc(e.PROVEEDOR) + ' · saldo a pagar <b>' + fmt(e.SALDO) + '</b></div><div class="fr mb3"><div class="fg"><label class="fl">Fecha *</label><input id="encp-fec" class="fi" type="date" value="' + cjHoy() + '"></div><div class="fg"><label class="fl">Importe *</label><input id="encp-imp" class="fi" type="number" min="0" step="0.01" value="' + (e.SALDO > 0 ? e.SALDO : '') + '"></div></div>' +
-    '<div class="fg mb3"><label class="fl">Sale de *</label><select id="encp-caja" class="fs"><option value="">— Elegí la caja —</option>' + ENC_.d.CAJAS.map(function(c) { return '<option value="' + cjEsc(c.ID_CAJA) + '">' + cjEsc(c.CAJA_DESC) + ' (' + fmt(c.SALDO) + ')</option>'; }).join('') + '</select></div><div class="fg"><label class="fl">Detalle</label><input id="encp-det" class="fi"></div><div class="tdim mt3" style="font-size:11px">Sale de la caja y queda en Gastos sin comprobante. No va al Libro IVA.</div>', 'encPagar(' + id + ')', '<i class="fas fa-money-bill"></i> Pagar');
+  var A = ENC_.d ? ENC_.d.ENCARGADOS.filter(function(x) { return x.ESTADO === 'ACTIVO'; }) : []; if (!A.length) { toast('Primero cargá el encargado', 'r2'); return; }
+  cjModal('Registrar pago', '<div class="fg mb3"><label class="fl">Encargado *</label><select id="encp-enc" class="fs"><option value="">— Elegí el encargado —</option>' + A.map(function(x) { return '<option value="' + x.ID_ENCARGADO + '"' + (x.ID_ENCARGADO === +id ? ' selected' : '') + '>' + cjEsc(x.NOMBRE + ' · ' + x.CLIENTE) + '</option>'; }).join('') + '</select></div>' +
+    '<div class="fr mb3"><div class="fg"><label class="fl">Fecha *</label><input id="encp-fec" class="fi" type="date" value="' + cjHoy() + '"></div><div class="fg"><label class="fl">Importe *</label><input id="encp-imp" class="fi" type="number" min="0" step="0.01"></div></div>' +
+    '<div class="fr mb3"><div class="fg"><label class="fl">Por qué es *</label><select id="encp-con" class="fs" onchange="encCon()"><option value="MENSUAL">Mensual</option><option value="FACTURA">Por factura</option></select></div><div class="fg" id="encp-m"><label class="fl">Mes *</label><input id="encp-per" class="fi" type="month" value="' + ENC_.d.PERIODO + '"></div><div class="fg" id="encp-f"><label class="fl">N° de factura *</label><input id="encp-fac" class="fi" autocomplete="off"></div></div>' +
+    '<div class="fr mb3"><div class="fg"><label class="fl">Cómo se paga *</label><select id="encp-for" class="fs" onchange="encFor()"><option value="EFECTIVO">Efectivo</option><option value="TRANSFERENCIA">Transferencia</option></select></div><div class="fg"><label class="fl">Sale de *</label><select id="encp-caja" class="fs"></select></div></div>' +
+    '<div class="fg"><label class="fl">Detalle</label><input id="encp-det" class="fi" autocomplete="off"></div>', 'encPagar()', '<i class="fas fa-money-bill"></i> Registrar pago');
+  encCon(); encFor();
 }
-function encPagar(id) { cjEnviar('gsPENC_Pagar', { ID_ENCARGADO: id, FECHA: $v('encp-fec'), IMPORTE: cjNum($v('encp-imp')), ID_CAJA: $v('encp-caja'), DETALLE: $v('encp-det') }, function(r) { return 'Pago registrado · saldo ' + fmt(r.SALDO); }); }
-function encModalAnular(t, id) { cjModal('Anular ' + (t === 'PAGO' ? 'pago' : 'importe'), '<div class="al al-b mb3" style="font-size:12px">' + (t === 'PAGO' ? 'La plata vuelve a la caja y el saldo sube.' : 'Se saca de lo que le corresponde.') + ' No se borra nada.</div><div class="fg"><label class="fl">Motivo *</label><input id="enca-mot" class="fi"></div>', 'encAnular(\'' + t + '\',' + id + ')', '<i class="fas fa-ban"></i> Anular'); }
-async function encAnular(t, id) {
+function encCon() { var m = $v('encp-con') === 'MENSUAL'; $id('encp-m').style.display = m ? '' : 'none'; $id('encp-f').style.display = m ? 'none' : ''; }
+function encFor() { var b = $v('encp-for') === 'TRANSFERENCIA'; $id('encp-caja').innerHTML = '<option value="">— Elegí ' + (b ? 'la cuenta' : 'la caja') + ' —</option>' + ENC_.d.CAJAS.filter(function(c) { return !!c.BANCO === b; }).map(function(c) { return '<option value="' + cjEsc(c.ID_CAJA) + '">' + cjEsc(c.CAJA_DESC) + ' (' + fmt(c.SALDO) + ')</option>'; }).join(''); }
+async function encPagar() {
+  var o = { ID_ENCARGADO: $v('encp-enc'), FECHA: $v('encp-fec'), IMPORTE: cjNum($v('encp-imp')), CONCEPTO: $v('encp-con'), PERIODO: $v('encp-per'), FACTURA: ($v('encp-fac') || '').trim(), FORMA: $v('encp-for'), ID_CAJA: $v('encp-caja'), DETALLE: $v('encp-det') };
+  var y = ENC_.d.PAGOS.filter(function(m) { return !m.ANULADO && m.ID_ENCARGADO === +o.ID_ENCARGADO && m.CONCEPTO === o.CONCEPTO && (o.CONCEPTO === 'MENSUAL' ? m.PERIODO === o.PERIODO : m.FACTURA.toUpperCase() === o.FACTURA.toUpperCase()); })[0];
+  if (y && !(await uiConfirmar('Ya tiene un pago por ' + encPorQue(y) + ' de ' + fmt(y.IMPORTE) + '. ¿Registrar otro?'))) return;
+  await cjEnviar('gsPENC_Pagar', o, function(r) { return 'Pago registrado: ' + r.NOMBRE + ' ' + fmt(r.IMPORTE); });
+}
+function encModalAnular(id) { cjModal('Anular pago', '<div class="al al-b mb3" style="font-size:12px">La plata vuelve a la caja o cuenta. El pago queda en el historial como anulado.</div><div class="fg"><label class="fl">Motivo *</label><input id="enca-mot" class="fi"></div>', 'encAnular(' + id + ')', '<i class="fas fa-ban"></i> Anular'); }
+async function encAnular(id) {
   var b = $id('cj-btn'); if (b) b.disabled = true;
-  try { var r = await gsRun('gsPENC_Anular', t, id, ($v('enca-mot') || '').trim()); if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r2'); if (b) b.disabled = false; return; } toast('Anulado ✓', 'g'); if (typeof _mcDel === 'function') { _mcDel('movimientos_caja'); _mcDel('carga_gastos'); } closeModal(); encCargar(); } catch (e) { toast('Error: ' + (e.message || e), 'r2'); if (b) b.disabled = false; }
+  try { var r = await gsRun('gsPENC_Anular', id, ($v('enca-mot') || '').trim()); if (!r || !r.ok) { toast((r && r.error) || 'No se pudo', 'r2'); if (b) b.disabled = false; return; } toast('Anulado ✓', 'g'); if (typeof _mcDel === 'function') { _mcDel('movimientos_caja'); _mcDel('carga_gastos'); } closeModal(); encCargar(); } catch (e) { toast('Error: ' + (e.message || e), 'r2'); if (b) b.disabled = false; }
 }
 function encFirmas(n) { return '<div class="firmas"><div>Firma ' + cjEsc(n) + '</div><div>Vulcan Tread</div></div>'; }
 function encRecibo(idPago) {
-  var m = ENC_.d.MOVS.filter(function(x) { return x.TIPO === 'PAGO' && x.ID === idPago; })[0], e = encDe(m.ID_ENCARGADO);
-  pcImprimir('Recibo ' + e.NOMBRE, pcEncImp('RECIBO DE PAGO', 'N° ' + String(m.ID).padStart(6, '0'), fmtD(m.FECHA)) + '<table><tbody><tr><td>Recibe</td><td><b>' + cjEsc(e.NOMBRE) + '</b></td></tr><tr><td>Proveedor</td><td>' + cjEsc(e.PROVEEDOR) + '</td></tr><tr><td>Detalle</td><td>' + cjEsc(m.DETALLE) + '</td></tr><tr><td>Sale de</td><td>' + cjEsc(m.CAJA) + '</td></tr><tr class="tot"><td><b>Importe</b></td><td><b>' + fmt(m.IMPORTE) + '</b></td></tr></tbody></table>' + encFirmas(e.NOMBRE), false);
+  var m = ENC_.d.PAGOS.filter(function(x) { return x.ID === idPago; })[0], e = encDe(m.ID_ENCARGADO), f = function(a, b) { return '<tr><td>' + a + '</td><td>' + cjEsc(b) + '</td></tr>'; };
+  pcImprimir('Recibo ' + e.NOMBRE, pcEncImp('RECIBO DE PAGO', 'N° ' + String(m.ID).padStart(6, '0'), fmtD(m.FECHA)) + '<table><tbody>' + f('Recibe', e.NOMBRE) + f('Cliente', e.CLIENTE) + f('Por', encPorQue(m)) + f('Forma de pago', encForma(m.FORMA)) + f('Sale de', m.CAJA) + (m.DETALLE ? f('Detalle', m.DETALLE) : '') + '<tr class="tot"><td><b>Importe</b></td><td><b>' + fmt(m.IMPORTE) + '</b></td></tr></tbody></table>' + encFirmas(e.NOMBRE), false);
 }
-function encImprimir(id) {
-  var e = encDe(id);
-  pcImprimir('Cuenta ' + e.NOMBRE, pcEncImp('CUENTA CORRIENTE', e.NOMBRE, e.PROVEEDOR) + '<table><thead><tr><th>Fecha</th><th>Qué es</th><th>Detalle</th><th>Caja</th><th class="n">Le corresponde</th><th class="n">Pagado</th><th class="n">Saldo</th></tr></thead><tbody>' + (encMovs(id).filter(function(m) { return !m.ANULADO; }).map(function(m) { return '<tr><td>' + fmtD(m.FECHA) + '</td><td>' + (m.TIPO === 'PAGO' ? 'Pago' : 'Le corresponde') + '</td><td>' + cjEsc(m.DETALLE) + '</td><td>' + cjEsc(m.CAJA) + '</td><td class="n">' + (m.TIPO === 'CARGO' ? fmt(m.IMPORTE) : '') + '</td><td class="n">' + (m.TIPO === 'PAGO' ? fmt(m.IMPORTE) : '') + '</td><td class="n">' + fmt(m.SALDO) + '</td></tr>'; }).join('') || '<tr><td colspan="7">Sin movimientos</td></tr>') + '<tr class="tot"><td colspan="6"><b>Saldo a pagar</b></td><td class="n"><b>' + fmt(e.SALDO) + '</b></td></tr></tbody></table>', false);
+function encImprimir() {
+  var e = ENC_.sel ? encDe(ENC_.sel) : null, M = encVisibles().filter(function(m) { return !m.ANULADO; }), d = $v('enc-d'), h = $v('enc-h'), tx = function(s) { return s.split('-').reverse().join('/'); };
+  pcImprimir('Pagos a encargados', pcEncImp('PAGOS A ENCARGADOS DE COMPRAS', e ? e.NOMBRE : 'HISTORIAL', (e ? e.CLIENTE : 'Según los filtros') + (d ? ' · desde ' + tx(d) : '') + (h ? ' · hasta ' + tx(h) : '')) + '<table><thead><tr><th>Fecha</th><th>Encargado</th><th>Cliente</th><th>Por qué</th><th>Cómo</th><th>Salió de</th><th class="n">Importe</th><th class="n">Acumulado</th></tr></thead><tbody>' + (M.map(function(m) { var x = encDe(m.ID_ENCARGADO); return '<tr><td>' + fmtD(m.FECHA) + '</td><td>' + cjEsc(x.NOMBRE) + '</td><td>' + cjEsc(x.CLIENTE) + '</td><td>' + cjEsc(encPorQue(m)) + '</td><td>' + encForma(m.FORMA) + '</td><td>' + cjEsc(m.CAJA) + '</td><td class="n">' + fmt(m.IMPORTE) + '</td><td class="n">' + fmt(m.ACUM) + '</td></tr>'; }).join('') || '<tr><td colspan="8">Sin pagos</td></tr>') + '<tr class="tot"><td colspan="6"><b>Total pagado</b></td><td class="n"><b>' + fmt(M.length ? M[M.length - 1].ACUM : 0) + '</b></td><td></td></tr></tbody></table>', true);
 }
 
 // ── CAJA: saldos por caja/cuenta, movimientos del período, manuales, pases entre cajas y arqueo. Todo en el servidor (gsCAJA_*). ──
