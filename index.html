@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "sal301221735"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "cps301221850"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4130,7 +4130,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD='202612301735';
+var EMA_BUILD='202612301850';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -4499,7 +4499,7 @@ function rptCombCuenta(k) { return k.ESTADO_COMB !== 'ANULADO' && !(String(k.FOR
 function rptGastoFin(g) { return String(g.TIPO_GASTO || '').toUpperCase().indexOf('FINANCIERO') === 0; }
 function rptGastoCosto(g) { var t = parseFloat(g.IMPORTE_GASTO) || 0; return !rptGastoFin(g) && String(g.TIPO_CPB || '').toUpperCase() === 'FACTURA_A' ? t - (parseFloat(g.IVA) || 0) : t; }
 function rptCombCosto(k) { var t = parseFloat(k.TOTAL) || 0; return String(k.TIPO_CPB || '').toUpperCase() === 'FACTURA_A' ? t - (parseFloat(k.IVA) || 0) : t; }
-var RPT_NOPLATA = { RETENCION: 1, AJUSTE: 1, SISTEMA_VIEJO: 1, SISTEMA_ANTERIOR: 1, REDONDEO: 1, SALDO_A_FAVOR: 1 };
+var RPT_NOPLATA = { RETENCION: 1, AJUSTE: 1, COMPENSACION: 1, SISTEMA_VIEJO: 1, SISTEMA_ANTERIOR: 1, REDONDEO: 1, SALDO_A_FAVOR: 1 };
 // Tipo de renglón vendido: SERVICIO (recapado, retacado, reparaciones, taller), ARTICULO (reventa) o SINDET (factura del sistema anterior sin renglones)
 function rptTipoVta(x, artServ) {
   if (String(x.TIPO_ITEM || '') === 'SERVICIO' || artServ[String(x.CODIGO_PRODUCTO)]) return 'SERVICIO';
@@ -6477,7 +6477,7 @@ async function sbMigrar() {
 var _VTA = null, ventaItems = [], _vtaFormas = [];
 var VB_ = { f: { desde: '', hasta: '', cli: '', tipo: '', estado: '' }, bor: null, editBd: '' };
 var VTA_TIPO_TXT = { FACTURA_A: 'Factura A', FACTURA_B: 'Factura B', PRESUPUESTO: 'Venta X (sin factura)', NC_A: 'NC A', NC_B: 'NC B', NC_INTERNA: 'NC X (sin factura)', ND_A: 'ND A', ND_B: 'ND B', FACTURA_A51: 'Factura A (op. sujeta a retención)', NC_A53: 'NC A (op. sujeta a retención)', FCE_A: 'Factura de Crédito Electrónica A', NC_FCE_A: 'NC de Factura de Crédito A', ND_FCE_A: 'ND de Factura de Crédito A' };
-var COB_FORMA_TXT = { EFECTIVO: 'Efectivo', TRANSFERENCIA: 'Transferencia', TARJETA: 'Tarjeta', CHEQUE_TERCERO: 'Cheque', RETENCION: 'Retención', SISTEMA_VIEJO: 'Sistema viejo', REDONDEO: 'Redondeo' };
+var COB_FORMA_TXT = { EFECTIVO: 'Efectivo', TRANSFERENCIA: 'Transferencia', TARJETA: 'Tarjeta', CHEQUE_TERCERO: 'Cheque', RETENCION: 'Retención', SISTEMA_VIEJO: 'Sistema viejo', REDONDEO: 'Redondeo', COMPENSACION: 'Compensación' };
 function vEsc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function vNum(v) { var n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isNaN(n) ? 0 : n; }
 function vR2(n) { return Math.round(n * 100) / 100; }
@@ -7154,7 +7154,7 @@ function cobPintarFormas(arr, p, cont, fQuitar, fRepintar, fTot, cajas) {
     var h = '<div style="border:1.5px solid var(--border);border-radius:8px;padding:8px;margin-bottom:6px"><div class="fr">' +
       '<div class="fg"><label class="fl">Forma</label><select id="' + id('FORMA') + '" class="fs" onchange="' + fRepintar + '()">' +
       (f.FORMA ? '' : '<option value="" selected>— Elegí con qué paga —</option>') +
-      Object.keys(COB_FORMA_TXT).filter(function(k) { return k !== 'SISTEMA_VIEJO' && k !== 'REDONDEO'; }).map(function(k) { return '<option value="' + k + '"' + (f.FORMA === k ? ' selected' : '') + '>' + COB_FORMA_TXT[k] + '</option>'; }).join('') + '</select></div>' +
+      Object.keys(COB_FORMA_TXT).filter(function(k) { return k !== 'SISTEMA_VIEJO' && k !== 'REDONDEO' && k !== 'COMPENSACION'; }).map(function(k) { return '<option value="' + k + '"' + (f.FORMA === k ? ' selected' : '') + '>' + COB_FORMA_TXT[k] + '</option>'; }).join('') + '</select></div>' +
       '<div class="fg"><label class="fl">Importe</label><input id="' + id('IMPORTE') + '" type="number" step="0.01" min="0" class="fi" style="text-align:right" value="' + vEsc(f.IMPORTE) + '" oninput="' + fTot + '()"></div>';
     if (f.FORMA === 'CHEQUE_TERCERO') {
       h += '</div><div class="fr"><div class="fg"><label class="fl">Tipo</label><select id="' + id('TIPO_CHEQUE') + '" class="fs"><option value="IMPRESO"' + (f.TIPO_CHEQUE !== 'ECHEQ' ? ' selected' : '') + '>Impreso</option><option value="ECHEQ"' + (f.TIPO_CHEQUE === 'ECHEQ' ? ' selected' : '') + '>eCheq</option></select></div>' +
@@ -11049,8 +11049,8 @@ function coblTabla() {
       (!an && fav > 0.005 && dets.length ? '<div class="tdim" style="font-size:11px">' + fmt(fav) + ' a cuenta</div>' : '');
     var acc = '<button class="btn btn-xs btn-info" title="Ver el cobro" onclick="cobrVerDetalle(\'' + c.ID_COBRO + '\')"><i class="fas fa-eye"></i></button> ' +
       '<button class="btn btn-xs btn-s" title="Imprimir recibo" onclick="ccReciboImp(\'' + c.ID_COBRO + '\')"><i class="fas fa-print"></i></button>' +
-      (an ? '' : ' <button class="btn btn-xs btn-s" title="Corregir a qué facturas se aplica" onclick="cobrReimpPedir(\'' + c.ID_COBRO + '\')"><i class="fas fa-random"></i></button>') +
-      (an ? '' : ' <button class="btn btn-xs btn-d" title="Anular (vuelve todo atrás: la plata sale de la caja y las facturas quedan otra vez pendientes)" onclick="cobrAnularPedir(\'' + c.ID_COBRO + '\')"><i class="fas fa-ban"></i></button>');
+      (cpsDeFormas(c.FORMAS) ? cpsBtn(c.FORMAS) : '') + (an || cpsDeFormas(c.FORMAS) ? '' : ' <button class="btn btn-xs btn-s" title="Corregir a qué facturas se aplica" onclick="cobrReimpPedir(\'' + c.ID_COBRO + '\')"><i class="fas fa-random"></i></button>') +
+      (an || cpsDeFormas(c.FORMAS) ? '' : ' <button class="btn btn-xs btn-d" title="Anular (vuelve todo atrás: la plata sale de la caja y las facturas quedan otra vez pendientes)" onclick="cobrAnularPedir(\'' + c.ID_COBRO + '\')"><i class="fas fa-ban"></i></button>');
     return '<tr' + (an ? ' style="opacity:.55"' : '') + '><td class="mono" style="font-size:12px">' + fmtD(c.FECHA) + '</td><td class="mono" style="font-size:12px"><b>' + vEsc(c.NRO_COBRO) + '</b></td><td style="font-size:12px">' + vEsc(cl ? cl.NOMBRE : c.ID_CLIENTE) + '</td>' +
       '<td style="font-size:11px">' + comp + '</td><td style="font-size:11px">' + (c.FORMAS || []).map(function(f) { return vEsc(COB_FORMA_TXT[f.FORMA] || f.FORMA); }).join(' + ') + '</td>' +
       '<td class="mono tr tgreen" style="font-weight:700">' + fmt(c.TOTAL) + '</td><td><span class="badge ' + (an ? 'b-red' : 'b-green') + '" style="font-size:9px">' + (an ? 'Anulado' : 'Vigente') + '</span></td>' +
@@ -11273,6 +11273,7 @@ function ccRecDet_(m) {
     if (f === 'SISTEMA_VIEJO') { viejo += i; hayViejo = true; return; }
     if (q) { usa[String(q.ID_CHEQUE)] = 1; con.push({ t: ccChqTxt_(q), i: i }); return; }
     if (f === 'AJUSTE') { con.push({ t: 'No entró plata. ' + (p.DETALLE || ''), i: i }); return; }
+    if (f === 'COMPENSACION') { con.push({ t: 'Compensación ' + (p.DETALLE || '') + ' (no entró plata)', p: 'Compensación ' + (p.DETALLE || ''), i: i }); return; }
     con.push({ t: [COB_FORMA_TXT[f] || f, p.ID_CAJA ? R.caja[String(p.ID_CAJA)] : '', p.DETALLE].filter(function(x) { return x; }).join(' · '), p: ccFormaPapel_(p), i: i });
   });
   if (hayViejo) {
@@ -11302,6 +11303,7 @@ function ccNroHtml_(t) { return ccEsc(t).replace(/\d{4,5}-\d{6,8}/g, function(x)
 function ccConcHtml_(m, papel) {
   if (!ccRecDet_(m)) return ccNroHtml_(ccConc(m));
   if (m.TIPO_COMP === 'AJUSTE') return papel ? 'Ajuste' : 'Ajuste (no es un cobro)';
+  if (/^Compensación /.test(String(m.CONCEPTO || ''))) return papel ? 'Compensación' : 'Compensación (no entró plata)';
   var v = String(m.CONCEPTO || '').match(/recibo (\d{4,5}-\d{6,8}) sistema viejo/); return 'Cobro' + (v ? ' · recibo ' + ccNroHtml_(v[1]) + (papel ? '' : ' del sistema viejo') : '');
 }
 function ccRecTxt_(m, k) { var d = ccRecDet_(m); return d ? d[k].map(function(x) { return x.t + ' ' + fmt(x.i); }).join(' | ') : ''; }
@@ -11391,7 +11393,8 @@ function ccMovTabla(key) {
         '<div><div class="tdim" style="font-size:11px">SALDO ACTUAL</div><div class="mono ' + (s > 0 ? 'tred' : 'tgreen') + '" style="font-size:20px;font-weight:800">' + fmt(Math.abs(s)) + '</div><div style="font-size:11px;font-weight:700">' + (s > 0.005 ? C.txtSaldoPos : (s < -0.005 ? C.txtSaldoNeg : 'AL DÍA')) + '</div></div>' +
         '<div><div class="tdim" style="font-size:11px">COMPROBANTES</div><div style="font-size:14px"><b>' + nP + '</b> ' + C.txtMas.toLowerCase() + ' · <b>' + nN + '</b> ' + C.txtMenos.toLowerCase() + '</div></div>' +
         '<div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-sm btn-s" onclick="' + (key === 'ctp' ? 'ctpEstadoCuenta' : 'ctcEstadoCuenta') + '(\'' + S.ent + '\')"><i class="fas fa-print"></i> Estado de cuenta</button>' +
-        (key === 'ctp' && s > 0.005 ? '<button class="btn btn-sm btn-p" onclick="ctpPagar(\'' + S.ent + '\')"><i class="fas fa-dollar-sign"></i> Pagar</button>' : '') + '</div></div>';
+        (key === 'ctp' && s > 0.005 ? '<button class="btn btn-sm btn-p" onclick="ctpPagar(\'' + S.ent + '\')"><i class="fas fa-dollar-sign"></i> Pagar</button>' : '') + '</div></div><div id="cps-fic-' + key + '"></div>';
+      cpsFicha(key, S.ent);
     } else fic.innerHTML = '';
   }
   $id('cc-th-' + key).innerHTML = '<tr><th>Fecha</th>' + (S.ent ? '' : '<th>' + C.Quien + '</th>') + '<th>Comprobante</th><th>Número</th><th class="tr">' + C.txtMas + '</th><th class="tr">' + C.txtMenos + '</th>' + (S.ent ? '<th class="tr">Saldo</th>' : '') + '<th>Ver / imprimir</th></tr>';
@@ -11550,6 +11553,7 @@ async function ccComp(key, idMov, imp) {
 // Recibo de cobro impreso (no existía): comprobantes que cancela, formas de pago y firmas
 function ccReciboImp(id) {
   var c = cobrBuscar(id); if (!c) { toast('No se encontró el cobro', 'r2'); return; }
+  if (cpsDeFormas(c.FORMAS)) return cpsImprimir(cpsDeFormas(c.FORMAS));
   var cl = cobCli(c.ID_CLIENTE) || {}, e = (CC_.ctc && CC_.ctc.em[String(c.ID_CLIENTE)]) || {};
   var nom = (CC_.ctc ? ccNomDe('ctc', c.ID_CLIENTE) : '') || cl.NOMBRE || ('Cliente ' + c.ID_CLIENTE), cuit = e.CUIT_DNI || cl.CUIT || cl.CUIT_DNI || '—';
   var caja = function(i) { var x = (_COB.CAJAS || []).filter(function(k) { return String(k.ID_CAJA) === String(i); })[0]; return x ? x.CAJA_DESC : ''; };
@@ -11585,6 +11589,139 @@ async function ccCompraImp(id) {
     '<tr class="tot"><td colspan="4"><b>TOTAL</b></td><td class="n"><b>' + fmt(comp.TOTAL_COMPRA || 0) + '</b></td></tr></tbody></table>' +
     (!esNC ? '<div class="nota">Saldo a pagar: ' + fmt(comp.SALDO_PAGO || 0) + ' (' + ccEsc(comp.ESTADO_PAGO || 'PENDIENTE') + ')</div>' : '');
   pcImprimir((esNC ? 'NC ' : 'Compra ') + (comp.NRO_FACTURA || id), h, false);
+}
+// ═════════ COMPENSACIÓN CLIENTE / PROVEEDOR (30/12/2026, Anibal) ═════════
+// Si el elegido es cliente y proveedor (mismo CUIT), en su cuenta corriente aparece «Compensar»: cruza lo que nos debe con lo que le debemos.
+var CPS_ = { mem: {}, par: null, key: '' };
+function cpsR2(n) { return Math.round((+n || 0) * 100) / 100; }
+function cpsDeFormas(fs) { for (var i = 0; i < (fs || []).length; i++) if (fs[i].FORMA === 'COMPENSACION') { var x = /^CP-\d+/.exec(fs[i].DETALLE || ''); return x ? x[0] : ''; } return ''; }
+function cpsBtn(fs) { return ' <button class="btn btn-xs btn-s" title="Ver la compensación (desde ahí se anula)" onclick="cpsVer(\'' + cpsDeFormas(fs) + '\')"><i class="fas fa-exchange-alt"></i> Compensación</button>'; }
+async function cpsFicha(key, id) {
+  var k = key + '|' + id, r = CPS_.mem[k];
+  if (!r) { try { r = await gsRun('gsCPS_Datos', key === 'ctc' ? { ID_CLIENTE: id } : { ID_PROVEEDOR: id }); } catch (e) { return; } if (!r || !r.ok) return; CPS_.mem[k] = r; }
+  var el = $id('cps-fic-' + key); if (!el || !CC_[key] || String(CC_[key].ent) !== String(id)) return;
+  el.innerHTML = (r.PARES || []).map(function(p, i) {
+    var ops = p.VENTAS.length && p.COMPRAS.length;
+    return '<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:0 12px 8px;padding:10px 14px;border:1px solid #93c5fd;border-radius:10px;background:rgba(59,130,246,.08)">' +
+      '<div style="font-size:13px"><b>También es ' + (key === 'ctc' ? 'proveedor' : 'cliente') + '</b><br><span class="tdim">CUIT ' + ccEsc(p.CUIT) + '</span></div>' +
+      '<div><div class="tdim" style="font-size:11px">NOS DEBE</div><b class="mono">' + fmt(p.NOS_DEBE) + '</b></div><div><div class="tdim" style="font-size:11px">LE DEBEMOS</div><b class="mono">' + fmt(p.LE_DEBEMOS) + '</b></div>' +
+      (p.HECHAS.length ? '<div style="font-size:12px"><div class="tdim" style="font-size:11px">COMPENSACIONES</div>' + p.HECHAS.slice(0, 5).map(function(h) { return '<a href="javascript:void(0)" onclick="cpsVer(\'' + h.NRO + '\')"' + (h.ESTADO === 'ANULADA' ? ' style="text-decoration:line-through"' : '') + '>' + h.NRO + '</a>'; }).join(' · ') + '</div>' : '') +
+      '<div style="margin-left:auto">' + (ops ? '<button class="btn btn-sm btn-p" onclick="cpsAbrir(\'' + key + '\',\'' + id + '\',' + i + ')"><i class="fas fa-exchange-alt"></i> Compensar</button>' : '<span class="tdim" style="font-size:12px">Para compensar tiene que haber saldo de los dos lados</span>') + '</div></div>';
+  }).join('');
+}
+function cpsAbrir(key, id, i) {
+  var r = CPS_.mem[key + '|' + id], p = r && r.PARES[i]; if (!p) return;
+  CPS_.par = p; CPS_.key = key;
+  var sV = cpsR2(p.VENTAS.reduce(function(s, x) { return s + x.SALDO; }, 0)), sC = cpsR2(p.COMPRAS.reduce(function(s, x) { return s + x.SALDO; }, 0)), tope = Math.min(sV, sC);
+  var lista = function(L, t) { return '<div class="cps-lado" style="flex:1;min-width:270px"><div class="sec-div">' + t + '</div>' + L.map(function(x) {
+    return '<div style="display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid var(--border)"><span style="flex:1;font-size:12.5px;line-height:1.35"><b>' + (x.TIPO ? ccEsc(VTA_TIPO_TXT[x.TIPO] || x.TIPO) + ' ' : '') + ccNroHtml_(x.NRO) + '</b><br><span class="tdim">' + fmtD(x.FECHA) + ' · debe ' + fmt(x.SALDO) + '</span></span>' +
+      '<input type="number" step="0.01" min="0" class="fi ' + (x.TIPO ? 'cps-v' : 'cps-c') + '" data-id="' + x.ID + '" data-s="' + x.SALDO + '" style="width:135px;text-align:right" oninput="cpsTot()"></div>'; }).join('') + '</div>'; };
+  showModal('<div class="mh"><span class="mt"><i class="fas fa-exchange-alt"></i> Compensar cuentas · ' + ccEsc(p.PROVEEDOR) + '</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2">' +
+    '<div class="al al-w mb3" style="font-size:12.5px">Cruza lo que nos debe como cliente con lo que le debemos como proveedor. <b>No mueve la caja, el banco ni el stock.</b></div>' +
+    '<div class="fr mb3"><div class="fg"><label class="fl">Fecha *</label><input id="cps-fecha" type="date" class="fi" value="' + fechaISO(new Date()) + '"></div>' +
+    '<div class="fg"><label class="fl">Importe a compensar *</label><input id="cps-imp" type="number" step="0.01" min="0" class="fi" style="text-align:right;font-weight:700" value="' + tope + '" oninput="cpsRepartir()"><div class="tdim" style="font-size:11px;margin-top:3px">Hasta ' + fmt(tope) + '. Se reparte solo, de lo más viejo a lo más nuevo; lo podés cambiar abajo.</div></div></div>' +
+    '<div style="display:flex;gap:20px;flex-wrap:wrap">' + lista(p.VENTAS, 'LO QUE NOS DEBE') + lista(p.COMPRAS, 'LO QUE LE DEBEMOS') + '</div>' +
+    '<div class="fg mt3"><label class="fl">Observación</label><input id="cps-obs" class="fi" maxlength="300" placeholder="Opcional. Ej.: 2 cubiertas a cuenta de sus facturas"></div>' +
+    '<div id="cps-tot" class="mt3" style="background:var(--bg2,#f3f4f6);padding:12px;border-radius:8px"></div></div>' +
+    '<div class="mf"><button class="btn btn-s" onclick="closeModal()">Cancelar</button><button class="btn btn-p" id="cps-ok" onclick="cpsGrabar()"><i class="fas fa-check"></i> Compensar</button></div>', 'md-lg');
+  cpsRepartir();
+}
+function cpsRepartir() {
+  ['cps-v', 'cps-c'].forEach(function(cl) { var r = cpsR2(vNum(($id('cps-imp') || {}).value)); document.querySelectorAll('.' + cl).forEach(function(e) { var u = cpsR2(Math.max(0, Math.min(r, +e.dataset.s))); e.value = u > 0 ? u : ''; r = cpsR2(r - u); }); });
+  cpsTot();
+}
+function cpsLeer(cl) { var o = []; document.querySelectorAll('.' + cl).forEach(function(e) { var n = cpsR2(vNum(e.value)); if (n !== 0) o.push({ ID: e.dataset.id, IMPORTE: n, S: +e.dataset.s }); }); return o; }
+function cpsTot() {
+  var p = CPS_.par, V = cpsLeer('cps-v'), C = cpsLeer('cps-c'), s = function(L) { return cpsR2(L.reduce(function(t, x) { return t + x.IMPORTE; }, 0)); }, v = s(V), c = s(C), err = '';
+  if (V.concat(C).some(function(x) { return x.IMPORTE < 0; })) err = 'No puede haber importes negativos';
+  else if (V.concat(C).some(function(x) { return x.IMPORTE > x.S + 0.005; })) err = 'Hay un importe mayor a lo que debe el comprobante';
+  else if (!V.length || !C.length) err = 'Cargá importe de los dos lados';
+  else if (v !== c) err = 'Los dos lados tienen que dar lo mismo: hay ' + fmt(Math.abs(cpsR2(v - c))) + ' de diferencia';
+  var f = function(t, a, b) { return '<div class="flex jb" style="padding:2px 0"><span>' + t + '</span><b class="mono"' + (b || '') + '>' + fmt(a) + '</b></div>'; };
+  if ($id('cps-tot')) $id('cps-tot').innerHTML = f('De lo que nos debe', v) + f('De lo que le debemos', c) + '<div class="div"></div>' + f('Nos va a quedar debiendo', cpsR2(p.NOS_DEBE - v)) + f('Le vamos a quedar debiendo', cpsR2(p.LE_DEBEMOS - c)) + (err ? '<div style="color:var(--danger);font-weight:700;margin-top:6px">' + err + '</div>' : '');
+  if ($id('cps-ok')) $id('cps-ok').disabled = !!err;
+  return err ? null : { VENTAS: V.map(cpsSolo), COMPRAS: C.map(cpsSolo), IMP: v };
+}
+function cpsSolo(x) { return { ID: x.ID, IMPORTE: x.IMPORTE }; }
+function cpsPedirPin(tit, txt, err, boton) {
+  return new Promise(function(res) {
+    var mo = document.createElement('div'); mo.className = 'mo'; var cerrar = function(v) { mo.remove(); res(v); };
+    mo.innerHTML = '<div class="md"><div class="mh"><span class="mt"><i class="fas fa-lock"></i> ' + tit + '</span><button class="mc" data-x="1">×</button></div><div class="mb2">' + (/incorrecto/i.test(err || '') ? '<div class="al al-r mb2">PIN incorrecto</div>' : '') +
+      '<div style="font-size:15px;margin-bottom:10px">' + txt + '</div><div class="fg"><label class="fl">PIN *</label><input id="cps-pin" class="fi" type="password" inputmode="numeric" autocomplete="off" style="max-width:180px"/></div><div class="tdim" style="font-size:12px">Queda registrado con tu usuario y la fecha.</div></div>' +
+      '<div class="mf"><button class="btn btn-s" data-x="1">Cancelar</button><button class="btn btn-p" id="cps-pin-ok"><i class="fas fa-unlock"></i> ' + boton + '</button></div></div>';
+    document.body.appendChild(mo); var i = mo.querySelector('#cps-pin'); setTimeout(function() { i.focus(); }, 50);
+    mo.querySelectorAll('[data-x]').forEach(function(b) { b.onclick = function() { cerrar(null); }; });
+    var ok = function() { var v = i.value.trim(); if (!v) { i.focus(); return; } cerrar(v); };
+    mo.querySelector('#cps-pin-ok').onclick = ok; i.onkeydown = function(ev) { if (ev.key === 'Enter') ok(); };
+  });
+}
+async function cpsRefrescar() {
+  CPS_.mem = {};
+  if (typeof _mcDel === 'function') ['ventas_enc', 'compras_enc', 'cobros_enc', 'cobros_det', 'cobros_pagos', 'ordenes_pago_enc', 'ordenes_pago_det', 'ordenes_pago_forma', 'cta_cte_clientes', 'cta_cte_proveedores'].forEach(function(s) { _mcDel(s); });
+  _COB = null; _OP = null;
+  var vis = function(id) { var e = $id(id); return e && e.offsetParent !== null; };
+  if (vis('page-cta-cte-clientes')) await ccCargar('ctc'); else if (vis('page-cta-cte-proveedores')) await ccCargar('ctp'); else if (vis('page-cobranzas')) await renderCobranzas(); else if (vis('page-ordenes-pago')) await renderOrdenesPago();
+}
+async function cpsGrabar() {
+  var t = cpsTot(), p = CPS_.par, b = $id('cps-ok'); if (!t || !p) return;
+  if (!$v('cps-fecha')) { toast('Falta la fecha', 'r2'); return; }
+  var o = { ID_CLIENTE: p.ID_CLIENTE, ID_PROVEEDOR: p.ID_PROVEEDOR, FECHA: $v('cps-fecha'), VENTAS: t.VENTAS, COMPRAS: t.COMPRAS, OBS: $v('cps-obs') || '', PIN: '' }, err = '';
+  b.disabled = true;
+  try {
+    for (;;) {
+      o.PIN = await cpsPedirPin('Compensar cuentas', ccEsc(p.PROVEEDOR) + '<br>Se compensan <b>' + fmt(t.IMP) + '</b>', err, 'Compensar');
+      if (!o.PIN) { b.disabled = false; return; }
+      var r = await gsRun('gsCPS_Grabar', o);
+      if (r && !r.ok && r.PIDE_PIN) { err = r.error; continue; }
+      if (!r || !r.ok) { toast((r && r.error) || 'No se pudo compensar', 'r2'); b.disabled = false; return; }
+      toast('Compensación ' + r.NRO_CPS + ' por ' + fmt(r.IMPORTE) + ' ✓', 'g'); closeModal(); await cpsRefrescar(); cpsVer(r.NRO_CPS); return;
+    }
+  } catch (e) { toast('Error: ' + (e.message || e), 'r2'); b.disabled = false; }
+}
+async function cpsTraer(nro) { var r = await gsRun('gsCPS_Ver', nro); if (!r || !r.ok) throw new Error((r && r.error) || 'No se pudo abrir la compensación'); return r; }
+async function cpsVer(nro) {
+  var c; try { c = await cpsTraer(nro); } catch (e) { toast(e.message || String(e), 'r2'); return; }
+  var L = function(t, a, ty) { return '<div style="flex:1;min-width:260px"><div class="sec-div">' + t + '</div>' + a.map(function(x) { return '<div class="flex jb" style="font-size:13px;padding:4px 0;gap:10px"><span>' + (ty ? ccEsc(VTA_TIPO_TXT[x.TIPO] || x.TIPO) + ' ' : '') + ccNroHtml_(x.NRO) + '</span><b class="mono">' + fmt(x.IMPORTE) + '</b></div>'; }).join('') + '</div>'; }, an = c.ESTADO === 'ANULADA';
+  showModal('<div class="mh"><span class="mt">Compensación ' + ccEsc(c.NRO) + (an ? ' — ANULADA' : '') + '</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2">' +
+    '<div class="fr mb3"><div><span class="tdim" style="font-size:11px">FECHA</span><div class="mono" style="font-weight:700">' + fmtD(c.FECHA) + '</div></div><div><span class="tdim" style="font-size:11px">CLIENTE Y PROVEEDOR</span><div style="font-weight:700">' + ccEsc(c.NOMBRE) + '</div></div><div><span class="tdim" style="font-size:11px">CARGÓ</span><div>' + ccEsc(c.USUARIO) + '</div></div></div>' +
+    '<div style="display:flex;gap:20px;flex-wrap:wrap">' + L('LO QUE NOS DEBÍA', c.VENTAS, 1) + L('LO QUE LE DEBÍAMOS', c.COMPRAS, 0) + '</div><div class="div"></div><div class="flex jb" style="font-size:16px;font-weight:700"><span>COMPENSADO</span><span class="mono">' + fmt(c.IMPORTE) + '</span></div>' +
+    '<div class="tdim mt2" style="font-size:12px">Recibo ' + ccEsc(c.NRO_COBRO) + ' y orden de pago ' + ccEsc(c.NRO_OP) + ', sin movimiento de caja.' + (c.OBS ? ' ' + ccEsc(c.OBS) : '') + '</div>' +
+    (an ? '<div class="al al-r mt2">Anulada el ' + fmtD(c.FECHA_ANULACION) + ' por ' + ccEsc(c.USUARIO_ANULACION) + ': ' + ccEsc(c.MOTIVO_ANULACION) + '</div>' : '') + '</div>' +
+    '<div class="mf">' + (an ? '' : '<button class="btn btn-d" onclick="cpsAnularPedir(\'' + c.NRO + '\')"><i class="fas fa-ban"></i> Anular</button>') + '<button class="btn btn-s" onclick="closeModal()">Cerrar</button><button class="btn btn-p" onclick="cpsImprimir(\'' + c.NRO + '\')"><i class="fas fa-print"></i> Imprimir / PDF</button></div>', 'md-lg');
+}
+function cpsAnularPedir(nro) {
+  closeModal();
+  showModal('<div class="mh"><span class="mt">Anular ' + ccEsc(nro) + '</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2"><div class="al al-w mb3">Se anulan juntos el recibo y la orden de pago: nos vuelve a deber y le volvemos a deber lo mismo que antes. La caja no se mueve.</div>' +
+    '<div class="fg"><label class="fl">Motivo *</label><input id="cps-an-mot" class="fi" maxlength="300"></div></div><div class="mf"><button class="btn btn-s" onclick="closeModal()">Cancelar</button><button class="btn btn-d" id="cps-an-btn" onclick="cpsAnular(\'' + nro + '\')"><i class="fas fa-ban"></i> Anular</button></div>');
+}
+async function cpsAnular(nro) {
+  var m = ($v('cps-an-mot') || '').trim(), b = $id('cps-an-btn'), err = ''; if (m.length < 5) { toast('Escribí por qué se anula', 'r2'); return; }
+  b.disabled = true;
+  try {
+    for (;;) {
+      var pin = await cpsPedirPin('Anular compensación', 'Se anula <b>' + ccEsc(nro) + '</b>', err, 'Anular'); if (!pin) { b.disabled = false; return; }
+      var r = await gsRun('gsCPS_Anular', nro, m, pin);
+      if (r && !r.ok && r.PIDE_PIN) { err = r.error; continue; }
+      if (!r || !r.ok) { toast((r && r.error) || 'No se pudo anular', 'r2'); b.disabled = false; return; }
+      toast(r.NRO_CPS + ' anulada ✓', 'g'); closeModal(); await cpsRefrescar(); return;
+    }
+  } catch (e) { toast('Error: ' + (e.message || e), 'r2'); b.disabled = false; }
+}
+// Comprobante para firmar
+async function cpsImprimir(nro) {
+  var c; try { c = await cpsTraer(nro); } catch (e) { toast(e.message || String(e), 'r2'); return; }
+  var an = c.ESTADO === 'ANULADA', T = function(t, a, ty, tx) { return '<h2>' + t + '</h2><table><thead><tr><th>Comprobante</th><th>Fecha</th><th class="n">Total</th><th class="n">Compensado</th><th class="n">Saldo actual</th></tr></thead><tbody>' +
+    a.map(function(x) { return '<tr><td>' + (ty ? ccEsc(VTA_TIPO_TXT[x.TIPO] || x.TIPO) : 'Factura') + ' ' + ccNroHtml_(x.NRO) + '</td><td>' + (x.FECHA ? fmtD(x.FECHA) : '') + '</td><td class="n">' + fmt(x.TOTAL) + '</td><td class="n"><b>' + fmt(x.IMPORTE) + '</b></td><td class="n">' + (x.SALDO > 0.005 ? fmt(x.SALDO) : 'Cancelado') + '</td></tr>'; }).join('') +
+    '<tr class="tot"><td colspan="3"><b>' + tx + '</b></td><td class="n"><b>' + fmt(c.IMPORTE) + '</b></td><td></td></tr></tbody></table>'; };
+  var h = pcEncImp('COMPENSACIÓN DE CUENTAS', c.NRO, fmtD(c.FECHA)) +
+    (an ? '<div style="border:2px solid #b91c1c;color:#b91c1c;font-weight:800;padding:6px 10px;margin:6px 0;text-align:center">ANULADA · ' + ccEsc(c.MOTIVO_ANULACION) + '</div>' : '') +
+    '<div class="dat"><div><b>Cliente y proveedor</b>' + ccEsc(c.NOMBRE) + '</div><div><b>CUIT</b>' + ccEsc(c.CUIT || '—') + '</div><div><b>Fecha</b>' + fmtD(c.FECHA) + '</div><div><b>Importe compensado</b>' + fmt(c.IMPORTE) + '</div></div>' +
+    '<p style="font-size:12px;margin:8px 0">Las dos partes cancelan entre sí los importes que siguen, sin entrega de dinero.</p>' +
+    T('Lo que debía a Vulcan Tread', c.VENTAS, 1, 'Total compensado') + T('Lo que Vulcan Tread le debía', c.COMPRAS, 0, 'Total compensado') +
+    '<div class="nota">Saldos al ' + fmtD(Date.now()) + ': ' + ccEsc(c.NOMBRE) + ' debe a Vulcan Tread <b>' + fmt(c.NOS_DEBE) + '</b> · Vulcan Tread le debe <b>' + fmt(c.LE_DEBEMOS) + '</b></div>' +
+    (c.OBS ? '<div class="nota">Observaciones: ' + ccEsc(c.OBS) + '</div>' : '') + '<div class="nota">Recibo ' + ccEsc(c.NRO_COBRO) + ' · Orden de pago ' + ccEsc(c.NRO_OP) + '</div>' +
+    '<div class="firmas"><div>Por Vulcan Tread</div><div>Conforme · ' + ccEsc(c.NOMBRE) + '<br>Firma, aclaración y DNI</div></div>';
+  pcImprimir('Compensación ' + c.NRO, h, false);
 }
 function ccVerMov(key, id) { var S = CC_[key]; S.ent = id; S.desde = ''; S.hasta = ''; S.comp = ''; ccVista(key, 'mov'); }
 
@@ -12132,7 +12269,7 @@ function chqDetTxt(f) {
   var q = f.CHQ; if (!q) return f.DETALLE || '';
   return ['N° ' + q.NRO, q.BANCO, q.TITULAR, q.COBRO ? 'se cobra el ' + fmtD(q.COBRO) : ''].filter(function(x) { return x; }).join(' · ');
 }
-var OP_FORMA_TXT = { EFECTIVO: 'Efectivo', TRANSFERENCIA: 'Transferencia', TARJETA: 'Tarjeta', CHEQUE_TERCERO: 'Cheque de tercero', CHEQUE_PROPIO: 'Cheque propio', RETENCION: 'Retención', SISTEMA_ANTERIOR: 'Pago del sistema anterior', SALDO_A_FAVOR: 'Saldo a favor del proveedor', REDONDEO: 'Redondeo' };
+var OP_FORMA_TXT = { EFECTIVO: 'Efectivo', TRANSFERENCIA: 'Transferencia', TARJETA: 'Tarjeta', CHEQUE_TERCERO: 'Cheque de tercero', CHEQUE_PROPIO: 'Cheque propio', RETENCION: 'Retención', SISTEMA_ANTERIOR: 'Pago del sistema anterior', SALDO_A_FAVOR: 'Saldo a favor del proveedor', REDONDEO: 'Redondeo', COMPENSACION: 'Compensación' };
 
 // 11/12/2026: pantalla con el formato estándar — arriba filtros y «+ Nueva orden de pago», abajo una grilla con las acciones de cada renglón.
 // «Mostrar» elige la lista: órdenes de pago hechas, facturas de proveedores por pagar o saldo a favor con proveedores.
@@ -12216,8 +12353,8 @@ function oplTabla() {
     var comp = (dets.length ? dets.slice(0, 3).join('<br>') + (dets.length > 3 ? '<div class="tdim" style="font-size:11px">y ' + (dets.length - 3) + ' más</div>' : '') : '') + (o.A_CUENTA > 0 ? '<div class="tdim" style="font-size:11px">a cuenta ' + fmt(o.A_CUENTA) + '</div>' : '');
     var acc = '<button class="btn btn-xs btn-info" title="Ver la orden de pago" onclick="opVerDetalle(\'' + o.ID_OP + '\')"><i class="fas fa-eye"></i></button> ' +
       '<button class="btn btn-xs btn-s" title="Imprimir o PDF" onclick="opImprimir(\'' + o.ID_OP + '\')"><i class="fas fa-print"></i></button>' +
-      (an ? '' : ' <button class="btn btn-xs btn-s" title="Corregir a qué facturas se aplica" onclick="opReimpPedir(\'' + o.ID_OP + '\')"><i class="fas fa-random"></i></button>') +
-      (an ? '' : ' <button class="btn btn-xs btn-d" title="Anular (vuelve todo atrás: la plata vuelve a la caja y las facturas quedan otra vez por pagar)" onclick="opAnularPedir(\'' + o.ID_OP + '\')"><i class="fas fa-ban"></i></button>');
+      (cpsDeFormas(o.FORMAS) ? cpsBtn(o.FORMAS) : '') + (an || cpsDeFormas(o.FORMAS) ? '' : ' <button class="btn btn-xs btn-s" title="Corregir a qué facturas se aplica" onclick="opReimpPedir(\'' + o.ID_OP + '\')"><i class="fas fa-random"></i></button>') +
+      (an || cpsDeFormas(o.FORMAS) ? '' : ' <button class="btn btn-xs btn-d" title="Anular (vuelve todo atrás: la plata vuelve a la caja y las facturas quedan otra vez por pagar)" onclick="opAnularPedir(\'' + o.ID_OP + '\')"><i class="fas fa-ban"></i></button>');
     return '<tr' + (an ? ' style="opacity:.55"' : '') + '><td class="mono" style="font-size:12px">' + fmtD(o.FECHA) + '</td><td class="mono" style="font-size:12px"><b>' + opEsc(o.NRO_OP) + '</b></td>' +
       '<td style="font-size:12px">' + opEsc(opProvNom(o.ID_PROVEEDOR)) + '</td><td style="font-size:11px">' + (comp || '<span class="tdim">—</span>') + '</td>' +
       '<td style="font-size:11px">' + (o.FORMAS || []).map(function(f) { return opEsc(OP_FORMA_TXT[f.FORMA] || f.FORMA); }).join(' + ') + '</td>' +
@@ -12319,7 +12456,7 @@ function opPintarFormas() {
     var h = '<div style="border:1.5px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px">' +
       '<div class="fr"><div class="fg"><label class="fl">Forma</label><select id="opf-FORMA-' + i + '" class="fs" onchange="opFormaCambio(' + i + ')">' +
       (f.FORMA ? '' : '<option value="" selected>— Elegí con qué se paga —</option>') +
-      Object.keys(OP_FORMA_TXT).filter(function(k) { return k !== 'REDONDEO' && k !== 'SISTEMA_ANTERIOR'; }).map(function(k) { return '<option value="' + k + '"' + sel(k) + '>' + OP_FORMA_TXT[k] + '</option>'; }).join('') + '</select></div>';
+      Object.keys(OP_FORMA_TXT).filter(function(k) { return k !== 'REDONDEO' && k !== 'SISTEMA_ANTERIOR' && k !== 'COMPENSACION'; }).map(function(k) { return '<option value="' + k + '"' + sel(k) + '>' + OP_FORMA_TXT[k] + '</option>'; }).join('') + '</select></div>';
     if (f.FORMA === 'CHEQUE_TERCERO') {
       var chs = (_OP.CHEQUES || []);
       h += '<div class="fg" style="flex:2"><label class="fl">Cheque en cartera</label><div style="display:flex;gap:6px" class="mb1"><input class="fi" id="opf-qn-' + i + '" style="width:120px" placeholder="N° de cheque" oninput="opChqBuscar(' + i + ')"/><input class="fi" id="opf-q-' + i + '" placeholder="Cliente, banco, importe, fecha…" oninput="opChqBuscar(' + i + ')"/></div><select id="opf-ID_CHEQUE-' + i + '" class="fs" onchange="opFormaCambio(' + i + ')"><option value="">' + (chs.length ? '— Elegir —' : 'No hay cheques de terceros en cartera') + '</option>' +
@@ -12424,6 +12561,7 @@ function opVerDetalle(id) {
 // Orden de pago impresa: para el proveedor (recibí conforme) y para el archivo
 function opImprimir(id) {
   var o = opBuscar(id); if (!o) { toast('No encontrada', 'r2'); return; }
+  if (cpsDeFormas(o.FORMAS)) return cpsImprimir(cpsDeFormas(o.FORMAS));
   var p = (_OP.PROVEEDORES || []).filter(function(x) { return String(x.ID_PROVEEDOR) === String(o.ID_PROVEEDOR); })[0] || {};
   var caja = function(idc) { var c = (_OP.CAJAS || []).filter(function(x) { return String(x.ID_CAJA) === String(idc); })[0]; return c ? c.CAJA_DESC : ''; };
   var an = o.ESTADO === 'ANULADO';
@@ -29821,8 +29959,8 @@ var GER_COL = {
   gastos: [['FECHA', 'Fecha', 'd'], ['TIPO', 'Tipo'], ['SUBTIPO', 'Subtipo'], ['DESC', 'Detalle'], ['PROV', 'Proveedor'], ['CPB', 'Comprobante'], ['COSTO', 'Sin IVA', 'm'], ['IVA', 'IVA', 'm'], ['TOTAL', 'Total', 'm'], ['SUC', 'Sucursal']],
   financiero: [['FECHA', 'Fecha', 'd'], ['ENTIDAD', 'Con quién'], ['DESC', 'Detalle'], ['OPERACION', 'Cheques descontados', 'm'], ['RECIBIDO', 'Plata recibida', 'm'], ['COSTO', 'Costo', 'm'], ['PCT', '% de costo', 'n']],
   combustible: [['FECHA', 'Fecha', 'd'], ['DOC', 'Documento'], ['NRO', 'Número'], ['VEH', 'Vehículo / estación'], ['CHOFER', 'Chofer'], ['LITROS', 'Litros', 'n'], ['IMPORTE', 'Importe del comprobante', 'm'], ['COSTO', 'Costo sin IVA', 'm'], ['IVA', 'IVA', 'm'], ['COMO', 'Cómo se cuenta']],
-  cobros: [['FECHA', 'Fecha', 'd'], ['NRO', 'Recibo'], ['CLIENTE', 'Cliente'], ['PLATA', 'Plata que entró', 'm'], ['RET', 'Retenciones', 'm'], ['AJUSTE', 'Conciliación / sistema anterior', 'm'], ['TOTAL', 'Total del recibo', 'm'], ['FORMAS', 'Cómo pagó']],
-  pagos: [['FECHA', 'Fecha', 'd'], ['NRO', 'Orden de pago'], ['PROV', 'Proveedor'], ['PLATA', 'Plata que salió', 'm'], ['AJUSTE', 'Sistema anterior / a favor', 'm'], ['A_CUENTA', 'A cuenta', 'm'], ['FORMAS', 'Cómo se pagó']],
+  cobros: [['FECHA', 'Fecha', 'd'], ['NRO', 'Recibo'], ['CLIENTE', 'Cliente'], ['PLATA', 'Plata que entró', 'm'], ['RET', 'Retenciones', 'm'], ['AJUSTE', 'Sin plata: conciliación, compensación, sistema anterior', 'm'], ['TOTAL', 'Total del recibo', 'm'], ['FORMAS', 'Cómo pagó']],
+  pagos: [['FECHA', 'Fecha', 'd'], ['NRO', 'Orden de pago'], ['PROV', 'Proveedor'], ['PLATA', 'Plata que salió', 'm'], ['AJUSTE', 'Sin plata: sistema anterior, a favor, compensación', 'm'], ['A_CUENTA', 'A cuenta', 'm'], ['FORMAS', 'Cómo se pagó']],
   produccion: [['FECHA', 'Terminada', 'd'], ['MARCA', 'Marca grabada'], ['DOT', 'DOT'], ['CLIENTE', 'Cliente'], ['MEDIDA', 'Medida'], ['TRABAJO', 'Trabajo'], ['MAT', 'Materiales', 'm'], ['HERR', 'Herramental', 'm'], ['FIJOS', 'Gastos fijos', 'm'], ['COSTO', 'Costo total', 'm']],
   rechazadas: [['FECHA', 'Rechazada', 'd'], ['MARCA', 'Marca grabada'], ['DOT', 'DOT'], ['CLIENTE', 'Cliente'], ['MEDIDA', 'Medida'], ['MOTIVO', 'Motivo']],
   saldo: [['NOMBRE', 'Nombre'], ['SALDO', 'Saldo', 'm']],
