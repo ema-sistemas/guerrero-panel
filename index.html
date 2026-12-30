@@ -3987,6 +3987,7 @@ async function appInit() {
   _hist.pagina = null;
   histReplace({ ema: 1, base: 1 });
   if (inicio) navTo(inicio);
+  if (cgQrEntrada()) return;   // entró por la etiqueta de un producto: sin avisos encima
   // Aviso de insumos por acabarse, una vez por ingreso
   if (typeof cobAvisoInicio === 'function' && !window.EMA_MODO_TABLERO && !rolMec()) setTimeout(cobAvisoInicio, 1500);
   // Aviso de asistencia (quién falta hoy, certificados para revisar), una vez por ingreso
@@ -4126,7 +4127,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD='202612301312';
+var EMA_BUILD='202612301349';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -12760,17 +12761,14 @@ function stgReporte() {
   h += '<table class="det"><thead><tr><th style="width:' + (R.sucs.length ? 15 : 17) + '%">Código</th><th>' + (STG_.vista === 'INS' ? 'Insumo' : 'Artículo') + '</th><th class="n" style="width:8%">Stock</th>' + (ins ? '<th class="n" style="width:11%">Piezas</th>' : '') +
     R.sucs.map(function(s) { return '<th class="n" style="width:8%">' + stgE(stgSucNom(s.CODIGO)) + '</th>'; }).join('') +
     '</tr></thead><tbody>';
-  var rub = null, subN = 0;
-  var cierre = function() { if (rub !== null) h += '<tr class="tot"><td colspan="' + ncol + '"><b>' + stgE(rub) + '</b> · ' + subN + (subN === 1 ? ' renglón' : ' renglones') + '</td></tr>'; };
+  var rub = null;   // 30/12/2026 (Anibal): el grupo va solo como título, sin repetirlo al final
   R.filas.forEach(function(f) {
-    if (f.RUBRO !== rub) { cierre(); rub = f.RUBRO; subN = 0; h += '<tr><td colspan="' + ncol + '" style="background:#e5e7eb;font-weight:700">' + stgE(rub) + '</td></tr>'; }
-    subN++;
+    if (f.RUBRO !== rub) { rub = f.RUBRO; h += '<tr><td colspan="' + ncol + '" style="background:#e5e7eb;font-weight:700">' + stgE(rub) + '</td></tr>'; }
     h += '<tr><td style="font-family:monospace;font-size:8px;white-space:nowrap;letter-spacing:-.2px">' + stgE(f.COD) + '</td><td>' + stgE(f.NOM) + '</td><td class="n"' + (f.ST < 0 ? ' style="color:#b91c1c"' : '') + '><b>' + stgN(f.ST) + '</b> ' + stgE(f.UNI) + '</td>' +
       (ins ? '<td class="n">' + (f.PZ !== null ? '<b>' + n2(f.PZ) + '</b> <span style="color:#555">de ' + n2(f.KGPZ) + ' kg</span>' : '') + '</td>' : '') +
       f.SUCS.map(function(v) { return '<td class="n">' + (v ? stgN(v) : '—') + '</td>'; }).join('') +
       '</tr>';
   });
-  cierre();
   h += '<tr class="tot"><td colspan="' + ncol + '"><b>TOTAL</b> · ' + R.filas.length + (R.filas.length === 1 ? ' renglón' : ' renglones') + '</td></tr></tbody></table>' +
     '<div class="nota">Stock del sistema al ' + hoy + '. ' + (ins ? 'Piezas = kilos ÷ kilos por pieza (bandas, tacos, cojín, calandrado). ' : '') + '</div>' +
     '<div class="firmas"><div>Contó</div><div>Controló</div></div>';
@@ -13577,7 +13575,7 @@ function rsfPintar() {
 }
 // Código leído por la cámara o la pistola: VT-A:<código artículo> · VT-I:<código insumo> · o el código suelto
 function rsfPorCodigo(txt) {
-  txt = String(txt || '').trim(); if (!txt) return;
+  txt = cgQrLeer(txt).t; if (!txt) return;
   var m = /^VT-([AI]):(.+)$/.exec(txt), cod = (m ? m[2] : txt).trim(), cU = cod.toUpperCase();
   var ins = (m && m[1] === 'A') ? null : (RSF_.ins || []).filter(function(x) { return String(x.ID_INSUMO).toUpperCase() === cU; })[0];
   var art = (m && m[1] === 'I') ? null : (window._stArticulos || []).filter(function(a) { return String(a.CODIGO || '').toUpperCase() === cU || String(a.ID_ARTICULO) === cod; })[0];
@@ -25571,6 +25569,7 @@ async function renderCargaStock() {
     '<div class="flex gap2 mb3" style="flex-wrap:wrap"><button class="btn" id="cg-v1" onclick="CG_.vista=\'cargar\';cgPintar()">✏️ Cargar</button><button class="btn" id="cg-v2" onclick="CG_.vista=\'hechas\';cgPintar()">📋 Cargas hechas</button>' + (CG_.fija ? '' : '<button class="btn" id="cg-v3" onclick="CG_.vista=\'semanal\';IV_.modo=\'ver\';IV_.id=0;cgPintar()">🧮 Inventario semanal</button>') + '</div>' +
     '<div id="cg-body"><div class="tdim" style="padding:20px">Cargando…</div></div>';
   if (CG_.vista === 'cargar') await cgRecargar(); else cgPintar();
+  if (window._cgQr) { var qrE = window._cgQr; window._cgQr = ''; await cgIrA(qrE); }
 }
 async function cgRecargar() {
   var b = $id('cg-body'); if (b) b.innerHTML = '<div class="tdim" style="padding:20px">Cargando la lista…</div>';
@@ -25948,7 +25947,27 @@ var INS_ALTA_CB = null;
 // ── Etiquetas QR y escaneo con el celular (09/12/2026, Anibal) ──
 // El QR lleva solo el código, con un prefijo que dice si es insumo o artículo: "VT-I:IN0023" / "VT-A:3147".
 // Al escanear, la pantalla cambia sola a la lista que corresponde y deja el cursor en la cantidad de ese renglón.
-function cgQrTexto(tipo, cod) { return (tipo === 'ART' ? 'VT-A:' : 'VT-I:') + cod; }
+// 30/12/2026 (Anibal): el QR lleva la dirección del sistema, así se lee con la cámara común del celular y abre el producto.
+// Las etiquetas anteriores (VT-I:… / VT-A:…) se siguen leyendo con «Escanear».
+function cgQrTexto(tipo, cod, suc) { return 'https://sistema.vulcantreadsrl.com.ar/?qr=' + (tipo === 'ART' ? 'A.' : 'I.') + encodeURIComponent(cod) + (tipo === 'ART' && suc && suc !== 'PLANTA' ? '&s=' + suc : ''); }
+// Devuelve el código corto (VT-A:3147) y el depósito, venga de una etiqueta nueva o de una anterior
+function cgQrLeer(txt) {
+  txt = String(txt || '').trim(); var m = /[?&]qr=([AI])\.([^&#]+)/.exec(txt), s = /[?&]s=(GUEMES|SALTA|PLANTA)\b/.exec(txt), c = '';
+  if (!m) return { t: txt, s: '' };
+  try { c = decodeURIComponent(m[2]); } catch (e) { c = m[2]; }
+  return { t: 'VT-' + m[1] + ':' + c, s: m[1] === 'A' ? (s ? s[1] : 'PLANTA') : '' };
+}
+// Entró por la etiqueta: se guarda hasta que ponga su clave y ahí se abre el producto
+(function() {
+  if (!/[?&]qr=[AI]\./.test(location.search)) return;
+  try { sessionStorage.setItem('ema_qr', location.href); history.replaceState(null, '', location.pathname); } catch (e) {}
+})();
+function cgQrEntrada() {
+  var u = ''; try { u = sessionStorage.getItem('ema_qr') || ''; sessionStorage.removeItem('ema_qr'); } catch (e) {}
+  if (!u) return false;
+  if (!puedeVerPagina('carga-stock')) { toast('Tu usuario no tiene permiso para ver el stock', 'r2'); return false; }
+  CG_.vista = 'cargar'; window._cgQr = u; navTo('carga-stock'); return true;
+}
 function cgQrSvg(txt) {
   if (typeof qrcode !== 'function') return '';
   var q = qrcode(0, 'M'); q.addData(txt); q.make();
@@ -25976,7 +25995,7 @@ function cgEtiquetasImprimir() {
     '.eq .qq{width:' + med.q + 'mm;height:' + med.q + 'mm;margin:0 auto}.eq .qq svg{width:100%;height:100%;display:block}' +
     '.eq .cc{font:bold ' + med.f + 'pt Arial;margin-top:0.5mm;word-break:break-all;line-height:1.1}.eq .nn{font:' + (med.f - 1) + 'pt Arial;line-height:1.1;max-height:3.2em;overflow:hidden}</style>';
   var h = css + '<div style="font-size:9pt;margin-bottom:3mm">Etiquetas QR · ' + pcEsc(lugar) + ' · ' + L.length + ' etiqueta' + (L.length === 1 ? '' : 's') + '</div><div class="eqs">' +
-    L.map(function(f) { return '<div class="eq"><div class="qq">' + cgQrSvg(cgQrTexto(CG_.tipo, f.codigo)) + '</div><div class="cc">' + pcEsc(f.codigo) + '</div>' + (med.nom ? '<div class="nn">' + pcEsc(f.nombre) + '</div>' : '') + '</div>'; }).join('') + '</div>';
+    L.map(function(f) { return '<div class="eq"><div class="qq">' + cgQrSvg(cgQrTexto(CG_.tipo, f.codigo, CG_.suc)) + '</div><div class="cc">' + pcEsc(f.codigo) + '</div>' + (med.nom ? '<div class="nn">' + pcEsc(f.nombre) + '</div>' : '') + '</div>'; }).join('') + '</div>';
   closeModal();
   pcImprimir('Etiquetas QR ' + lugar, h, false, 6);
 }
@@ -26028,7 +26047,9 @@ function cgCamCerrar() {
 }
 // Lleva al renglón del código leído (o escrito por un lector de pistola en el buscador)
 async function cgIrA(txt) {
-  txt = String(txt || '').trim();
+  var qrL = cgQrLeer(txt); txt = qrL.t;
+  if (qrL.s && !CG_.fija && CG_.tipo === 'ART' && CG_.suc !== qrL.s) { CG_.suc = qrL.s; CG_.d = null; CG_.rubro = ''; CG_.filtro = ''; await cgRecargar(); }
+  else if (qrL.s && !CG_.fija && CG_.tipo !== 'ART') CG_.suc = qrL.s;
   var m = /^VT-([AI]):(.+)$/.exec(txt), tipoQr = m ? (m[1] === 'A' ? 'ART' : '') : '', cod = m ? m[2] : txt;
   if (tipoQr === 'ART' && CG_.tipo !== 'ART') { CG_.tipo = 'ART'; CG_.d = null; CG_.rubro = ''; CG_.filtro = ''; await cgRecargar(); }
   if (m && m[1] === 'I' && CG_.tipo === 'ART') { CG_.tipo = 'INS_PLANTA'; CG_.suc = CG_.fija ? CG_.suc : 'PLANTA'; CG_.d = null; CG_.rubro = ''; CG_.filtro = ''; await cgRecargar(); }
@@ -31465,7 +31486,7 @@ function agInformeHTML(desde, hasta, para, com, conEst, conFal) {
   return h;
 }
 // ── Avance del sistema para el dueño (celular, solo lectura): de un día o desde el inicio, en pantalla y en PDF ──
-var AV_ = { rango: 'todo' };
+var AV_ = { rango: 'semana' };   // 30/12/2026 (Anibal): abre en la semana, solo con lo que se hizo; las áreas y lo que falta, en «Desde el inicio»
 async function renderAvance() {
   var el = $id('page-avance'); if (!el) return;
   el.innerHTML = '<div class="al">Cargando el avance…</div>';
@@ -31486,9 +31507,9 @@ function avPintar() {
   el.innerHTML = css + '<div style="max-width:900px;margin:0 auto"><div style="font-size:20px;font-weight:800">📈 Avance del sistema</div><div class="tdim" style="font-size:13px;margin-bottom:8px">Lo que se hizo, cómo está cada área y lo que sigue.</div>' +
     '<div class="flex gap2 mb2" style="flex-wrap:wrap">' + [['hoy', 'Hoy'], ['semana', 'Últimos 7 días'], ['todo', 'Desde el inicio']].map(function(x) { return '<button class="btn btn-sm ' + (AV_.rango === x[0] ? 'btn-p' : 'btn-s') + '" onclick="AV_.rango=\'' + x[0] + '\';avPintar()">' + x[1] + '</button>'; }).join('') +
     '<button class="btn btn-sm btn-p" style="margin-left:auto" onclick="avPDF()"><i class="fas fa-file-pdf"></i> PDF</button></div>' +
-    '<div class="av-doc">' + agInformeHTML(r[0], r[1], (SES && SES.nombre) || '', '', true, true) + '</div></div>';
+    '<div class="av-doc">' + agInformeHTML(r[0], r[1], (SES && SES.nombre) || '', '', AV_.rango === 'todo', AV_.rango === 'todo') + '</div></div>';
 }
-function avPDF() { var r = avRango(); pcImprimir('Informe de avance ' + (r[0] === r[1] ? r[0] : r[0] + ' al ' + r[1]), agInformeHTML(r[0], r[1], (SES && SES.nombre) || '', '', true, true), false); }
+function avPDF() { var r = avRango(); pcImprimir('Informe de avance ' + (r[0] === r[1] ? r[0] : r[0] + ' al ' + r[1]), agInformeHTML(r[0], r[1], (SES && SES.nombre) || '', '', AV_.rango === 'todo', AV_.rango === 'todo'), false); }
 function agForm(id) {
   var it = id ? agItem(id) : { FECHA: agHoy(), AREA: AG_.area || '', TITULO: '', DETALLE: '', ESTADO: 'SIN_PROBAR', ORIGEN: '' };
   var areas = {}; AG_.d.ITEMS.forEach(function(x) { areas[x.AREA] = 1; });
