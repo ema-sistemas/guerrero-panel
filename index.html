@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "chq301221635"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "sal301221735"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4130,7 +4130,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD='202612301635';
+var EMA_BUILD='202612301735';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -30311,6 +30311,16 @@ async function renderIvaLibros() {
     IVL_.d = r; IVL_.q = ''; ivlPintar();
   } catch (e) { if (ped === IVL_.ped && $id('ivl-res')) { IVL_.d = null; $id('ivl-res').innerHTML = '<div class="al al-r">' + ivlEsc(e.message || e) + '</div>'; } }
 }
+// Lo que quedó a favor en la última declaración presentada (saldo técnico + libre disponibilidad): se carga por mes. RES > 0 = a pagar; < 0 = a favor
+function ivlUnMes() { return IVL_.d.DESDE.slice(0, 7) === IVL_.d.HASTA.slice(0, 7); }
+function ivlTieneAnt() { return ivlUnMes() && IVL_.d.SALDO_ANT !== null && IVL_.d.SALDO_ANT !== undefined; }
+function ivlRes() { return Math.round((IVL_.d.SALDO - (ivlTieneAnt() ? IVL_.d.SALDO_ANT : 0)) * 100) / 100; }
+async function ivlAnt() {
+  var v = String($v('ivl-ant') || '').trim(), n = Number(v);
+  if (v !== '' && (!(n >= 0) || n >= 1e11)) { toast('Poné un importe en pesos (0 si no hay saldo), o dejalo vacío para sacarlo', 'r2'); return; }
+  try { var r = await gsRun('gsSaveConfig', 'iva_saldo_ant_' + IVL_.d.DESDE.slice(0, 7), v === '' ? '' : String(n)); if (r && r.ok === false) throw new Error(r.error || 'No se guardó'); toast(v === '' ? 'Saldo sacado' : 'Saldo guardado: ' + fmt(n), 'g'); renderIvaLibros(); }
+  catch (e) { toast('No se guardó: ' + (e.message || e), 'r2'); }
+}
 function ivlEnCurso() { return IVL_.d.HASTA >= fechaISO(new Date()); }
 function ivlSinCargar() { return (IVL_.d.ESPERA || []).filter(function(x) { return x.SABE; }); }
 function ivlSinDato() { return (IVL_.d.ESPERA || []).filter(function(x) { return !x.SABE; }); }
@@ -30327,19 +30337,20 @@ function ivlEsperaHtml() {
 }
 // Lo que puede mover el IVA lo que falta cargar (a lo sumo 21 % de cada factura A): si cambia el color, el semáforo no se prende
 function ivlSemaforo() {
-  var s = ivlSemCalc(IVL_.d.SALDO), e = ivlSinDato(), mv = 0; if (!e.length || s.c < 0) return s;
+  if (ivlUnMes() && !ivlTieneAnt()) return { c: -1, t: 'FALTA CARGAR LO QUE HABÍA A FAVOR EN ARCA', m: 'Está en la declaración del mes anterior. Sin ese dato no se sabe si da a pagar o a favor: abajo está solo la diferencia del mes.' };
+  var s = ivlSemCalc(ivlRes()), e = ivlSinDato(), mv = 0; if (!e.length || s.c < 0) return s;
   e.forEach(function(x) { var nc = [3, 53, 112, 203].indexOf(x.CLASE) !== -1; if ([1, 2, 3, 51, 52, 53, 81, 112, 201, 202, 203].indexOf(x.CLASE) !== -1) mv += (nc ? -1 : 1) * x.TOTAL / 1.21 * 0.21; });
-  if (ivlSemCalc(IVL_.d.SALDO - mv).c !== s.c) return { c: -1, t: 'SIN SEMÁFORO: FALTA CARGAR', m: 'Lo que falta cargar puede cambiar el color. ' + s.m };
+  if (ivlSemCalc(ivlRes() - mv).c !== s.c) return { c: -1, t: 'SIN SEMÁFORO: FALTA CARGAR', m: 'Lo que falta cargar puede cambiar el color. ' + s.m };
   s.m += ' Lo que falta cargar no cambia el color.'; return s;
 }
 // Semáforo: IVA a pagar de cada mes contra el tope que pongan ustedes; sin tope, contra el promedio de los 3 meses anteriores
 function ivlSemCalc(x) {
   var d = IVL_.d, ms = d.MESES || [], tope = d.TOPE || 0, un = d.DESDE.slice(0, 7) === d.HASTA.slice(0, 7), ref = tope, de = 'del tope que pusieron';
-  if (x <= 0) return { c: 0, t: 'IVA A FAVOR', m: 'El IVA de las compras supera al de las ventas en ' + fmt(-x) + '.' };
+  if (x <= 0) return { c: 0, t: 'IVA A FAVOR', m: ivlTieneAnt() && d.SALDO_ANT > 0 ? fmt(-x) + ' a favor, contando los ' + fmt(d.SALDO_ANT) + ' que ya estaban a favor en la última declaración presentada en ARCA.' : 'El IVA de las compras supera al de las ventas en ' + fmt(-x) + '.' };
   if (!un) return { c: -1, t: 'PERÍODO DE VARIOS MESES', m: 'El semáforo compara mes por mes: elegí un solo mes para verlo.' };
   if (!(ref > 0)) { var an = ms.slice(0, 3).filter(function(q) { return q.N > 0; }); if (an.length < 3) return { c: -1, t: 'SIN SEMÁFORO', m: 'No hay 3 meses anteriores cargados para comparar. Se puede poner un tope por mes.' }; ref = an.reduce(function(s, q) { return s + q.SALDO; }, 0) / 3; de = 'del promedio de los 3 meses anteriores'; }
   if (!(ref > 0)) return { c: 2, t: 'ESTE MES HAY MÁS IVA PARA PAGAR QUE LO HABITUAL', m: 'Los 3 meses anteriores dieron, en promedio, a favor.' };
-  var p = Math.round(x / ref * 100), base = 'Ventas menos compras da ' + fmt(x) + ': es el ' + p + ' % ' + de + ' (' + fmt(ref) + ').';
+  var p = Math.round(x / ref * 100), base = (ivlTieneAnt() ? 'Con el saldo anterior descontado da ' : 'Ventas menos compras da ') + fmt(x) + ': es el ' + p + ' % ' + de + ' (' + fmt(ref) + ').';
   if (p <= 80) return { c: 0, t: tope > 0 ? 'DENTRO DEL TOPE DE IVA' : 'ESTE MES HAY MENOS IVA PARA PAGAR QUE LO HABITUAL', m: base };
   if (p <= 100) return { c: 1, t: tope > 0 ? 'CERCA DEL TOPE DE IVA' : 'IVA PARA PAGAR PARECIDO A LO HABITUAL', m: base };
   return { c: 2, t: tope > 0 ? 'SE PASÓ EL TOPE DE IVA' : 'ESTE MES HAY MÁS IVA PARA PAGAR QUE LO HABITUAL', m: base };
@@ -30348,7 +30359,7 @@ function ivlSemHtml(s) {
   var on = ['#22c55e', '#facc15', '#ef4444'], fo = ['#f0fdf4', '#fefce8', '#fef2f2'], bo = ['#86efac', '#fde047', '#fca5a5'], tx = ['#166534', '#854d0e', '#b91c1c'], k = s.c;
   return '<div class="ivl-sem" id="ivl-sem" data-c="' + k + '" style="background:' + (fo[k] || '#f8fafc') + ';border-color:' + (bo[k] || '#cbd5e1') + '"><div class="ivl-luces">' + [2, 1, 0].map(function(i) { return '<i' + (k === i ? ' style="background:' + on[i] + ';box-shadow:0 0 10px ' + on[i] + '"' : '') + '></i>'; }).join('') + '</div>' +
     '<div style="flex:1;min-width:220px"><div style="font-size:18px;font-weight:800;color:' + (tx[k] || '#334155') + '">' + s.t + '</div><div style="font-size:13px;margin-top:3px">' + s.m + '</div></div>' +
-    '<div class="no-print" style="font-size:12px"><div class="tdim" style="margin-bottom:3px">Tope por mes (ventas menos compras)</div><div style="display:flex;gap:6px"><input id="ivl-tope" class="fi" type="number" min="0" step="100000" style="width:140px" placeholder="Sin tope" value="' + (IVL_.d.TOPE || '') + '"><button class="btn btn-s btn-sm" onclick="ivlTope()">Guardar</button></div></div></div>';
+    '<div class="no-print" style="font-size:12px"><div class="tdim" style="margin-bottom:3px">Tope por mes (ventas menos compras)</div><div style="display:flex;gap:6px"><input id="ivl-tope" class="fi" type="number" min="0" step="100000" style="width:140px" placeholder="Sin tope" value="' + (IVL_.d.TOPE || '') + '"><button class="btn btn-s btn-sm" onclick="ivlTope()">Guardar</button></div>' + (ivlUnMes() ? '<div class="tdim" style="margin:8px 0 3px">A favor según la última declaración (ARCA)</div><div style="display:flex;gap:6px"><input id="ivl-ant" class="fi" type="number" min="0" step="0.01" style="width:140px" placeholder="Falta cargar" value="' + (ivlTieneAnt() ? IVL_.d.SALDO_ANT : '') + '"><button class="btn btn-s btn-sm" onclick="ivlAnt()">Guardar</button></div>' : '') + '</div></div>';
 }
 async function ivlTope() {
   var v = String($v('ivl-tope') || '').trim(), n = v === '' ? 0 : Number(v);
@@ -30364,7 +30375,8 @@ function ivlPintar() {
   var h = ivlSemHtml(ivlSemaforo()) + ivlEsperaHtml() + '<div class="ivl-k">' +
     ivlKpi('IVA ventas (débito)', fmt(V.IVA), nx(V.N, 'comprobante', 'comprobantes') + ' · neto ' + fmt(V.NETO_21 + V.NETO_105 + V.NETO_27), IVL_COL.v, 'ivl-kv') +
     ivlKpi('IVA compras (crédito)', fmt(C.IVA), nx(C.N, 'comprobante', 'comprobantes') + (ivlSinCargar().length ? ' · ' + ivlSinCargar().length + ' tomados de ARCA, sin cargar' : ' · neto ' + fmt(C.NETO_21 + C.NETO_105 + C.NETO_27)), IVL_COL.c, 'ivl-kc') +
-    ivlKpi('Ventas menos compras', fmt(Math.abs(d.SALDO)), (d.SALDO > 0 ? 'Más ventas que compras' : 'Más compras que ventas: a favor') + ', antes de retenciones y saldos anteriores', d.SALDO > 0 ? '#b45309' : '#16a34a', 'ivl-ks') +
+    ivlKpi('Ventas menos compras', fmt(Math.abs(d.SALDO)), (d.SALDO > 0 ? 'Más ventas que compras' : 'Más compras que ventas: a favor') + ', solo de este período', d.SALDO > 0 ? '#b45309' : '#16a34a', 'ivl-ks') +
+    (ivlTieneAnt() ? ivlKpi('A favor en ARCA', fmt(d.SALDO_ANT), 'Según la última declaración presentada', '#16a34a', 'ivl-ka') + ivlKpi(ivlRes() > 0 ? 'Resultado: a pagar' : 'Resultado: a favor', fmt(Math.abs(ivlRes())), 'Antes de las retenciones de este mes', ivlRes() > 0 ? '#b45309' : '#16a34a', 'ivl-kf') : '') +
     ivlKpi('Retenciones de IVA', fmt(R.IVA), 'Aparte: las hicieron los clientes' + (d.PERCEP_IVA ? ' · percepciones de IVA identificadas ' + fmt(d.PERCEP_IVA) : ''), '#7c3aed', 'ivl-kr') + '</div>';
   var ms = (d.MESES || []).filter(function(q) { return q.N > 0; }), mx = Math.max.apply(null, [1].concat(ms.map(function(q) { return Math.max(q.VENTAS, q.COMPRAS); })));
   var fa = function(t, a, b, c) { return '<tr><td>' + t + '</td><td class="mono tr">' + fmt(a) + '</td><td class="mono tr">' + fmt(b) + '</td><td class="mono tr"><b>' + fmt(a - b) + '</b></td></tr>'; };
@@ -30380,7 +30392,7 @@ function ivlPintar() {
 }
 function ivlRetFilas() { var R = IVL_.d.RETENCIONES.TOT, f = [['IVA', R.IVA, 'se descuenta en la declaración'], ['Ganancias', R.GANANCIAS, 'no baja el IVA'], ['Ingresos Brutos', R.IIBB, 'no baja el IVA']]; if (R.OTRA) f.push(['Sin identificar', R.OTRA, 'falta el certificado']); return f; }
 function ivlNotas() {
-  var n = ['IVA por fecha de comprobante. La declaración la hace el estudio: ahí se suman retenciones, percepciones y el saldo a favor de meses anteriores.', 'Las notas de crédito restan. Las ventas sin factura no entran.',
+  var n = ['IVA por fecha de comprobante. La declaración la hace el estudio: ahí se suman retenciones y percepciones.' + (ivlTieneAnt() ? ' Lo que había a favor sale de la última declaración de IVA presentada en ARCA (saldo técnico más saldo de libre disponibilidad).' : ''), 'Las notas de crédito restan. Las ventas sin factura no entran.',
     'Percepciones / otros: percepciones de IVA e Ingresos Brutos, impuestos internos y a los combustibles, todos juntos como están en la factura cargada.', 'Retenciones: van por la fecha del certificado; si el recibo no la tiene, por la fecha del recibo.'];
   if ((IVL_.d.ESPERA || []).length) n.unshift(ivlEsperaTxt());
   if (ivlEnCurso()) n.unshift('PERÍODO SIN CERRAR: con lo cargado hasta el ' + fmtD(Date.now()) + '.');
@@ -30420,6 +30432,8 @@ function ivlTabla() { var el = $id('ivl-tab'); if (el && IVL_.d) el.innerHTML = 
 function ivlResumenFilas() {
   var d = IVL_.d, V = d.VENTAS.TOT, C = d.COMPRAS.TOT;
   var f = [['IVA ventas (débito fiscal)', V.IVA], ['IVA compras (crédito fiscal)', -C.IVA], [d.SALDO > 0 ? 'Diferencia: ventas mayor que compras' : 'Diferencia: compras mayor que ventas', d.SALDO, 1]];
+  if (ivlTieneAnt()) f.push(['A favor según la última declaración presentada en ARCA', -d.SALDO_ANT], [ivlRes() > 0 ? 'Resultado: a pagar, antes de las retenciones de este mes' : 'Resultado: a favor, antes de las retenciones de este mes', ivlRes(), 1]);
+  else if (ivlUnMes()) f.push(['Falta cargar lo que había a favor en la declaración del mes anterior', 0]);
   return f;
 }
 function ivlImprimir() {
