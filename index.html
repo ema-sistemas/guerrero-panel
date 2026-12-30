@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "iva301221540"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "iva301221556"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4130,7 +4130,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD='202612301539';
+var EMA_BUILD='202612301557';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -30303,9 +30303,13 @@ async function renderIvaLibros() {
   } catch (e) { if (ped === IVL_.ped && $id('ivl-res')) { IVL_.d = null; $id('ivl-res').innerHTML = '<div class="al al-r">' + ivlEsc(e.message || e) + '</div>'; } }
 }
 function ivlEnCurso() { return IVL_.d.HASTA >= fechaISO(new Date()); }
+function ivlSinCargar() { return (IVL_.d.ESPERA || []).filter(function(x) { return x.SABE; }); }
+function ivlSinDato() { return (IVL_.d.ESPERA || []).filter(function(x) { return !x.SABE; }); }
 function ivlEsperaTxt() {
-  var e = IVL_.d.ESPERA || [];
-  return 'FALTA CARGAR ' + (e.length === 1 ? '1 comprobante que está en ARCA y no suma acá: ' : e.length + ' comprobantes que están en ARCA y no suman acá: ') + e.map(function(x) { return x.PROVEEDOR + ' ' + x.TIPO + ' ' + x.NRO + ' del ' + fmtD(x.FECHA) + ' por ' + fmt(x.TOTAL); }).join('; ') + '.';
+  var a = ivlSinCargar(), b = ivlSinDato(), t = [], una = function(x) { return x.PROVEEDOR + ' ' + x.NRO + ' (' + fmt(x.TOTAL) + ')'; };
+  if (a.length) t.push('YA SUMADO, PERO FALTA CARGAR LA COMPRA EN EL SISTEMA: ' + a.map(una).join('; ') + '. Son ' + fmt(a.reduce(function(s, x) { return s + ivlIva(x); }, 0)) + ' de IVA tomados de ARCA.');
+  if (b.length) t.push('ESTÁ EN ARCA Y NO SUMA ACÁ: ' + b.map(una).join('; ') + '.');
+  return t.join(' ');
 }
 function ivlEsperaHtml() {
   var h = ''; if (ivlEnCurso()) h += '<b>Período sin cerrar:</b> con lo cargado hasta hoy, ' + fmtD(Date.now()) + '.';
@@ -30314,7 +30318,7 @@ function ivlEsperaHtml() {
 }
 // Lo que puede mover el IVA lo que falta cargar (a lo sumo 21 % de cada factura A): si cambia el color, el semáforo no se prende
 function ivlSemaforo() {
-  var s = ivlSemCalc(IVL_.d.SALDO), e = IVL_.d.ESPERA || [], mv = 0; if (!e.length || s.c < 0) return s;
+  var s = ivlSemCalc(IVL_.d.SALDO), e = ivlSinDato(), mv = 0; if (!e.length || s.c < 0) return s;
   e.forEach(function(x) { var nc = [3, 53, 112, 203].indexOf(x.CLASE) !== -1; if ([1, 2, 3, 51, 52, 53, 81, 112, 201, 202, 203].indexOf(x.CLASE) !== -1) mv += (nc ? -1 : 1) * x.TOTAL / 1.21 * 0.21; });
   if (ivlSemCalc(IVL_.d.SALDO - mv).c !== s.c) return { c: -1, t: 'SIN SEMÁFORO: FALTA CARGAR', m: 'Lo que falta cargar puede cambiar el color. ' + s.m };
   s.m += ' Lo que falta cargar no cambia el color.'; return s;
@@ -30322,14 +30326,14 @@ function ivlSemaforo() {
 // Semáforo: IVA a pagar de cada mes contra el tope que pongan ustedes; sin tope, contra el promedio de los 3 meses anteriores
 function ivlSemCalc(x) {
   var d = IVL_.d, ms = d.MESES || [], tope = d.TOPE || 0, un = d.DESDE.slice(0, 7) === d.HASTA.slice(0, 7), ref = tope, de = 'del tope que pusieron';
-  if (x <= 0) return { c: 0, t: 'VENIMOS BIEN: IVA A FAVOR', m: 'El IVA de las compras supera al de las ventas en ' + fmt(-x) + '.' };
+  if (x <= 0) return { c: 0, t: 'IVA A FAVOR', m: 'El IVA de las compras supera al de las ventas en ' + fmt(-x) + '.' };
   if (!un) return { c: -1, t: 'PERÍODO DE VARIOS MESES', m: 'El semáforo compara mes por mes: elegí un solo mes para verlo.' };
   if (!(ref > 0)) { var an = ms.slice(0, 3).filter(function(q) { return q.N > 0; }); if (an.length < 3) return { c: -1, t: 'SIN SEMÁFORO', m: 'No hay 3 meses anteriores cargados para comparar. Se puede poner un tope por mes.' }; ref = an.reduce(function(s, q) { return s + q.SALDO; }, 0) / 3; de = 'del promedio de los 3 meses anteriores'; }
-  if (!(ref > 0)) return { c: 2, t: 'ATENCIÓN: MÁS IVA DE VENTAS QUE DE COMPRAS', m: 'Los 3 meses anteriores dieron, en promedio, a favor.' };
+  if (!(ref > 0)) return { c: 2, t: 'ESTE MES HAY MÁS IVA PARA PAGAR QUE LO HABITUAL', m: 'Los 3 meses anteriores dieron, en promedio, a favor.' };
   var p = Math.round(x / ref * 100), base = 'Ventas menos compras da ' + fmt(x) + ': es el ' + p + ' % ' + de + ' (' + fmt(ref) + ').';
-  if (p <= 80) return { c: 0, t: 'VENIMOS BIEN', m: base };
-  if (p <= 100) return { c: 1, t: 'CUIDADO: ESTAMOS CERCA', m: base };
-  return { c: 2, t: 'ATENCIÓN: NOS PASAMOS', m: base };
+  if (p <= 80) return { c: 0, t: tope > 0 ? 'DENTRO DEL TOPE DE IVA' : 'ESTE MES HAY MENOS IVA PARA PAGAR QUE LO HABITUAL', m: base };
+  if (p <= 100) return { c: 1, t: tope > 0 ? 'CERCA DEL TOPE DE IVA' : 'IVA PARA PAGAR PARECIDO A LO HABITUAL', m: base };
+  return { c: 2, t: tope > 0 ? 'SE PASÓ EL TOPE DE IVA' : 'ESTE MES HAY MÁS IVA PARA PAGAR QUE LO HABITUAL', m: base };
 }
 function ivlSemHtml(s) {
   var on = ['#22c55e', '#facc15', '#ef4444'], fo = ['#f0fdf4', '#fefce8', '#fef2f2'], bo = ['#86efac', '#fde047', '#fca5a5'], tx = ['#166534', '#854d0e', '#b91c1c'], k = s.c;
@@ -30350,7 +30354,7 @@ function ivlPintar() {
   var nx = function(n, a, b) { return n + ' ' + (n === 1 ? a : b); };
   var h = ivlSemHtml(ivlSemaforo()) + ivlEsperaHtml() + '<div class="ivl-k">' +
     ivlKpi('IVA ventas (débito)', fmt(V.IVA), nx(V.N, 'comprobante', 'comprobantes') + ' · neto ' + fmt(V.NETO_21 + V.NETO_105 + V.NETO_27), IVL_COL.v, 'ivl-kv') +
-    ivlKpi('IVA compras (crédito)', fmt(C.IVA), nx(C.N, 'comprobante', 'comprobantes') + ' · neto ' + fmt(C.NETO_21 + C.NETO_105 + C.NETO_27), IVL_COL.c, 'ivl-kc') +
+    ivlKpi('IVA compras (crédito)', fmt(C.IVA), nx(C.N, 'comprobante', 'comprobantes') + (ivlSinCargar().length ? ' · ' + ivlSinCargar().length + ' tomados de ARCA, sin cargar' : ' · neto ' + fmt(C.NETO_21 + C.NETO_105 + C.NETO_27)), IVL_COL.c, 'ivl-kc') +
     ivlKpi('Ventas menos compras', fmt(Math.abs(d.SALDO)), (d.SALDO > 0 ? 'Más ventas que compras' : 'Más compras que ventas: a favor') + ', antes de retenciones y saldos anteriores', d.SALDO > 0 ? '#b45309' : '#16a34a', 'ivl-ks') +
     ivlKpi('Retenciones de IVA', fmt(R.IVA), 'Aparte: las hicieron los clientes' + (d.PERCEP_IVA ? ' · percepciones de IVA identificadas ' + fmt(d.PERCEP_IVA) : ''), '#7c3aed', 'ivl-kr') + '</div>';
   var ms = (d.MESES || []).filter(function(q) { return q.N > 0; }), mx = Math.max.apply(null, [1].concat(ms.map(function(q) { return Math.max(q.VENTAS, q.COMPRAS); })));
@@ -30367,7 +30371,7 @@ function ivlPintar() {
 }
 function ivlRetFilas() { var R = IVL_.d.RETENCIONES.TOT, f = [['IVA', R.IVA, 'se descuenta en la declaración'], ['Ganancias', R.GANANCIAS, 'no baja el IVA'], ['Ingresos Brutos', R.IIBB, 'no baja el IVA']]; if (R.OTRA) f.push(['Sin identificar', R.OTRA, 'falta el certificado']); return f; }
 function ivlNotas() {
-  var n = ['IVA de los comprobantes cargados en el sistema, por fecha de comprobante. La declaración la hace el estudio: ahí se suman retenciones, percepciones y el saldo a favor de meses anteriores.', 'Las notas de crédito restan. Las ventas sin factura no entran.',
+  var n = ['IVA por fecha de comprobante. La declaración la hace el estudio: ahí se suman retenciones, percepciones y el saldo a favor de meses anteriores.', 'Las notas de crédito restan. Las ventas sin factura no entran.',
     'Percepciones / otros: percepciones de IVA e Ingresos Brutos, impuestos internos y a los combustibles, todos juntos como están en la factura cargada.', 'Retenciones: van por la fecha del certificado; si el recibo no la tiene, por la fecha del recibo.'];
   if ((IVL_.d.ESPERA || []).length) n.unshift(ivlEsperaTxt());
   if (ivlEnCurso()) n.unshift('PERÍODO SIN CERRAR: con lo cargado hasta el ' + fmtD(Date.now()) + '.');
@@ -30377,6 +30381,7 @@ function ivlNotas() {
 function ivlVer(v) { IVL_.ver = v; ['VENTAS', 'COMPRAS', 'RETENCIONES'].forEach(function(x) { var b = $id('ivl-t-' + x); if (b) b.className = 'btn btn-sm ' + (x === v ? 'btn-p' : 'btn-s'); }); ivlTabla(); }
 function ivlTipo(r) {
   if (r.ORIGEN === 'VENTA') { var l = /_?([ABCEM])\d*$/.exec(r.TIPO); return ({ FAC: r.TIPO.indexOf('FCE') === 0 ? 'FCE' : 'Factura', NC: 'Nota de crédito', ND: 'Nota de débito' })[r.CLASE] + (l ? ' ' + l[1] : ''); }
+  if (r.ORIGEN === 'ARCA') return r.TIPO + ' · sin cargar';
   if (r.ORIGEN === 'SOLO_IVA') return 'Solo IVA';
   if (r.ORIGEN === 'COMBUSTIBLE') return 'Factura ' + r.TIPO.slice(-1) + ' combustible'; if (r.ORIGEN === 'GASTO') return 'Factura ' + r.TIPO.slice(-1) + ' gasto';
   return r.TIPO === 'COMPRA' ? 'Factura' : 'Nota de crédito';
@@ -30399,7 +30404,7 @@ function ivlTablaHtml(cual, fs, imp) {
   var ven = cual === 'VENTAS';
   var an = imp ? '<colgroup><col style="width:6.5%"><col style="width:8%"><col style="width:11%"><col style="width:' + (cs.length > 7 ? 13 : 19) + '%"><col style="width:9%">' + cs.map(function() { return '<col>'; }).join('') + '</colgroup>' : '';
   return '<table class="res"' + (imp ? '' : ' style="font-size:12px"') + '>' + an + '<thead><tr><th>Fecha</th><th>Tipo</th><th>Número</th><th>' + (ven ? 'Cliente' : 'Proveedor') + '</th><th>CUIT</th>' + cs.map(function(c) { return '<th class="' + n + '">' + c[1] + '</th>'; }).join('') + '</tr></thead><tbody>' +
-    (fs.map(function(r) { return '<tr' + (r.TOTAL < 0 ? ' style="color:#b91c1c"' : '') + '><td>' + fmtD(r.FECHA) + '</td><td>' + ivlTipo(r) + (r.DEDUCIDA ? ' *' : '') + '</td><td>' + ivlEsc(r.NRO) + '</td><td>' + ivlEsc(ven ? r.CLIENTE : r.PROVEEDOR) + '</td><td>' + ivlEsc(r.CUIT) + '</td>' + cs.map(function(c) { return num(r[c[0]]); }).join('') + '</tr>'; }).join('') || '<tr><td colspan="' + (5 + cs.length) + '">No hay comprobantes en estas fechas.</td></tr>') +
+    (fs.map(function(r) { return '<tr' + (r.TOTAL < 0 ? ' style="color:#b91c1c"' : (r.ORIGEN === 'ARCA' ? ' style="background:#fef9c3"' : '')) + '><td>' + fmtD(r.FECHA) + '</td><td>' + ivlTipo(r) + (r.DEDUCIDA ? ' *' : '') + '</td><td>' + ivlEsc(r.NRO) + '</td><td>' + ivlEsc(ven ? r.CLIENTE : r.PROVEEDOR) + '</td><td>' + ivlEsc(r.CUIT) + '</td>' + cs.map(function(c) { return num(r[c[0]]); }).join('') + '</tr>'; }).join('') || '<tr><td colspan="' + (5 + cs.length) + '">No hay comprobantes en estas fechas.</td></tr>') +
     '</tbody><tfoot><tr class="tot" style="font-weight:700"><td colspan="5">TOTAL · ' + fs.length + '</td>' + cs.map(function(c) { return num(tt[c[0]]); }).join('') + '</tr></tfoot></table>';
 }
 function ivlTabla() { var el = $id('ivl-tab'); if (el && IVL_.d) el.innerHTML = '<div class="tw">' + ivlTablaHtml(IVL_.ver, ivlFilas(IVL_.ver)) + '</div>'; }
