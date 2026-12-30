@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"/>
-<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "iva301221556"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
+<script>window.EMA_MOTOR="supabase";window.EMA_SB={"url": "https://igxdgivroxmbuolsdagk.supabase.co", "key": "sb_publishable_dgGGJ5PSVp9i4l7Up1r5yw_ADYBEt_G", "esquema": "pruebas", "v": "chq301221635"};window.EMA_ORIGEN="github";window.google={script:{run:{}}};</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <script>
 // Acceso directo de la tablet/celular: con ?puesto entra directo a las estaciones (sin menú) y se puede "Agregar a pantalla de inicio"
@@ -4130,7 +4130,7 @@ async function seedData() {
 </script><script>
 // ── Versión nueva: el celular a veces queda con la página vieja guardada. Se compara el número de versión publicado. ──
 // Sin sesión (pantalla de entrada): se recarga sola. Con sesión: aparece un aviso arriba para actualizar (hay que volver a entrar).
-var EMA_BUILD='202612301557';
+var EMA_BUILD='202612301635';
 function emaVersionNueva(cb) {
   if (EMA_BUILD.indexOf('__') === 0) return;
   // 1) Pregunta al servidor qué versión está publicada (no depende de la caché de la página)
@@ -11177,7 +11177,7 @@ function cobrVerDetalle(id) {
   showModal('<div class="mh"><span class="mt">Cobro ' + vEsc(c.NRO_COBRO) + (c.ESTADO === 'ANULADO' ? ' — ANULADO' : '') + '</span><button class="mc" onclick="closeModal()">×</button></div><div class="mb2">' +
     '<div class="fr mb3"><div><span class="tdim" style="font-size:11px">FECHA</span><div class="mono" style="font-weight:700">' + fmtD(c.FECHA) + '</div></div><div><span class="tdim" style="font-size:11px">CLIENTE</span><div style="font-weight:700">' + vEsc(cl ? cl.NOMBRE : c.ID_CLIENTE) + '</div></div><div><span class="tdim" style="font-size:11px">CARGÓ</span><div>' + vEsc(c.USUARIO || '—') + '</div></div></div>' +
     '<div class="sec-div">COMPROBANTES</div>' + c.DET.map(function(d) { return '<div class="flex jb" style="font-size:13px"><span>' + vEsc(d.NRO_COMP) + '</span><span class="mono">' + fmt(d.IMPORTE) + '</span></div>'; }).join('') +
-    '<div class="sec-div mt2">FORMAS</div>' + c.FORMAS.map(function(f) { return '<div class="flex jb" style="font-size:13px"><span>' + (COB_FORMA_TXT[f.FORMA] || f.FORMA) + (f.ID_CAJA ? ' · ' + vEsc(caja(f.ID_CAJA)) : '') + (f.DETALLE ? ' · ' + vEsc(f.DETALLE) : '') + apcDet(f, 'COBRO', c.ID_COBRO, c.ESTADO === 'ANULADO') + '</span><span class="mono">' + fmt(f.IMPORTE) + '</span></div>'; }).join('') +
+    '<div class="sec-div mt2">FORMAS</div>' + c.FORMAS.map(function(f) { return '<div class="flex jb" style="font-size:13px"><span>' + vEsc(chqFormaTxt(f, COB_FORMA_TXT)) + (f.ID_CAJA ? ' · ' + vEsc(caja(f.ID_CAJA)) : '') + (chqDetTxt(f) ? ' · ' + vEsc(chqDetTxt(f)) : '') + apcDet(f, 'COBRO', c.ID_COBRO, c.ESTADO === 'ANULADO') + '</span><span class="mono">' + fmt(f.IMPORTE) + '</span></div>'; }).join('') +
     '<div class="div"></div><div class="flex jb" style="font-size:16px;font-weight:700"><span>TOTAL</span><span class="mono tgreen">' + fmt(c.TOTAL) + '</span></div>' +
     (c.OBSERVACION ? '<div class="tdim mt2" style="font-size:12px">' + vEsc(c.OBSERVACION) + '</div>' : '') + (c.ESTADO === 'ANULADO' ? '<div class="al al-r mt2">Anulado: ' + vEsc(c.MOTIVO_ANULACION) + '</div>' : '') +
     '</div><div class="mf"><button class="btn btn-s" onclick="closeModal()">Cerrar</button></div>');
@@ -11562,7 +11562,7 @@ function ccReciboImp(id) {
       return '<tr><td>' + ccEsc(VTA_TIPO_TXT[v.TIPO_COMP] || v.TIPO_COMP || '') + '</td><td>' + ccEsc(d.NRO_COMP) + '</td><td>' + (v.FECHA ? fmtD(v.FECHA) : '') + '</td><td class="n">' + (v.TOTAL ? fmt(v.TOTAL) : '') + '</td><td class="n"><b>' + fmt(d.IMPORTE) + '</b></td><td class="n">' + (v.ID_VENTA ? (v.SALDO > 0.005 ? fmt(v.SALDO) : 'Pagada') : '') + '</td></tr>'; }).join('') ||
       '<tr><td colspan="6">No cancela facturas: todo queda a cuenta</td></tr>') + '</tbody></table>' +
     '<h2>Forma de pago</h2><table><thead><tr><th>Forma</th><th>Detalle</th><th class="n">Importe</th></tr></thead><tbody>' +
-    (c.FORMAS || []).map(function(f) { return '<tr><td>' + ccEsc(COB_FORMA_TXT[f.FORMA] || f.FORMA) + '</td><td>' + ccEsc([f.ID_CAJA ? caja(f.ID_CAJA) : '', f.DETALLE || ''].filter(function(x) { return x; }).join(' · ')) + '</td><td class="n">' + fmt(f.IMPORTE) + '</td></tr>'; }).join('') +
+    (c.FORMAS || []).map(function(f) { return '<tr><td>' + ccEsc(chqFormaTxt(f, COB_FORMA_TXT)) + '</td><td>' + ccEsc([f.ID_CAJA ? caja(f.ID_CAJA) : '', chqDetTxt(f)].filter(function(x) { return x; }).join(' · ')) + '</td><td class="n">' + fmt(f.IMPORTE) + '</td></tr>'; }).join('') +
     '<tr class="tot"><td colspan="2"><b>TOTAL COBRADO</b></td><td class="n"><b>' + fmt(c.TOTAL) + '</b></td></tr></tbody></table>' +
     (function() { var ap = (c.DET || []).reduce(function(s, d) { return s + (+d.IMPORTE || 0); }, 0), fa = Math.round((c.TOTAL - ap) * 100) / 100; return fa > 0.005 ? '<div class="nota"><b>A cuenta / saldo a favor del cliente: ' + fmt(fa) + '</b> (se aplica a facturas futuras)</div>' : ''; })() +
     (c.OBSERVACION ? '<div class="nota">Observaciones: ' + ccEsc(c.OBSERVACION) + '</div>' : '') +
@@ -12123,6 +12123,15 @@ function opProvNom(id) {
   var p = (_OP && _OP.PROVEEDORES || []).filter(function(x) { return String(x.ID_PROVEEDOR) === String(id); })[0];
   return p ? p.PROVEEDOR : String(id || '');
 }
+// Cheque: de papel o e-cheq, con número, banco y fecha de cobro (30/12/2026, Anibal)
+function chqFormaTxt(f, T) {
+  var t = T[f.FORMA] || f.FORMA, q = f.CHQ; if (!q || !/^CHEQUE_/.test(f.FORMA)) return t;
+  var pr = f.FORMA === 'CHEQUE_PROPIO'; return q.TIPO === 'ECHEQ' ? (pr ? 'E-cheq propio' : 'E-cheq de tercero') : (pr ? 'Cheque propio de papel' : 'Cheque de tercero, de papel');
+}
+function chqDetTxt(f) {
+  var q = f.CHQ; if (!q) return f.DETALLE || '';
+  return ['N° ' + q.NRO, q.BANCO, q.TITULAR, q.COBRO ? 'se cobra el ' + fmtD(q.COBRO) : ''].filter(function(x) { return x; }).join(' · ');
+}
 var OP_FORMA_TXT = { EFECTIVO: 'Efectivo', TRANSFERENCIA: 'Transferencia', TARJETA: 'Tarjeta', CHEQUE_TERCERO: 'Cheque de tercero', CHEQUE_PROPIO: 'Cheque propio', RETENCION: 'Retención', SISTEMA_ANTERIOR: 'Pago del sistema anterior', SALDO_A_FAVOR: 'Saldo a favor del proveedor', REDONDEO: 'Redondeo' };
 
 // 11/12/2026: pantalla con el formato estándar — arriba filtros y «+ Nueva orden de pago», abajo una grilla con las acciones de cada renglón.
@@ -12406,7 +12415,7 @@ function opVerDetalle(id) {
     '<div class="sec-div">FACTURAS</div><div class="tw"><table style="font-size:12px"><thead><tr><th>N° factura</th><th class="tr">Pagado</th></tr></thead><tbody>' +
     o.DET.map(function(d) { return '<tr><td class="mono">' + opEsc(d.NRO_COMP) + '</td><td class="mono tr" style="font-weight:700">' + fmt(d.IMPORTE) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
     '<div class="sec-div mt3">FORMA DE PAGO</div>' +
-    o.FORMAS.map(function(f) { return '<div class="flex jb" style="padding:5px 0;font-size:13px"><span>' + (OP_FORMA_TXT[f.FORMA] || f.FORMA) + (f.ID_CAJA ? ' · ' + opEsc(caja(f.ID_CAJA)) : '') + (f.DETALLE ? ' · ' + opEsc(f.DETALLE) : '') + apcDet(f, 'PAGO', o.ID_OP, o.ESTADO === 'ANULADO') + '</span><span class="mono" style="font-weight:700">' + fmt(f.IMPORTE) + '</span></div>'; }).join('') +
+    o.FORMAS.map(function(f) { return '<div class="flex jb" style="padding:5px 0;font-size:13px"><span>' + opEsc(chqFormaTxt(f, OP_FORMA_TXT)) + (f.ID_CAJA ? ' · ' + opEsc(caja(f.ID_CAJA)) : '') + (chqDetTxt(f) ? ' · ' + opEsc(chqDetTxt(f)) : '') + apcDet(f, 'PAGO', o.ID_OP, o.ESTADO === 'ANULADO') + '</span><span class="mono" style="font-weight:700">' + fmt(f.IMPORTE) + '</span></div>'; }).join('') +
     '<div class="div"></div><div class="flex jb" style="font-size:16px;font-weight:700"><span>TOTAL</span><span class="mono">' + fmt(o.TOTAL_OP) + '</span></div>' +
     (o.OBSERVACION ? '<div class="tdim mt2" style="font-size:12px">' + opEsc(o.OBSERVACION) + '</div>' : '') +
     (o.ESTADO === 'ANULADO' ? '<div class="al al-r mt2">Anulada: ' + opEsc(o.MOTIVO_ANULACION) + '</div>' : '') +
@@ -12426,7 +12435,7 @@ function opImprimir(id) {
     (o.A_CUENTA > 0 ? '<tr><td colspan="3">Pago a cuenta (queda como saldo a favor de Vulcan con el proveedor)</td><td class="n"><b>' + fmt(o.A_CUENTA) + '</b></td><td></td></tr>' : '') +
     (!o.DET.length && !(o.A_CUENTA > 0) ? '<tr><td colspan="5">Sin facturas</td></tr>' : '') + '</tbody></table>' +
     '<h2>Forma de pago</h2><table><thead><tr><th>Forma</th><th>Detalle</th><th class="n">Importe</th></tr></thead><tbody>' +
-    o.FORMAS.map(function(f) { return '<tr><td>' + opEsc(OP_FORMA_TXT[f.FORMA] || f.FORMA) + '</td><td>' + opEsc([f.ID_CAJA ? caja(f.ID_CAJA) : '', f.DETALLE || ''].filter(function(x) { return x; }).join(' · ')) + '</td><td class="n">' + fmt(f.IMPORTE) + '</td></tr>'; }).join('') +
+    o.FORMAS.map(function(f) { return '<tr><td>' + opEsc(chqFormaTxt(f, OP_FORMA_TXT)) + '</td><td>' + opEsc([f.ID_CAJA ? caja(f.ID_CAJA) : '', chqDetTxt(f)].filter(function(x) { return x; }).join(' · ')) + '</td><td class="n">' + fmt(f.IMPORTE) + '</td></tr>'; }).join('') +
     '<tr class="tot"><td colspan="2"><b>TOTAL PAGADO</b></td><td class="n"><b>' + fmt(o.TOTAL_OP) + '</b></td></tr></tbody></table>' +
     (o.OBSERVACION ? '<div class="nota">Observaciones: ' + opEsc(o.OBSERVACION) + '</div>' : '') +
     '<div class="firmas"><div>Entregó · Vulcan Tread</div><div>Recibí conforme · ' + opEsc(p.PROVEEDOR || '') + '<br>Firma, aclaración y DNI</div></div>';
